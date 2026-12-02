@@ -48,6 +48,7 @@ async function mediaRequests() {
     getActiveWorkspaceState: () => ({ ticketId: 'TRIMMED-SIBLING' }),
     resolvePendingMediaFileName: file => file.name,
     appendHistoryMessage: message => rendered.push(message),
+    getPendingMediaFiles: () => [], stageMediaFilesInInput() {},
     clearPendingMediaFiles: value => cleared.push(value),
     notify: message => errors.push(message), options: {},
     fetch: async (url, init) => {

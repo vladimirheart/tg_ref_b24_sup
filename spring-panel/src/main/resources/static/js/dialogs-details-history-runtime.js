@@ -1396,6 +1396,14 @@
       const activeWorkspaceState = getActiveWorkspaceState();
       const ticketId = exactLegacyTicketId(sendOptions.ticketId || activeDialogState.ticketId || activeWorkspaceState.ticketId);
       if (!ticketId || !files || files.length === 0) return;
+      const workspace = sendOptions.contextKind === 'workspace';
+      const view = workspace ? options.captureWorkspaceView?.() : options.captureDetailsView?.();
+      const current = () => typeof sendOptions.isCurrent === 'function' ? sendOptions.isCurrent()
+        : view !== undefined ? (workspace ? options.isWorkspaceViewCurrent?.(view) : options.isDetailsViewCurrent?.(view)) === true
+          : exactLegacyTicketId((workspace ? getActiveWorkspaceState() : getActiveDialogState()).ticketId) === ticketId;
+      const sourceRow = workspace ? activeWorkspaceState.row : activeDialogState.row;
+      const sentFiles = Array.from(files);
+      const originalText = elements.detailsReplyText?.value;
       const captionSource = typeof sendOptions.caption === 'string' ? sendOptions.caption : elements.detailsReplyText?.value || '';
       const caption = String(captionSource).trim();
       const replyToTelegramId = Number.isFinite(Number(sendOptions.replyToTelegramId))
@@ -1407,7 +1415,7 @@
       let sentSuccessfully = false;
       if (sendButton) sendButton.disabled = true;
       try {
-        for (const file of Array.from(files)) {
+        for (const file of sentFiles) {
           const formData = new FormData();
           formData.append('file', file, resolvePendingMediaFileName(file));
           if (caption) {
@@ -1424,8 +1432,8 @@
           if (!resp.ok || !data?.success) {
             throw new Error(data?.error || `Ошибка ${resp.status}`);
           }
-          options.updateDetailsResponsible?.(data.responsible || activeDialogState.context?.operatorName || '');
-          if (appendHistoryFlag) {
+          if (!workspace && current()) options.updateDetailsResponsible?.(data.responsible || activeDialogState.context?.operatorName || '');
+          if (appendHistoryFlag && current()) {
             appendHistoryMessage({
               sender: options.operatorDisplayName || data.responsible || 'Оператор',
               message: data.message || '',
@@ -1434,10 +1442,10 @@
               attachment: data.attachment || null,
             });
           }
-          if (activeDialogState.row) {
-            options.updateRowStatus?.(activeDialogState.row, 'pending', 'ожидает ответа клиента', 'waiting_client', 0);
+          if (sourceRow) {
+            options.updateRowStatus?.(sourceRow, 'pending', 'ожидает ответа клиента', 'waiting_client', 0);
           }
-          options.updateDetailsStatusSummary?.('ожидает ответа клиента', 'waiting_client');
+          if (!workspace && current()) options.updateDetailsStatusSummary?.('ожидает ответа клиента', 'waiting_client');
           if (ticketId === activeWorkspaceState.ticketId) {
             options.emitWorkspaceTelemetry?.('workspace_media_sent', {
               ticketId,
@@ -1447,9 +1455,10 @@
           }
         }
         sentSuccessfully = true;
+        if (!current()) return true;
         if (typeof sendOptions.afterSuccess === 'function') {
           await sendOptions.afterSuccess();
-        } else if (elements.detailsReplyText) {
+        } else if (elements.detailsReplyText && elements.detailsReplyText.value === originalText) {
           elements.detailsReplyText.value = '';
         }
         return true;
@@ -1457,9 +1466,11 @@
         notify((error?.isPanelError ? error : window.PanelErrors?.network(error, { sending: true }) || error).message || sendOptions.errorMessage || 'Не удалось отправить медиа', 'error');
         return false;
       } finally {
-        if (sendButton) sendButton.disabled = false;
-        if (mediaInput && sentSuccessfully) {
+        if (sendButton && current()) sendButton.disabled = false;
+        if (mediaInput && sentSuccessfully && current()) {
+          const remaining = getPendingMediaFiles(mediaInput).filter(file => !sentFiles.includes(file));
           clearPendingMediaFiles(mediaInput);
+          if (remaining.length) stageMediaFilesInInput(mediaInput, remaining);
         }
       }
     }
@@ -1507,9 +1518,15 @@
 
     async function sendWorkspaceMediaFiles(files, sendOptions = {}) {
       const activeWorkspaceState = getActiveWorkspaceState();
+      const view = options.captureWorkspaceView?.();
+      const originalText = activeWorkspaceState.composerText?.value;
+      const current = () => view !== undefined ? options.isWorkspaceViewCurrent?.(view) === true
+        : exactLegacyTicketId(getActiveWorkspaceState().ticketId) === exactLegacyTicketId(activeWorkspaceState.ticketId);
       const afterSuccess = typeof sendOptions.afterSuccess === 'function' ? sendOptions.afterSuccess : null;
       await sendMediaFiles(files, {
         ticketId: activeWorkspaceState.ticketId,
+        contextKind: 'workspace',
+        isCurrent: current,
         caption: typeof sendOptions.caption === 'string'
           ? sendOptions.caption
           : (activeWorkspaceState.composerText?.value || ''),
@@ -1520,13 +1537,15 @@
         successMessage: sendOptions.successMessage,
         errorMessage: sendOptions.errorMessage,
         afterSuccess: async () => {
-          if (activeWorkspaceState.composerText) {
+          if (!current()) return;
+          if (activeWorkspaceState.composerText && activeWorkspaceState.composerText.value === originalText) {
             activeWorkspaceState.composerText.value = '';
           }
-          options.saveWorkspaceDraft?.(activeWorkspaceState.composerTicketId, '');
+          options.saveWorkspaceDraft?.(activeWorkspaceState.composerTicketId, activeWorkspaceState.composerText?.value || '');
           if (afterSuccess) {
             await afterSuccess();
           }
+          if (!current()) return;
           await options.reloadWorkspaceSection?.('messages', {
             stateElement: activeWorkspaceState.messagesState,
             errorElement: activeWorkspaceState.messagesError,

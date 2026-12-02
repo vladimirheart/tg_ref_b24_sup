@@ -10,6 +10,16 @@
 
   function createRuntime(options = {}) {
     const elements = options.elements || {};
+    let viewSerial = 0;
+
+    function captureView() {
+      return { serial: viewSerial, ticketId: String(getActiveDialogState().ticketId || '') };
+    }
+
+    function isCurrentView(view) {
+      return Boolean(view && view.serial === viewSerial && view.ticketId
+        && view.ticketId === String(getActiveDialogState().ticketId || ''));
+    }
 
     function escapeHtml(value) {
       return typeof options.escapeHtml === 'function'
@@ -336,6 +346,7 @@
     }
 
     async function openDialogDetails(ticketId, fallbackRow, runtimeOptions = {}) {
+      if (runtimeOptions.expectedView && !isCurrentView(runtimeOptions.expectedView)) return;
       if (!ticketId || !elements.detailsModalEl) {
         options.debugLog?.('openDialogDetails.skipped', {
           ticketId,
@@ -349,6 +360,9 @@
         channelId: fallbackRow?.dataset?.channelId || null,
       });
       options.setActiveDialogTicketId?.(ticketId);
+      viewSerial++;
+      const view = captureView();
+      options.onViewOpened?.();
       options.initMacroVariableCatalog?.(ticketId, true);
       options.setActiveDialogRow?.(fallbackRow || null, { ensureVisible: true });
       options.setActiveDialogChannelId?.(fallbackRow?.dataset?.channelId || runtimeOptions.channelId || null);
@@ -383,7 +397,11 @@
       options.renderDialogParticipantsLoadingState?.('Загрузка участников...');
       options.syncParticipantsSelectOptions?.();
       options.syncReassignSelectOptions?.();
-      if (elements.detailsReplyText) elements.detailsReplyText.value = '';
+      if (!runtimeOptions.preserveComposer) {
+        if (elements.detailsReplyText) elements.detailsReplyText.value = '';
+        options.clearPendingMediaFiles?.(elements.detailsReplyMedia);
+        options.resetReplyTarget?.();
+      }
       if (elements.detailsOpenClientCard) {
         elements.detailsOpenClientCard.dataset.userId = '';
         elements.detailsOpenClientCard.disabled = true;
@@ -412,6 +430,7 @@
         });
         window.DialogsAuthResponseRuntime?.ensureApiSession(response);
         const data = await response.json();
+        if (!isCurrentView(view)) return;
         if (!response.ok) {
           throw new Error(data?.error || `Ошибка ${response.status}`);
         }
@@ -608,8 +627,10 @@
         try {
           await options.loadDialogParticipants?.();
         } catch (participantsError) {
+          if (!isCurrentView(view)) return;
           options.renderDialogParticipantsLoadingState?.(participantsError?.message || 'Не удалось загрузить участников.');
         }
+        if (!isCurrentView(view)) return;
         options.loadDetailsAiSuggestions?.(ticketId);
         if (statusRaw || statusKey) {
           options.updateRowStatus?.(options.getActiveDialogState?.().row, statusRaw, statusLabel, statusKey, summary.unreadCount);
@@ -621,6 +642,7 @@
           historyCount: Array.isArray(data?.history) ? data.history.length : null,
         });
       } catch (error) {
+        if (!isCurrentView(view)) return;
         if (error?.code === 'session_expired') return;
         options.debugLog?.('openDialogDetails.catch', {
           ticketId,
@@ -644,6 +666,8 @@
     }
 
     return {
+      captureView,
+      isCurrentView,
       updateDetailsTakeButton,
       updateDetailsResponsible,
       updateDetailsStatusSummary,

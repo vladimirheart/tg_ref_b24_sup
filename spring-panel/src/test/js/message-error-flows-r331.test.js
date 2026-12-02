@@ -7,9 +7,10 @@ assert(start>=0&&end>start);
 async function send(response,viewFailure=false){
   const window={};vm.runInNewContext(fs.readFileSync(path.join(root,'panel-errors.js'),'utf8'),{window});
   const requests=[],messages=[],states=[],text={value:'Сообщение',disabled:false};
-  const active={composerTicketId:' T/100?&%# Ю ',readonlyMode:false,row:{dataset:{responsible:'fixture'}},payload:{}};
+  const active={ticketId:' T/100?&%# Ю ',composerTicketId:' T/100?&%# Ю ',readonlyMode:false,row:{dataset:{responsible:'fixture'}},payload:{}};
   const execute=vm.runInNewContext(source.slice(start,end)+'\nsendWorkspaceReply',{
     window,elements:{workspaceComposerText:text,workspaceComposerSend:{}},state:{pendingReplySequence:0},encodeURIComponent,
+    captureView:()=>({ticketId:active.ticketId}),isCurrentView:view=>view.ticketId===active.ticketId,
     getActiveWorkspaceState:()=>active,saveWorkspaceDraft(){},resetWorkspaceReplyTarget(){},
     appendWorkspaceMessage:item=>messages.push(item),updateWorkspaceMessageDeliveryState:(_id,status)=>states.push(status),
     options:{updateRowStatus(){if(viewFailure)throw Error('DOM refresh failed');}},

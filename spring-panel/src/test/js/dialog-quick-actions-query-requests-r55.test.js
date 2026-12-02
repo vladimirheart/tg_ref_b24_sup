@@ -24,8 +24,12 @@ function functionSource(file, name) {
   throw new Error('unbalanced ' + name);
 }
 function loadFunction(file, name, context) {
-  return vm.runInNewContext(functionSource(file, name) + '\n' + name + ';',
-    {...context,window:require('./fixtures/panel-error-context.cjs')(context.window)});
+  const helpers = file === 'dialogs-actions-runtime.js'
+    ? ['captureActionView', 'isActionViewCurrent', 'mayUpdateButton', 'refreshDetails', 'refreshWorkspace']
+    : file === 'dialogs-workspace-runtime.js' ? ['captureView', 'isCurrentView'] : [];
+  return vm.runInNewContext(helpers.map(helper => functionSource(file, helper)).join('\n')
+      + '\nlet pendingDetailsReply = null;\n' + functionSource(file, name) + '\n' + name + ';',
+    {elements: {}, exactLegacyTicketId: value => value || '', ...context,window:require('./fixtures/panel-error-context.cjs')(context.window)});
 }
 class Node {
   constructor() { this.dataset = {}; this.value = ''; this.listeners = {}; this.disabled = false; }
@@ -181,8 +185,8 @@ async function replyAndCategoryRequests() {
   const workspaceElements = { workspaceComposerText: new Node(), workspaceComposerSend: new Node() };
   workspaceElements.workspaceComposerText.value = ' workspace ';
   await loadFunction('dialogs-workspace-runtime.js', 'sendWorkspaceReply', {
-    fetch: captured.fetch, elements: workspaceElements, state: { activeReplyToTelegramId: 456, pendingReplySequence: 0 }, options: {},
-    getActiveWorkspaceState: () => ({ composerTicketId: exactId }), saveWorkspaceDraft() {},
+    fetch: captured.fetch, elements: workspaceElements, state: { activeReplyToTelegramId: 456, pendingReplySequence: 0, viewSerial: 0 }, options: {},
+    getActiveWorkspaceState: () => ({ ticketId: exactId, composerTicketId: exactId }), saveWorkspaceDraft() {},
     resetWorkspaceReplyTarget() {}, appendWorkspaceMessage() {}, updateWorkspaceMessageDeliveryState() {}, notify() {},
   })();
   assertRequest(captured.requests[1], 'reply');
@@ -205,9 +209,9 @@ async function workspaceReplyIsOptimisticAndReportsDeliveryFailureInHistory() {
   const sendReply = loadFunction('dialogs-workspace-runtime.js', 'sendWorkspaceReply', {
     fetch: () => new Promise(resolve => { resolveResponse = resolve; }),
     elements,
-    state: { activeReplyToTelegramId: null, pendingReplySequence: 0 },
+    state: { activeReplyToTelegramId: null, pendingReplySequence: 0, viewSerial: 0 },
     options: {},
-    getActiveWorkspaceState: () => ({ composerTicketId: exactId }),
+    getActiveWorkspaceState: () => ({ ticketId: exactId, composerTicketId: exactId }),
     saveWorkspaceDraft() {},
     resetWorkspaceReplyTarget() {},
     appendWorkspaceMessage(message) { appended.push(message); },

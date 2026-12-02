@@ -5,6 +5,44 @@
 
   function createRuntime(options = {}) {
     const elements = options.elements || {};
+    let pendingDetailsReply = null;
+
+    function captureActionView(kind = 'details', ticketId) {
+      const workspace = kind === 'workspace';
+      const active = workspace ? getActiveWorkspaceState() : getActiveDialogState();
+      return { workspace, ticketId: exactLegacyTicketId(ticketId ?? active.ticketId), row: active.row || getActiveDialogState().row,
+        token: workspace ? options.captureWorkspaceView?.() : options.captureDetailsView?.() };
+    }
+
+    function isActionViewCurrent(view) {
+      const active = view.workspace ? getActiveWorkspaceState() : getActiveDialogState();
+      if (!view.ticketId || exactLegacyTicketId(active.ticketId) !== view.ticketId) return false;
+      if (view.token === undefined) return true;
+      return (view.workspace ? options.isWorkspaceViewCurrent?.(view.token) : options.isDetailsViewCurrent?.(view.token)) === true;
+    }
+
+    function mayUpdateButton(button, view) {
+      return !Object.values(elements).includes(button) || isActionViewCurrent(view);
+    }
+
+    async function refreshDetails(view) {
+      if (isActionViewCurrent(view)) await options.openDialogDetails?.(view.ticketId, view.row,
+        { expectedView: view.token, preserveComposer: true });
+    }
+
+    async function refreshWorkspace(view, successMessage) {
+      if (isActionViewCurrent(view)) await options.refreshActiveWorkspaceContract?.({ expectedView: view.token, successMessage });
+      else notify(successMessage, 'success', view);
+    }
+
+    function resetDetailsReplyState() {
+      if (!pendingDetailsReply || isActionViewCurrent(pendingDetailsReply.view)) return;
+      pendingDetailsReply = null;
+      if (!elements.detailsReplySend) return;
+      delete elements.detailsReplySend.dataset.replyInFlight;
+      elements.detailsReplySend.disabled = options.canRunAction?.('can_reply') === false || elements.detailsReplyText?.disabled === true;
+      updateDetailsReplySendLabel();
+    }
 
     function exactLegacyTicketId(value) {
       const raw = value == null ? '' : String(value);
@@ -36,7 +74,11 @@
       return categories instanceof Set ? categories : new Set();
     }
 
-    function notify(message, type = 'info') {
+    function notify(message, type = 'info', view = null) {
+      if (view && !isActionViewCurrent(view)) {
+        const number = view.row?.dataset?.requestNumber;
+        message = (number ? 'Диалог №' + number : 'Исходный диалог') + ': ' + message;
+      }
       if (typeof options.showNotification === 'function') {
         options.showNotification(message, type);
       }
@@ -143,7 +185,8 @@
       if (takeBtn) {
         takeBtn.classList.toggle('d-none', !options.canTakeDialogOwnership?.(rawValue || value, options.isResolvedRow?.(row) === true));
       }
-      if (row === activeDialogState.row || exactLegacyTicketId(row.dataset.ticketId) === exactLegacyTicketId(activeDialogState.ticketId)) {
+      if ((!runtimeOptions.actionView || isActionViewCurrent(runtimeOptions.actionView))
+          && (row === activeDialogState.row || exactLegacyTicketId(row.dataset.ticketId) === exactLegacyTicketId(activeDialogState.ticketId))) {
         options.updateDetailsResponsible?.(value || '—', { rawResponsible: rawValue || value, avatarUrl });
       }
       options.syncMyDialogsStateFromTable?.();
@@ -245,6 +288,7 @@
 
     async function takeDialog(ticketId, row, triggerButton) {
       if (!ticketId) return null;
+      const view = captureActionView(triggerButton && triggerButton === elements.workspaceAssignBtn ? 'workspace' : 'details', ticketId);
       const activeDialogState = getActiveDialogState();
       const targetRow = row
         || (exactLegacyTicketId(activeDialogState.ticketId) === exactLegacyTicketId(ticketId)
@@ -271,24 +315,25 @@
           throw new Error(data?.error || `Ошибка ${resp.status}`);
         }
         }
-        updateRowResponsible(row || targetRow, data.responsible || '');
-        if (exactLegacyTicketId(activeDialogState.ticketId) === exactLegacyTicketId(ticketId)
+        updateRowResponsible(row || targetRow, data.responsible || '', { actionView: view });
+        if (isActionViewCurrent(view) && exactLegacyTicketId(getActiveDialogState().ticketId) === exactLegacyTicketId(ticketId)
             && typeof options.loadDialogParticipants === 'function') {
           options.loadDialogParticipants().catch(() => {});
         }
         options.emitWorkspaceTelemetry?.('triage_quick_assign', { ticketId });
         options.applyFilters?.();
-        notify('Диалог назначен на вас', 'success');
+        notify('Диалог назначен на вас', 'success', view);
         return data;
       } catch (error) {
-        if (btn) btn.disabled = false;
-        notify(error.message || 'Не удалось взять диалог', 'error');
+        if (btn && mayUpdateButton(btn, view)) btn.disabled = false;
+        notify(error.message || 'Не удалось взять диалог', 'error', view);
         throw error;
       }
     }
 
     async function snoozeDialog(ticketId, minutes, triggerButton) {
       if (!ticketId) return null;
+      const view = captureActionView(triggerButton && triggerButton === elements.workspaceSnoozeBtn ? 'workspace' : 'details', ticketId);
       const btn = triggerButton || null;
       if (btn) btn.disabled = true;
       try {
@@ -304,7 +349,7 @@
         options.emitWorkspaceTelemetry?.('triage_quick_snooze', { ticketId, reason: `minutes:${minutes}` });
         return data;
       } finally {
-        if (btn) btn.disabled = false;
+        if (btn && mayUpdateButton(btn, view)) btn.disabled = false;
       }
     }
 
@@ -532,10 +577,11 @@
       if (elements.detailsSpam) {
         elements.detailsSpam.addEventListener('click', async () => {
           const ticketId = resolveDetailsTicketId();
+          const view = captureActionView();
           const activeDialogState = getActiveDialogState();
           const userId = String(elements.detailsSpam.dataset.userId || '').trim();
           if (!ticketId || !userId) {
-            notify('Не удалось определить клиента для блокировки', 'error');
+            notify('Не удалось определить клиента для блокировки', 'error', view);
             return;
           }
           const defaultReason = `Спам в диалоге ${ticketId}`;
@@ -555,23 +601,24 @@
             if (!resp.ok || !data?.success) {
               throw new Error(data?.error || `Ошибка ${resp.status}`);
             }
-            await options.openDialogDetails?.(ticketId, activeDialogState.row);
-            notify('Клиент заблокирован как спам', 'success');
+            await refreshDetails(view);
+            notify('Клиент заблокирован как спам', 'success', view);
           } catch (error) {
-            notify(error.message || 'Не удалось заблокировать клиента', 'error');
+            notify(error.message || 'Не удалось заблокировать клиента', 'error', view);
           } finally {
-            updateResolveButton(String(activeDialogState.row?.dataset?.statusRaw || activeDialogState.row?.dataset?.status || ''));
+            if (isActionViewCurrent(view)) updateResolveButton(String(getActiveDialogState().row?.dataset?.statusRaw || getActiveDialogState().row?.dataset?.status || ''));
           }
         });
       }
 
       if (elements.detailsTakeBtn) {
         elements.detailsTakeBtn.addEventListener('click', async () => {
+          const view = captureActionView();
           const activeDialogState = getActiveDialogState();
           if (!activeDialogState.ticketId || !activeDialogState.row) return;
           try {
             const data = await takeDialog(activeDialogState.ticketId, activeDialogState.row, elements.detailsTakeBtn);
-            options.updateDetailsResponsible?.(data?.responsible || activeDialogState.row.dataset.responsible || '');
+            if (isActionViewCurrent(view)) options.updateDetailsResponsible?.(data?.responsible || activeDialogState.row.dataset.responsible || '');
           } catch (_error) {
             // Notification is already shown inside takeDialog.
           }
@@ -581,6 +628,7 @@
       if (elements.detailsResolve) {
         elements.detailsResolve.addEventListener('click', async () => {
           const ticketId = resolveDetailsTicketId();
+          const view = captureActionView();
           const activeDialogState = getActiveDialogState();
           if (!ticketId) return;
           elements.detailsResolve.disabled = true;
@@ -599,11 +647,11 @@
             if (!resp.ok || !data?.success) {
               throw new Error(data?.error || `Ошибка ${resp.status}`);
             }
-            await options.openDialogDetails?.(ticketId, activeDialogState.row);
-            notify('Диалог закрыт', 'success');
+            await refreshDetails(view);
+            notify('Диалог закрыт', 'success', view);
           } catch (error) {
-            notify(error.message || 'Не удалось закрыть диалог', 'error');
-            elements.detailsResolve.disabled = false;
+            notify(error.message || 'Не удалось закрыть диалог', 'error', view);
+            if (isActionViewCurrent(view)) updateResolveButton();
           }
         });
       }
@@ -611,6 +659,7 @@
       if (elements.detailsReopen) {
         elements.detailsReopen.addEventListener('click', async () => {
           const ticketId = resolveDetailsTicketId();
+          const view = captureActionView();
           const activeDialogState = getActiveDialogState();
           if (!ticketId) return;
           if (!window.confirm('Переоткрыть закрытое обращение?')) {
@@ -626,12 +675,12 @@
             if (!resp.ok || !data?.success) {
               throw new Error(data?.error || `Ошибка ${resp.status}`);
             }
-            await options.openDialogDetails?.(ticketId, activeDialogState.row);
-            notify('Диалог переоткрыт', 'success');
+            await refreshDetails(view);
+            notify('Диалог переоткрыт', 'success', view);
           } catch (error) {
-            notify(error.message || 'Не удалось переоткрыть диалог', 'error');
+            notify(error.message || 'Не удалось переоткрыть диалог', 'error', view);
           } finally {
-            elements.detailsReopen.disabled = false;
+            if (isActionViewCurrent(view)) updateResolveButton();
           }
         });
       }
@@ -641,6 +690,7 @@
       if (elements.workspaceLegacyBtn) {
         elements.workspaceLegacyBtn.addEventListener('click', async () => {
           const activeDialogState = getActiveDialogState();
+          const view = captureActionView('workspace');
           const activeWorkspaceState = getActiveWorkspaceState();
           if (options.workspaceSingleMode) return;
           if (!activeWorkspaceState.ticketId || !activeDialogState.row || elements.workspaceLegacyBtn.disabled) return;
@@ -674,18 +724,19 @@
             reason: legacyOpenReason,
             contractVersion: activeWorkspaceState.payload?.contract_version || null,
           });
-          options.openDialogDetails?.(activeWorkspaceState.ticketId, activeDialogState.row);
+          if (isActionViewCurrent(view)) options.openDialogDetails?.(activeWorkspaceState.ticketId, activeDialogState.row);
         });
       }
 
       if (elements.workspaceAssignBtn) {
         elements.workspaceAssignBtn.addEventListener('click', async () => {
           const activeDialogState = getActiveDialogState();
+          const view = captureActionView('workspace');
           const activeWorkspaceState = getActiveWorkspaceState();
           if (!activeWorkspaceState.ticketId || !activeDialogState.row) return;
           try {
             await takeDialog(activeWorkspaceState.ticketId, activeDialogState.row, elements.workspaceAssignBtn);
-            await options.refreshActiveWorkspaceContract?.({ successMessage: 'Диалог назначен на вас.' });
+            await refreshWorkspace(view, 'Диалог назначен на вас.');
           } catch (_error) {
             // Notification is already shown inside takeDialog.
           }
@@ -695,6 +746,7 @@
       if (elements.workspaceSnoozeBtn) {
         elements.workspaceSnoozeBtn.addEventListener('click', async () => {
           const activeDialogState = getActiveDialogState();
+          const view = captureActionView('workspace');
           const activeWorkspaceState = getActiveWorkspaceState();
           if (!activeWorkspaceState.ticketId) return;
           try {
@@ -703,15 +755,16 @@
             if (activeDialogState.row) {
               updateRowQuickActions(activeDialogState.row);
             }
-            notify(`Диалог отложен на ${options.formatSnoozeDurationLabel?.(options.quickSnoozeMinutes)}.`, 'success');
+            notify(`Диалог отложен на ${options.formatSnoozeDurationLabel?.(options.quickSnoozeMinutes)}.`, 'success', view);
           } catch (error) {
-            notify(error.message || 'Не удалось отложить диалог', 'error');
+            notify(error.message || 'Не удалось отложить диалог', 'error', view);
           }
         });
       }
 
       if (elements.workspaceResolveBtn) {
         elements.workspaceResolveBtn.addEventListener('click', async () => {
+          const view = captureActionView('workspace');
           const activeWorkspaceState = getActiveWorkspaceState();
           if (!activeWorkspaceState.ticketId) return;
           elements.workspaceResolveBtn.disabled = true;
@@ -730,16 +783,17 @@
             if (!response.ok || !payload?.success) {
               throw new Error(payload?.error || `Ошибка ${response.status}`);
             }
-            await options.refreshActiveWorkspaceContract?.({ successMessage: 'Диалог закрыт.' });
+            await refreshWorkspace(view, 'Диалог закрыт.');
           } catch (error) {
-            elements.workspaceResolveBtn.disabled = false;
-            notify(error.message || 'Не удалось закрыть диалог', 'error');
+            if (isActionViewCurrent(view)) elements.workspaceResolveBtn.disabled = false;
+            notify(error.message || 'Не удалось закрыть диалог', 'error', view);
           }
         });
       }
 
       if (elements.workspaceReopenBtn) {
         elements.workspaceReopenBtn.addEventListener('click', async () => {
+          const view = captureActionView('workspace');
           const activeWorkspaceState = getActiveWorkspaceState();
           if (!activeWorkspaceState.ticketId) return;
           if (!window.confirm('Переоткрыть закрытое обращение?')) {
@@ -755,11 +809,11 @@
             if (!response.ok || !payload?.success) {
               throw new Error(payload?.error || `Ошибка ${response.status}`);
             }
-            await options.refreshActiveWorkspaceContract?.({ successMessage: 'Диалог переоткрыт.' });
+            await refreshWorkspace(view, 'Диалог переоткрыт.');
           } catch (error) {
-            notify(error.message || 'Не удалось переоткрыть диалог', 'error');
+            notify(error.message || 'Не удалось переоткрыть диалог', 'error', view);
           } finally {
-            elements.workspaceReopenBtn.disabled = false;
+            if (isActionViewCurrent(view)) elements.workspaceReopenBtn.disabled = false;
           }
         });
       }
@@ -768,13 +822,17 @@
     function bindDetailsReplyActions() {
       if (!elements.detailsReplySend || !elements.detailsReplyText) return;
       const sendReply = async () => {
+        const view = captureActionView();
         const activeDialogState = getActiveDialogState();
+        const originalText = elements.detailsReplyText.value;
         const message = elements.detailsReplyText.value.trim();
         const pendingMediaFiles = options.getPendingMediaFiles?.(elements.detailsReplyMedia) || [];
         const ticketId = resolveDetailsTicketId();
         const replyToTelegramId = options.getActiveReplyToTelegramId?.() ?? null;
         if ((!message && !pendingMediaFiles.length) || !ticketId) return;
-        if (elements.detailsReplySend.dataset.replyInFlight === '1') return;
+        if (pendingDetailsReply && isActionViewCurrent(pendingDetailsReply.view)) return;
+        const request = { view };
+        pendingDetailsReply = request;
         elements.detailsReplySend.dataset.replyInFlight = '1';
         elements.detailsReplySend.disabled = true;
         setDetailsIconButtonVisual(
@@ -787,19 +845,23 @@
           try {
             await options.sendMediaFiles?.(pendingMediaFiles, {
               ticketId,
+              isCurrent: () => isActionViewCurrent(view),
               caption: message,
               sendButton: elements.detailsReplySend,
               mediaInput: elements.detailsReplyMedia,
               replyToTelegramId,
               afterSuccess: () => {
-                elements.detailsReplyText.value = '';
-                options.resetReplyTarget?.();
+                if (!isActionViewCurrent(view)) return;
+                if (elements.detailsReplyText.value === originalText) elements.detailsReplyText.value = '';
+                if (options.getActiveReplyToTelegramId?.() === replyToTelegramId) options.resetReplyTarget?.();
               },
             });
           } finally {
-            delete elements.detailsReplySend.dataset.replyInFlight;
-            elements.detailsReplySend.disabled = false;
-            updateDetailsReplySendLabel();
+            if (pendingDetailsReply === request) {
+              pendingDetailsReply = null;
+              delete elements.detailsReplySend.dataset.replyInFlight;
+              if (isActionViewCurrent(view)) { elements.detailsReplySend.disabled = options.canRunAction?.('can_reply') === false || elements.detailsReplyText.disabled === true; updateDetailsReplySendLabel(); }
+            }
           }
           return;
         }
@@ -816,10 +878,12 @@
           if (!response.ok || !payload?.success) {
             throw new Error(payload?.error || `Ошибка ${response.status}`);
           }
-          elements.detailsReplyText.value = '';
-          options.resetReplyTarget?.();
-          options.updateDetailsResponsible?.(payload.responsible || options.getActiveDialogContext?.().operatorName);
-          options.appendHistoryMessage?.({
+          if (isActionViewCurrent(view)) {
+            if (elements.detailsReplyText.value === originalText) elements.detailsReplyText.value = '';
+            if (options.getActiveReplyToTelegramId?.() === replyToTelegramId) options.resetReplyTarget?.();
+          }
+          if (isActionViewCurrent(view)) options.updateDetailsResponsible?.(payload.responsible || options.getActiveDialogContext?.().operatorName);
+          if (isActionViewCurrent(view)) options.appendHistoryMessage?.({
             sender: options.operatorDisplayName || payload.responsible || 'Оператор',
             message,
             timestamp: payload.timestamp || new Date().toISOString(),
@@ -827,16 +891,18 @@
           });
           if (activeDialogState.row) {
             updateRowStatus(activeDialogState.row, 'pending', 'ожидает ответа клиента', 'waiting_client', 0);
-            updateRowResponsible(activeDialogState.row, payload.responsible || activeDialogState.row.dataset.responsible || '');
+            updateRowResponsible(activeDialogState.row, payload.responsible || activeDialogState.row.dataset.responsible || '', { actionView: view });
             options.applyFilters?.();
           }
-          options.updateDetailsStatusSummary?.('ожидает ответа клиента', 'waiting_client');
+          if (isActionViewCurrent(view)) options.updateDetailsStatusSummary?.('ожидает ответа клиента', 'waiting_client');
         } catch (error) {
-          notify((error?.isPanelError ? error : window.PanelErrors?.network(error, { sending: true }) || error)?.message || 'Не удалось отправить сообщение', 'error');
+          notify((error?.isPanelError ? error : window.PanelErrors?.network(error, { sending: true }) || error)?.message || 'Не удалось отправить сообщение', 'error', view);
         } finally {
-          delete elements.detailsReplySend.dataset.replyInFlight;
-          elements.detailsReplySend.disabled = false;
-          updateDetailsReplySendLabel();
+          if (pendingDetailsReply === request) {
+              pendingDetailsReply = null;
+              delete elements.detailsReplySend.dataset.replyInFlight;
+              if (isActionViewCurrent(view)) { elements.detailsReplySend.disabled = options.canRunAction?.('can_reply') === false || elements.detailsReplyText.disabled === true; updateDetailsReplySendLabel(); }
+            }
         }
       };
 
@@ -919,6 +985,7 @@
     }
 
     return {
+      resetDetailsReplyState,
       updateRowResponsible,
       updateRowStatus,
       updateRowQuickActions,

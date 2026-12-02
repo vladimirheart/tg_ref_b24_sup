@@ -24,6 +24,10 @@
       lastParityGapSignature: '',
       contextDisclosureSignatures: new Set(),
       pendingReplySequence: 0,
+      viewSerial: 0,
+      contractReadSerial: 0,
+      sectionRequests: new Map(),
+      composerInitialized: false,
     };
 
     function exactLegacyTicketId(value) {
@@ -45,6 +49,15 @@
           row: null,
           readonlyMode: false,
         };
+    }
+
+    function captureView() {
+      return { serial: state.viewSerial, ticketId: exactLegacyTicketId(getActiveWorkspaceState().ticketId) };
+    }
+
+    function isCurrentView(view) {
+      return Boolean(view && view.ticketId && view.serial === state.viewSerial
+        && view.ticketId === exactLegacyTicketId(getActiveWorkspaceState().ticketId));
     }
 
     function notify(message, type = 'info') {
@@ -687,6 +700,7 @@
     }
 
     async function sendWorkspaceReply() {
+      const view = captureView();
       const activeState = getActiveWorkspaceState();
       if (!elements.workspaceComposerText || !elements.workspaceComposerSend || !activeState.composerTicketId) return;
       const message = elements.workspaceComposerText.value.trim();
@@ -707,7 +721,7 @@
           sendButton: elements.workspaceComposerSend,
           mediaInput: elements.workspaceComposerMedia,
           afterSuccess: () => {
-            resetWorkspaceReplyTarget({ reason: 'media_sent' });
+            if (isCurrentView(view) && state.activeReplyToTelegramId === replyToTelegramId) resetWorkspaceReplyTarget({ reason: 'media_sent' });
           },
         });
         return;
@@ -740,13 +754,14 @@
           throw new Error(data?.error || `Ошибка ${resp.status}`);
         }
         deliveryConfirmed = true;
-        updateWorkspaceMessageDeliveryState(localMessageId, 'sent');
+        if (isCurrentView(view)) updateWorkspaceMessageDeliveryState(localMessageId, 'sent');
         if (activeState.row) {
           options.updateRowStatus?.(activeState.row, activeState.row.dataset.statusRaw || '', 'ожидает ответа клиента', 'waiting_client', 0);
           options.updateRowResponsible?.(activeState.row, data.responsible || activeState.row.dataset.responsible || '');
           options.applyFilters?.();
         }
       } catch (error) {
+        if (!isCurrentView(view)) { notify(`Не удалось подтвердить отправку в диалог ${activeState.composerTicketId}.`, 'warning'); return; }
         const failure = error?.isPanelError ? error : window.PanelErrors?.network(error, { sending: true }) || error;
         if (!deliveryConfirmed) updateWorkspaceMessageDeliveryState(localMessageId, failure.deliveryUnknown ? 'unknown' : 'failed');
         appendWorkspaceMessage({
@@ -799,15 +814,21 @@
     }
 
     async function reloadWorkspaceSection(include, reloadOptions = {}) {
+      const view = captureView(), readSerial = state.contractReadSerial;
+      const request = (state.sectionRequests.get(include) || 0) + 1;
+      state.sectionRequests.set(include, request);
+      const current = () => isCurrentView(view) && readSerial === state.contractReadSerial && state.sectionRequests.get(include) === request;
       const activeState = getActiveWorkspaceState();
       if (!options.workspaceEnabled || !activeState.ticketId) return;
       setWorkspaceSectionLoading(reloadOptions.stateElement, reloadOptions.errorElement, reloadOptions.statusText || 'Повторная загрузка...');
       try {
         const partialPayload = await preloadWorkspaceContract(activeState.ticketId, activeState.channelId, { include });
-        const mergedPayload = mergeWorkspacePayload(activeState.payload, partialPayload, include);
+        if (!current()) return;
+        const mergedPayload = mergeWorkspacePayload(getActiveWorkspaceState().payload, partialPayload, include);
         options.setActiveWorkspacePayload?.(mergedPayload);
         renderWorkspaceShell(mergedPayload);
       } catch (_error) {
+        if (!current()) return;
         if (reloadOptions.errorElement) {
           reloadOptions.errorElement.classList.remove('d-none');
         }
@@ -816,6 +837,7 @@
     }
 
     async function loadMoreWorkspaceMessages() {
+      const view = captureView();
       const activeState = getActiveWorkspaceState();
       if (!activeState.ticketId || !state.messagesHasMore || state.messagesLoadingMore) return;
       state.messagesLoadingMore = true;
@@ -826,6 +848,7 @@
           cursor: state.messagesNextCursor,
           limit: options.messagesPageLimit,
         });
+        if (!isCurrentView(view)) return;
         const messages = workspacePayload?.messages || {};
         const items = Array.isArray(messages.items) ? messages.items : [];
         if (elements.workspaceMessagesList && items.length > 0) {
@@ -841,8 +864,10 @@
           elements.workspaceMessagesState.textContent = 'Показаны все сообщения по диалогу.';
         }
       } catch (_error) {
+        if (!isCurrentView(view)) return;
         notify('Не удалось догрузить сообщения workspace.', 'warning');
       } finally {
+        if (!isCurrentView(view)) return;
         state.messagesLoadingMore = false;
         updateWorkspaceMessagesLoadMoreState();
       }
@@ -930,11 +955,15 @@
     }
 
     async function refreshActiveWorkspaceContract(refreshOptions = {}) {
+      const view = captureView();
+      if (refreshOptions.expectedView && !isCurrentView(refreshOptions.expectedView)) return;
+      const request = ++state.contractReadSerial;
       const activeState = getActiveWorkspaceState();
       if (!activeState.ticketId) return;
       const payload = await preloadWorkspaceContract(activeState.ticketId, activeState.channelId, {
         limit: options.messagesPageLimit,
       });
+      if (!isCurrentView(view) || request !== state.contractReadSerial) return;
       options.setActiveWorkspacePayload?.(payload);
       renderWorkspaceShell(payload);
       if (!refreshOptions.silent && refreshOptions.successMessage) {
@@ -1227,6 +1256,11 @@
     }
 
     async function openDialogWithWorkspaceFallback(ticketId, row, runtimeOptions = {}) {
+      const serial = ++state.viewSerial;
+      state.contractReadSerial++;
+      state.sectionRequests.clear();
+      state.messagesLoadingMore = false;
+      const current = () => serial === state.viewSerial;
       options.setActiveWorkspacePayload?.(null);
       const source = runtimeOptions.source || 'manual_open';
       const channelId = runtimeOptions.channelId ?? row?.dataset?.channelId ?? null;
@@ -1245,6 +1279,7 @@
         const workspacePayload = await preloadWorkspaceContract(ticketId, channelId, {
           limit: options.messagesPageLimit,
         });
+        if (!current()) return;
         const durationMs = finishWorkspaceOpenTimer(ticketId);
         await emitWorkspaceTelemetry('workspace_open_ms', {
           ticketId,
@@ -1262,6 +1297,7 @@
             contractVersion: workspacePayload?.contract_version || null,
           });
         }
+        if (!current()) return;
         clearWorkspaceFailureStreak();
         options.setActiveWorkspaceTicketId?.(exactLegacyTicketId(ticketId));
         options.setActiveWorkspaceChannelId?.(channelId);
@@ -1280,6 +1316,7 @@
           window.location.assign(nextUrl);
         }
       } catch (error) {
+        if (!current()) return;
         setWorkspaceReadonlyMode(false);
         if (error?.code === 'session_expired') {
           finishWorkspaceOpenTimer(ticketId);
@@ -1319,6 +1356,7 @@
           contractVersion: error?.contractVersion || null,
           httpStatus: Number(error?.httpStatus) || null,
         });
+        if (!current()) return;
         const activatedCooldown = registerWorkspaceFailure();
         if (activatedCooldown) {
           await emitWorkspaceTelemetry('workspace_guardrail_breach', {
@@ -1330,6 +1368,7 @@
           });
           notify('Workspace временно переведён в cooldown из-за серии ошибок. Используется legacy-режим.', 'warning');
         }
+        if (!current()) return;
         const fallbackAllowed = options.workspaceDisableLegacyFallback !== true;
         if (fallbackAllowed) {
           notify('Workspace временно недоступен — выполнен rollback в legacy modal.', 'warning');
@@ -2347,7 +2386,10 @@
       if (elements.workspaceComposerMedia && exactLegacyTicketId(activeState.composerTicketId) !== nextComposerTicketId) {
         options.clearPendingMediaFiles?.(elements.workspaceComposerMedia);
       }
-      restoreWorkspaceDraft(nextComposerTicketId);
+      if (!state.composerInitialized || exactLegacyTicketId(activeState.composerTicketId) !== nextComposerTicketId) {
+        restoreWorkspaceDraft(nextComposerTicketId);
+        state.composerInitialized = true;
+      }
       options.loadWorkspaceAiSuggestions?.(nextComposerTicketId);
       options.loadWorkspaceAiReview?.(nextComposerTicketId);
       options.loadWorkspaceAiControl?.(nextComposerTicketId);
@@ -2424,6 +2466,8 @@
     }
 
     return {
+      captureView,
+      isCurrentView,
       resetWorkspaceReplyTarget,
       setWorkspaceReplyTarget,
       hasUnsavedWorkspaceComposerChanges,

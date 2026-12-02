@@ -1821,6 +1821,10 @@
       mediaPreviewImageControls,
       mediaPreviewDownloadLink,
     },
+    captureDetailsView: () => dialogsDetailsRuntime?.captureView(),
+    isDetailsViewCurrent: (view) => dialogsDetailsRuntime?.isCurrentView(view) === true,
+    captureWorkspaceView: () => dialogsWorkspaceRuntime?.captureView(),
+    isWorkspaceViewCurrent: (view) => dialogsWorkspaceRuntime?.isCurrentView(view) === true,
     getActiveDialogState: () => ({
       ticketId: activeDialogTicketId,
       channelId: activeDialogChannelId,
@@ -1829,6 +1833,7 @@
     }),
     getActiveWorkspaceState: () => ({
       ticketId: activeWorkspaceTicketId,
+      row: activeDialogRow,
       payload: activeWorkspacePayload,
       composerText: workspaceComposerText,
       composerSend: workspaceComposerSend,
@@ -1878,6 +1883,10 @@
       workspaceLegacyBtn,
       workspaceCreateTaskBtn,
     },
+    captureDetailsView: () => dialogsDetailsRuntime?.captureView(),
+    isDetailsViewCurrent: (view) => dialogsDetailsRuntime?.isCurrentView(view) === true,
+    captureWorkspaceView: () => dialogsWorkspaceRuntime?.captureView(),
+    isWorkspaceViewCurrent: (view) => dialogsWorkspaceRuntime?.isCurrentView(view) === true,
     getActiveDialogState: () => ({
       ticketId: activeDialogTicketId,
       row: activeDialogRow,
@@ -3306,6 +3315,7 @@
   const BUSINESS_STYLE_MAP = normalizeBusinessStyles(BUSINESS_STYLES);
 
   dialogsDetailsRuntime = window.DialogsDetailsRuntime?.createRuntime({
+    onViewOpened: () => dialogsActionsRuntime?.resetDetailsReplyState(),
     elements: {
       detailsModalEl,
       detailsModal,
@@ -3317,6 +3327,7 @@
       detailsAiState,
       detailsAiList,
       detailsReplyText,
+      detailsReplyMedia,
       detailsOpenClientCard,
       detailsSpam,
       detailsAvatar,
@@ -3338,6 +3349,8 @@
     bindAvatar,
     updateDetailsLocationLabel,
     renderHistory,
+    clearPendingMediaFiles,
+    resetReplyTarget,
     resetPreviousDialogHistoryState,
     setDialogParticipantsState,
     renderDialogParticipantsLoadingState,
@@ -3813,9 +3826,9 @@
     return dialogsDetailsRuntime?.isResolvedStatus(statusRaw, statusKey, statusLabel) || false;
   }
 
-  async function openDialogDetails(ticketId, fallbackRow) {
+  async function openDialogDetails(ticketId, fallbackRow, runtimeOptions = {}) {
     const routeChannelId = exactLegacyTicketId(ticketId) === getRouteTicketId() ? getRouteChannelId() : null;
-    await dialogsDetailsRuntime?.openDialogDetails(ticketId, fallbackRow, { channelId: routeChannelId });
+    await dialogsDetailsRuntime?.openDialogDetails(ticketId, fallbackRow, { channelId: routeChannelId, ...runtimeOptions });
     syncDetailsMetricsSlaState();
   }
 
