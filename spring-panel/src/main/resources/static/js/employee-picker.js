@@ -19,12 +19,14 @@
     const search = document.createElement('input'); search.type = 'search'; search.className = 'form-control form-control-sm'; search.placeholder = 'Поиск сотрудника'; search.setAttribute('aria-label', 'Поиск сотрудника');
     const list = document.createElement('div'); list.className = 'employee-picker__list';
     const status = document.createElement('div'); status.className = 'small text-muted'; status.setAttribute('role', 'status');
+    const scrollHint = document.createElement('div'); scrollHint.className = 'employee-picker__scroll-hint small text-muted'; scrollHint.hidden = true;
+    scrollHint.textContent = 'Прокрутите список, чтобы увидеть остальных сотрудников.';
     const done = document.createElement('button'); done.type = 'button'; done.className = 'btn btn-sm btn-outline-secondary'; done.textContent = 'Готово';
-    menu.append(search, list, status, done);
+    menu.append(search, scrollHint, list, status, done);
     source.before(wrapper); wrapper.append(source, trigger, menu);
     // Не меняем type: legacy form.elements/value и submit остаются прежними.
     source.hidden = true; source.dataset.employeeSource = 'true';
-    let remote = null, busy = false, error = '';
+    let remote = null, busy = false, error = '', triggerSnapshot = '', listSnapshot = '', listInteractionSnapshot = '';
     function usesTypedUsernames() { return multiple && source.dataset.employeeValueFormat === 'username-json'; }
     function options() {
       function fromOption(option) {
@@ -54,22 +56,30 @@
     }
     function refresh() {
       const values = selected(), all = options();
-      trigger.replaceChildren();
-      for (const value of values) {
+      const selectedOptions = values.map(value => {
         const option = all.find(option => option.value === value);
         const person = window.EmployeeProfiles?.get(value);
         const label = option?.fullName || person?.fullName || option?.label || value;
-        const chip = document.createElement('span'); chip.className = 'employee-picker__selection';
-        if (window.EmployeeProfiles) chip.innerHTML = window.EmployeeProfiles.avatar({ username: value, fullName: label, photo: option?.photo || person?.photo });
-        const text = document.createElement('span'); text.textContent = label; chip.append(text); trigger.append(chip);
+        return { value, label, photo: option?.photo || person?.photo };
+      });
+      const placeholder = source.dataset.employeePlaceholder || 'Выберите сотрудника';
+      const snapshot = JSON.stringify([selectedOptions, placeholder]);
+      if (snapshot !== triggerSnapshot) {
+        triggerSnapshot = snapshot; trigger.replaceChildren();
+        for (const { value, label, photo } of selectedOptions) {
+          const chip = document.createElement('span'); chip.className = 'employee-picker__selection';
+          if (window.EmployeeProfiles) chip.innerHTML = window.EmployeeProfiles.avatar({ username: value, fullName: label, photo });
+          const text = document.createElement('span'); text.textContent = label; chip.append(text); trigger.append(chip);
+        }
+        if (!values.length) trigger.textContent = placeholder;
       }
-      if (!values.length) trigger.textContent = source.dataset.employeePlaceholder || 'Выберите сотрудника';
       trigger.disabled = source.disabled;
       if (source.validity.valid) trigger.removeAttribute('aria-invalid');
       trigger.title = trigger.textContent;
       if (!menu.hidden) render();
     }
     function setValue(values) {
+      if (source.disabled) return;
       if (source instanceof HTMLSelectElement && multiple) Array.from(source.options).forEach(option => { option.selected = values.includes(option.value); });
       else if (usesTypedUsernames()) source.value = JSON.stringify(values);
       else source.value = values.join(', ');
@@ -78,25 +88,43 @@
     function render() {
       const current = selected(), query = normalize(search.value), all = options();
       const items = all.filter(option => normalize(option.label + ' ' + option.value).includes(query));
+      const message = busy ? 'Загрузка сотрудников…' : error || (items.length ? `Найдено: ${items.length}` : 'Сотрудники не найдены');
+      if (status.textContent !== message) status.textContent = message;
+      queueMicrotask(() => { scrollHint.hidden = menu.hidden || list.scrollHeight <= list.clientHeight + 1; });
+      const snapshot = JSON.stringify([current, query, items, source.required, source.disabled]);
+      // Repeated page/profile refreshes must not remove a focused or pressed option before its click.
+      if (snapshot === listSnapshot) return;
+      const interaction = JSON.stringify([current, query, source.required, source.disabled]);
+      const focused = document.activeElement;
+      if (interaction === listInteractionSnapshot && !source.disabled && list.contains(focused)
+          && focused?.dataset.employeeValue && items.some(item => item.value === focused.dataset.employeeValue)) return;
+      listInteractionSnapshot = interaction;
+      listSnapshot = snapshot;
       list.replaceChildren();
       if (!source.required || multiple) {
         const clear = document.createElement('button'); clear.type = 'button'; clear.className = 'employee-picker__option'; clear.textContent = 'Очистить выбор'; clear.addEventListener('click', () => { setValue([]); if (!multiple) close(); }); list.append(clear);
       }
       for (const option of items) {
         const button = document.createElement('button'); button.type = 'button'; button.className = 'employee-picker__option';
+        button.disabled = source.disabled;
         if (window.EmployeeProfiles) button.innerHTML = window.EmployeeProfiles.avatar({ username: option.value, fullName: option.fullName || option.label, photo: option.photo });
         const label = document.createElement('span'); label.textContent = option.fullName || option.label;
         const check = document.createElement('span'); check.className = 'employee-picker__check'; check.textContent = current.includes(option.value) ? '✓' : '';
         button.append(label, check); button.title = option.label;
         button.dataset.employeeValue = option.value;
         button.setAttribute('aria-pressed', String(current.includes(option.value)));
-        button.addEventListener('click', () => { const values = selected(); setValue(multiple ? (values.includes(option.value) ? values.filter(value => value !== option.value) : [...values, option.value]) : [option.value]); if (!multiple) close(); else search.focus({ preventScroll: true }); }); list.append(button);
+        button.addEventListener('click', () => { if (source.disabled || !options().some(item => item.value === option.value)) return; const values = selected(); setValue(multiple ? (values.includes(option.value) ? values.filter(value => value !== option.value) : [...values, option.value]) : [option.value]); if (!multiple) close(); else search.focus({ preventScroll: true }); }); list.append(button);
       }
-      status.textContent = busy ? 'Загрузка сотрудников…' : error || (items.length ? `Найдено: ${items.length}` : 'Сотрудники не найдены');
     }
-    function close(restore = true) { menu.hidden = true; trigger.setAttribute('aria-expanded', 'false'); if (restore) trigger.focus({ preventScroll: true }); }
+    function revealInDialog(node) {
+      const viewport = wrapper.closest('#dialogParticipantsModal .modal-body, #dialogReassignModal .modal-body');
+      if (!viewport) return;
+      const visible = viewport.getBoundingClientRect(), bounds = node.getBoundingClientRect();
+      if (bounds.top < visible.top || bounds.bottom > visible.bottom) viewport.scrollTop += bounds.top - visible.top - 8;
+    }
+    function close(restore = true) { menu.hidden = true; trigger.setAttribute('aria-expanded', 'false'); if (restore) { trigger.focus({ preventScroll: true }); revealInDialog(trigger); } }
     async function open() {
-      menu.hidden = false; trigger.setAttribute('aria-expanded', 'true'); search.value = ''; refresh(); search.focus({ preventScroll: true });
+      menu.hidden = false; trigger.setAttribute('aria-expanded', 'true'); search.value = ''; refresh(); search.focus({ preventScroll: true }); revealInDialog(menu);
       if (!(source instanceof HTMLSelectElement) && !source.list && !remote) {
         busy = true; error = ''; render();
         try {
@@ -125,7 +153,7 @@
   function scan(root = document) {
     const selectors = "#taskForm input[list='usersList'], input[list='projectUsersList'], #dialogParticipantsSelect, #dialogReassignSelect, #membershipUser, #allGrantUser, #assignmentTarget, select[name='assigneeId'], select[name='memberId'], .tasks-property-group select[name='assignee'], #channelEditorAssignmentSingleOperator, #channelEditorAssignmentPoolOperators, #channelEditorPanelNotifEmployees, #channelEditorPanelNotifExclude, [data-ticket-assignee-candidate], [data-ticket-participant-candidate]";
     root.querySelectorAll(selectors).forEach(source => {
-      source.dataset.employeePicker = 'true';
+      if (source.dataset.employeePicker !== 'true') source.dataset.employeePicker = 'true';
       if (['co', 'watchers'].includes(source.name) || ['channelEditorPanelNotifEmployees', 'channelEditorPanelNotifExclude'].includes(source.id)) source.dataset.employeeMultiple = 'true';
     });
     root.querySelectorAll('[data-employee-picker]:not([data-employee-source])').forEach(mount);

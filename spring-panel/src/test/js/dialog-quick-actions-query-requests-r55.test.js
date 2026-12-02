@@ -141,7 +141,7 @@ async function participantRequests() {
     participantsCurrentList: new Node(), reassignSubmit: new Node(), reassignSelect: { value: peer },
   };
   const context = {
-    fetch: captured.fetch, Element: Node, elements, options: {},
+    fetch: captured.fetch, Element: Node, elements, options: {}, state: { reassignPending: false },
     getActiveDialogTicketId: () => currentId, businessReference: () => null, setParticipantsState() {},
     renderDialogParticipantsState() {}, syncParticipantsSelectOptions() {},
     syncReassignSelectOptions() {}, renderReassignCurrentResponsible() {}, notify() {},

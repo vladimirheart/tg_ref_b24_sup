@@ -92,6 +92,16 @@ public class BusinessTicketWorkService {
         return new DialogResolveResult(changed,true,changed?null:"business_work_changed");
     }
 
+    /** Common Inbox reopen command, using the same scoped lock/revision workflow as the business form. */
+    public DialogResolveResult reopenByTicketId(String ticketId,Authentication authentication) {
+        var current=findByTicketId(ticketId,authentication);
+        if(current.isEmpty()||!current.get().canOperate())return new DialogResolveResult(false,false,null);
+        View view=current.get();
+        if("pending".equals(view.status())||"open".equals(view.status()))return new DialogResolveResult(false,true,null);
+        boolean changed=change(view.scope(),authentication,view.revision(),view.status(),"reopen",List.of());
+        return new DialogResolveResult(changed,true,changed?null:"business_work_changed");
+    }
+
     /** Block only the client of the currently authorized canonical BUSINESS root. */
     public SpamUpdate markSpamByTicketId(String ticketId,Authentication authentication,String reason) {
         var current=findByTicketId(ticketId,authentication);

@@ -25,6 +25,19 @@ public class DialogOperatorCollaborationController {
         var result=new LinkedHashMap<String,Object>();
         result.put("owner",owner(state.scope()));result.put("revision",Long.toString(state.revision()));
         result.put("canManage",state.canOperate());result.put("responsible",state.responsible());
+        result.put("candidates",state.canOperate()?assignment.candidates(state.scope(),auth).stream()
+            .map(candidate->Map.of("userId",Long.toString(candidate.id()),"username",candidate.username())).toList():List.of());
+        return ok(result);
+    }
+    @PostMapping("/assign")
+    public ResponseEntity<?> assign(@PathVariable String publicId,@RequestBody Command command,Authentication auth) {
+        var state=assignment.find(publicId,auth).orElseThrow(()->error(HttpStatus.NOT_FOUND));
+        if(!state.canOperate())throw error(HttpStatus.FORBIDDEN);
+        if(!matches(publicId,command,state.scope())||decimal(command.revision(),false)!=state.revision()
+            ||!assignment.change(state.scope(),auth,state.revision(),decimal(command.targetId(),true),false))
+            throw error(HttpStatus.CONFLICT);
+        var result=new LinkedHashMap<String,Object>();result.put("success",true);
+        assignment.find(publicId,auth).ifPresent(updated->result.put("responsible",updated.responsible()));
         return ok(result);
     }
     @PostMapping("/take")
@@ -102,6 +115,6 @@ public class DialogOperatorCollaborationController {
     }
     private ResponseEntity<?> ok(Object body){return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(body);}
     public record Command(String userId,String ticketId,String ticketPublicId,String scopeKind,String businessId,
-            String revision,String businessTargetId,String requestId,String body,String lastReadId) {}
+            String revision,String businessTargetId,String requestId,String body,String lastReadId,String targetId) {}
 }
 

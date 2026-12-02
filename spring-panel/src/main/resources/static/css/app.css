@@ -1961,22 +1961,37 @@ body[data-ui-page=dialogs] .dialog-sla-timing {
   flex-shrink: 0;
 }
 
-#dialogParticipantsModal .modal-content {
+#dialogParticipantsModal .modal-content,
+#dialogReassignModal .modal-content {
   min-height: min(440px, 100dvh - 3.5rem);
 }
-#dialogParticipantsModal .modal-body {
+#dialogParticipantsModal .modal-body,
+#dialogReassignModal .modal-body {
   min-height: 0;
   overscroll-behavior: contain;
 }
-#dialogParticipantsModal .employee-picker__menu {
+#dialogParticipantsModal .employee-picker__menu,
+#dialogReassignModal .employee-picker__menu {
   position: static;
   width: 100%;
   margin-top: 0.4rem;
   box-shadow: none;
 }
-#dialogParticipantsModal .employee-picker__list {
-  max-height: min(210px, 35dvh);
+#dialogParticipantsModal .employee-picker__list,
+#dialogReassignModal .employee-picker__list {
+  min-height: min(12rem, 26dvh);
+  max-height: min(22rem, 42dvh);
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  scrollbar-width: auto;
+  border-block: 1px solid var(--color-border);
+  padding-block: 0.35rem;
 }
+#dialogParticipantsModal .employee-picker__scroll-hint,
+#dialogReassignModal .employee-picker__scroll-hint {
+  margin-bottom: 0.35rem;
+}
+
 #dialogParticipantsModal .dialog-details-participant-card {
   display: flex;
   align-items: center;

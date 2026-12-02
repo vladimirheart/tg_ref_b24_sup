@@ -53,7 +53,7 @@ class DialogOperatorCollaborationControllerWebMvcTest {
         mvc.perform(get(base+"/business").with(user("Operator").authorities(()->"PAGE_DIALOGS")))
             .andExpect(status().isOk()).andExpect(jsonPath("$.businesses[0].id").value("9007199254740995"));
     }
-    @ParameterizedTest @ValueSource(strings={"take","business","internal-messages"})
+    @ParameterizedTest @ValueSource(strings={"take","assign","business","internal-messages"})
     void mutationsRequireCsrfAndDialogs(String action) throws Exception {
         mvc.perform(post(base+"/"+action).with(user("Operator").authorities(()->"PAGE_DIALOGS"))
             .contentType(MediaType.APPLICATION_JSON).content(body(""))).andExpect(status().isForbidden());
@@ -106,6 +106,50 @@ class DialogOperatorCollaborationControllerWebMvcTest {
             .andExpect(status().isOk());
         mvc.perform(post(base+"/internal-messages/read").with(user("viewer").authorities(()->"PAGE_DIALOGS"))
             .contentType(MediaType.APPLICATION_JSON).content(body(",\"lastReadId\":\"99\""))).andExpect(status().isForbidden());
+    }
+
+    @Test void assignmentReturnsScopedExactAccountIdsAndDelegatesOneTransfer() throws Exception {
+        when(assignment.candidates(eq(scope),any())).thenReturn(List.of(new BusinessTicketAssignmentService.Candidate(9007199254740995L,"Target")));
+        mvc.perform(get(base+"/assignment").with(user("Operator").authorities(()->"PAGE_DIALOGS")))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.owner.userId").value("-9007199254740993"))
+            .andExpect(jsonPath("$.revision").value("7"))
+            .andExpect(jsonPath("$.candidates[0].userId").value("9007199254740995"));
+        when(assignment.change(eq(scope),any(),eq(7L),eq(9007199254740995L),eq(false))).thenReturn(true);
+        mvc.perform(post(base+"/assign").with(user("Operator").authorities(()->"PAGE_DIALOGS")).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content(body(",\"targetId\":\"9007199254740995\"")))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.success").value(true));
+        verify(assignment,times(1)).change(eq(scope),argThat(auth->"Operator".equals(auth.getName())),eq(7L),eq(9007199254740995L),eq(false));
+    }
+
+    @Test void readonlyAssignmentCannotExposeCandidatesOrWrite() throws Exception {
+        when(assignment.find(eq(pub),any())).thenReturn(Optional.of(new BusinessTicketAssignmentService.State(scope,7,"other",false)));
+        mvc.perform(get(base+"/assignment").with(user("Operator").authorities(()->"PAGE_DIALOGS")))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.canManage").value(false)).andExpect(jsonPath("$.candidates").isEmpty());
+        mvc.perform(post(base+"/assign").with(user("Operator").authorities(()->"PAGE_DIALOGS")).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content(body(",\"targetId\":\"2\"")))
+            .andExpect(status().isForbidden());
+        verify(assignment,never()).candidates(any(),any());
+        verify(assignment,never()).change(any(),any(),anyLong(),any(),anyBoolean());
+    }
+
+    @ParameterizedTest @ValueSource(strings={"userId","ticketId","ticketPublicId","scopeKind","businessId","revision"})
+    void assignmentRejectsChangedOwnerOrRevision(String field) throws Exception {
+        String original=switch(field){case "userId"->"-9007199254740993";case "ticketId"->" raw ";case "ticketPublicId"->pub;
+            case "scopeKind"->"BUSINESS";case "businessId"->"11";default->"7";};
+        String replacement=switch(field){case "ticketId"->"raw";case "ticketPublicId"->"b".repeat(32);case "scopeKind"->"GENERAL";default->"99";};
+        String payload=body(",\"targetId\":\"2\"").replace("\""+field+"\":\""+original+"\"","\""+field+"\":\""+replacement+"\"");
+        mvc.perform(post(base+"/assign").with(user("Operator").authorities(()->"PAGE_DIALOGS")).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content(payload)).andExpect(status().isConflict());
+        verify(assignment,never()).change(any(),any(),anyLong(),any(),anyBoolean());
+    }
+
+    @Test void assignmentConflictDoesNotRetryAndInvalidTargetCannotWrite() throws Exception {
+        mvc.perform(post(base+"/assign").with(user("Operator").authorities(()->"PAGE_DIALOGS")).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content(body(",\"targetId\":\"2\""))).andExpect(status().isConflict());
+        verify(assignment,times(1)).change(eq(scope),any(),eq(7L),eq(2L),eq(false));
+        mvc.perform(post(base+"/assign").with(user("Operator").authorities(()->"PAGE_DIALOGS")).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content(body(",\"targetId\":\"0\""))).andExpect(status().isBadRequest());
+        verify(assignment,times(1)).change(any(),any(),anyLong(),any(),anyBoolean());
     }
 }
 

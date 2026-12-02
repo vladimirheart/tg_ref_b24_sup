@@ -27,6 +27,8 @@ async function main() {
       const context = await browser.newContext({ viewport: { width, height }, colorScheme: theme, reducedMotion: 'reduce' });
       await context.addInitScript(theme => { localStorage.setItem('iguana:theme', theme); localStorage.setItem('iguana:theme-palette', 'north'); }, theme);
       let revision = 7, canManage = true, conflict = false, detailReads = 0, legacyReads = 0;
+      let assignmentRevision = 7, assignmentConflict = false, reopenConflict = false, legacyAssign = 0;
+      const currentItem = { ...item }, assignmentWrites = [], reopenWrites = [];
       let members = Array.from({ length: 12 }, (_, n) => ({ id: String(n + 2), username: 'member' + (n + 2), snapshot: 'Участник ' + (n + 2), eligible: true }));
       const candidates = [{ userId: big, username: 'new-employee' }, ...Array.from({ length: 30 }, (_, n) => ({ userId: String(n + 100), username: 'employee' + (n + 100) }))];
       const writes = [], errors = [], missing = [];
@@ -34,6 +36,30 @@ async function main() {
         const req = route.request(), url = new URL(req.url());
         if (url.origin !== origin) return route.abort();
         if (!url.pathname.startsWith('/api/') && !url.pathname.startsWith('/profile/')) return route.continue();
+        if (url.pathname === '/api/operator-dialog-unread') {
+          assert.equal(req.method(), 'POST');
+          return route.fulfill({ json: { items: [{ ticketPublicId: publicId, unreadCount: '0', latestId: '0' }] } });
+        }
+        if (url.pathname === `/api/operator-dialogs/${publicId}/assignment`) return route.fulfill({ json: {
+          owner: { ...owner, scopeKind: 'BUSINESS' }, revision: String(assignmentRevision), canManage: true,
+          responsible: currentItem.rawResponsible, candidates,
+        } });
+        if (url.pathname === `/api/operator-dialogs/${publicId}/assign`) {
+          const body = req.postDataJSON(); assignmentWrites.push(body);
+          assert.equal(body.targetId, assignmentConflict ? '100' : big); assert.equal(body.revision, String(assignmentRevision));
+          assert.equal(body.userId, owner.userId); assert.equal(body.ticketId, raw); assert.equal(body.ticketPublicId, publicId);
+          assert.equal(body.businessId, '11'); assert.equal(body.scopeKind, 'BUSINESS');
+          if (assignmentConflict) return route.fulfill({ status: 409, json: {} });
+          assignmentRevision++; currentItem.rawResponsible = 'new-employee'; currentItem.responsible = 'new-employee';
+          return route.fulfill({ json: { success: true, responsible: 'new-employee' } });
+        }
+        if (url.pathname === '/api/dialog-ticket/reassign') { legacyAssign++; return route.fulfill({ status: 404, json: {} }); }
+        if (url.pathname === '/api/dialog-ticket/reopen') {
+          assert.equal(req.method(), 'POST'); assert.equal(url.searchParams.get('ticketId'), raw); reopenWrites.push(url.searchParams.get('ticketId'));
+          if (reopenConflict) return route.fulfill({ status: 409, json: { success: false, error: 'Обращение изменилось. Обновите карточку.' } });
+          currentItem.status = 'pending'; currentItem.statusKey = 'new'; currentItem.statusLabel = 'новое';
+          return route.fulfill({ json: { success: true, updated: true } });
+        }
         const rosterPath = `/api/business-scope/tickets/${publicId}/participants`;
         if (url.pathname === rosterPath + '/management') return route.fulfill({ json: { owner, revision: String(revision), canManage, candidates: canManage ? candidates : [] } });
         if (url.pathname === rosterPath && req.method() === 'GET') return route.fulfill({ json: { owner, revision: String(revision), members } });
@@ -50,9 +76,9 @@ async function main() {
         if (url.pathname === '/api/dialog-ticket/participants') { legacyReads++; return route.fulfill({ status: 404, json: { success: false, error: 'Диалог не найден' } }); }
         if (url.pathname === '/api/dialog-ticket') {
           detailReads++;
-          return route.fulfill({ json: { success: true, summary: item, history: Array.from({ length: 15 }, (_, n) => ({ id: n + 1, sender: 'client', message: 'Сообщение ' + (n + 1), sentAt: '2026-11-26T08:00:00Z' })), categories: [] } });
+          return route.fulfill({ json: { success: true, summary: currentItem, history: Array.from({ length: 15 }, (_, n) => ({ id: n + 1, sender: 'client', message: 'Сообщение ' + (n + 1), sentAt: '2026-11-26T08:00:00Z' })), categories: [] } });
         }
-        if (url.pathname === '/api/dialogs/query') return route.fulfill({ json: { success: true, dialogs: [item], pagination: { page: 1, page_size: 20, total_items: 1, total_pages: 1 }, summary: { totalTickets: 1 }, my_dialogs: { new: [], unanswered: [], in_work: [], counts: {} }, sla_orchestration: { tickets: {} } } });
+        if (url.pathname === '/api/dialogs/query') return route.fulfill({ json: { success: true, dialogs: [currentItem], pagination: { page: 1, page_size: 20, total_items: 1, total_pages: 1 }, summary: { totalTickets: 1 }, my_dialogs: { new: [], unanswered: [], in_work: [], counts: {} }, sla_orchestration: { tickets: {} } } });
         if (url.pathname === '/api/panel-users/profile') {
           const userId = url.searchParams.get('userId') || '1', username = url.searchParams.get('username') || (userId === big ? 'new-employee' : 'member' + userId);
           return route.fulfill({ json: { userId, username, fullName: userId === big ? 'Новый сотрудник' : 'Сотрудник ' + userId, department: 'Поддержка', phones: [], blocked: false, serverTime: new Date().toISOString() } });
@@ -62,6 +88,7 @@ async function main() {
         return route.fulfill({ json: { success: true, items: [], dialogs: [], participants: [], operators: [], settings: {}, available: false, preferences: {} } });
       });
       const page = await context.newPage(); page.setDefaultTimeout(12000);
+      page.on('dialog', async dialog => { assert.equal(dialog.type(), 'confirm'); assert.match(dialog.message(), /Переоткрыть закрытое обращение/); await dialog.accept(); });
       page.on('pageerror', error => errors.push(error.message));
       page.on('response', response => { if (response.status() === 404 && /\.(js|css)(\?|$)/.test(response.url())) missing.push(response.url()); });
       await page.goto(origin + '/dialogs', { waitUntil: 'networkidle' });
@@ -86,8 +113,18 @@ async function main() {
       await page.locator('#dialogParticipantsCurrentList .dialog-details-participant-card').nth(11).waitFor({ state: 'attached' });
       const picker = page.locator('#dialogParticipantsSelect').locator('..');
       await picker.locator('.employee-picker__trigger').click();
+      assert(await picker.locator('.employee-picker__scroll-hint').isVisible(), 'Long employee list must explain scrolling');
+      assert(await picker.locator('[data-employee-value]').first().evaluate(node => {
+        const bounds = node.getBoundingClientRect(), viewport = node.closest('.modal-body').getBoundingClientRect();
+        return bounds.top >= viewport.top && bounds.bottom <= viewport.bottom;
+      }), 'Opening the picker must reveal an employee even in a short modal');
+      await page.screenshot({ path: path.join(out, `participants-picker-${theme}-${width}-${height}.png`) });
       const option = picker.locator(`[data-employee-value="${big}"]`); await option.scrollIntoViewIfNeeded();
-      await option.click(); assert.equal(await page.locator('#dialogParticipantsSelect').inputValue(), big);
+      await option.evaluate(node => { window.pressedEmployeeOption = node; });
+      const pressedBox = await option.boundingBox(); await page.mouse.move(pressedBox.x + 8, pressedBox.y + 8); await page.mouse.down();
+      await page.evaluate(() => EmployeePicker.refresh()); await page.waitForTimeout(80);
+      assert(await page.evaluate(() => window.pressedEmployeeOption.isConnected), 'Background profile refresh lost the pressed participant option');
+      await page.mouse.up(); assert.equal(await page.locator('#dialogParticipantsSelect').inputValue(), big);
       await page.locator('#dialogParticipantsAddBtn').scrollIntoViewIfNeeded(); await page.locator('#dialogParticipantsAddBtn').click();
       await page.locator(`[data-remove-participant-id="${big}"]`).waitFor({ state: 'attached' });
       await page.locator('#notification-container .ui-notification-close').click();
@@ -115,8 +152,54 @@ async function main() {
       assert.equal(detailReads, 2, 'Modifier gestures do not open a dialog');
       await row.locator('.dialog-open-btn').dispatchEvent('dblclick', { button: 0 });
       assert.equal(detailReads, 2, 'Interactive child double click is ignored by the row handler');
+      canManage = true;
+      await row.locator('.dialog-open-btn').click(); await details.waitFor({ state: 'visible' });
+      await details.locator('#dialogDetailsReassignBtn').click();
+      const transfer = page.locator('#dialogReassignModal'); await transfer.waitFor({ state: 'visible' });
+      await page.waitForFunction(() => document.getElementById('dialogReassignSelect').options.length > 1);
+      const transferPicker = page.locator('#dialogReassignSelect').locator('..');
+      await transferPicker.locator('.employee-picker__trigger').click();
+      assert.equal(await transferPicker.locator('.employee-picker__menu').evaluate(node => getComputedStyle(node).position), 'static');
+      assert(await transferPicker.locator('.employee-picker__scroll-hint').isVisible());
+      assert(await transferPicker.locator('[data-employee-value]').first().evaluate(node => {
+        const bounds = node.getBoundingClientRect(), viewport = node.closest('.modal-body').getBoundingClientRect();
+        return bounds.top >= viewport.top && bounds.bottom <= viewport.bottom;
+      }), 'Opening transfer must reveal an employee without scrolling the whole modal first');
+      await page.screenshot({ path: path.join(out, `assignment-picker-${theme}-${width}-${height}.png`) });
+      await transferPicker.locator('input[type="search"]').fill('new-employee');
+      const transferOption = transferPicker.locator(`[data-employee-value="${big}"]`); await transferOption.scrollIntoViewIfNeeded();
+      await transferOption.evaluate(node => { window.pressedEmployeeOption = node; });
+      const transferBox = await transferOption.boundingBox(); await page.mouse.move(transferBox.x + 8, transferBox.y + 8); await page.mouse.down();
+      await page.evaluate(() => EmployeePicker.refresh()); await page.waitForTimeout(80);
+      assert(await page.evaluate(() => window.pressedEmployeeOption.isConnected), 'Background profile refresh lost the pressed assignee');
+      await page.mouse.up(); assert.equal(await page.locator('#dialogReassignSelect').inputValue(), big);
+      await transfer.locator('#dialogReassignSubmit').click(); await transfer.waitFor({ state: 'hidden' });
+      assert.equal(assignmentWrites.length, 1); assert.equal(legacyAssign, 0);
+      await page.screenshot({ path: path.join(out, `assignment-${theme}-${width}-${height}.png`) });
+      assignmentConflict = true;
+      await details.locator('#dialogDetailsReassignBtn').click(); await transfer.waitFor({ state: 'visible' });
+      await page.waitForFunction(() => document.getElementById('dialogReassignSelect').options.length > 1);
+      await transferPicker.locator('.employee-picker__trigger').click();
+      await transferPicker.locator('input[type="search"]').fill('employee100');
+      await transferPicker.locator('[data-employee-value="100"]').click();
+      await transfer.locator('#dialogReassignSubmit').click();
+      await page.waitForFunction(() => document.getElementById('dialogReassignHint').textContent.includes('заново'));
+      assert.equal(assignmentWrites.length, 2); assert(await transfer.locator('#dialogReassignSubmit').isDisabled());
+      await transfer.locator('.modal-footer [data-bs-dismiss]').click(); await transfer.waitFor({ state: 'hidden' });
+      await details.locator('.modal-header .btn-close').click(); await details.waitFor({ state: 'hidden' });
+      currentItem.status = 'resolved'; currentItem.statusKey = 'closed'; currentItem.statusLabel = 'закрыто';
+      await row.locator('.dialog-open-btn').click(); await details.waitFor({ state: 'visible' });
+      await details.locator('#dialogDetailsReopen').click();
+      await page.waitForFunction(() => document.getElementById('dialogDetailsReopen').disabled || document.getElementById('dialogDetailsReopen').classList.contains('d-none'));
+      await page.waitForFunction(() => document.getElementById('dialogDetailsStatusLabel')?.textContent?.includes('нов') || document.getElementById('dialogDetailsReopen').classList.contains('d-none'));
+      assert.equal(reopenWrites.length, 1);
+      await details.locator('.modal-header .btn-close').click(); await details.waitFor({ state: 'hidden' });
+      currentItem.status = 'resolved'; currentItem.statusKey = 'closed'; currentItem.statusLabel = 'закрыто'; reopenConflict = true;
+      await row.locator('.dialog-open-btn').click(); await details.waitFor({ state: 'visible' }); await details.locator('#dialogDetailsReopen').click();
+      await page.waitForFunction(() => document.documentElement.textContent.includes('Обращение изменилось. Обновите карточку.'));
+      assert.equal(reopenWrites.length, 2); assert.equal(currentItem.status, 'resolved');
       assert.deepEqual(errors, []); assert.deepEqual(missing, []);
-      report.push({ theme, width, height, metrics, detailReads, legacyReads, writes, errors, missing }); await context.close();
+      report.push({ theme, width, height, metrics, detailReads, legacyReads, legacyAssign, writes, assignmentWrites, reopenWrites, errors, missing }); await context.close();
     }
     fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 2)); console.log(`GREEN: ${report.length} viewport/theme scenarios.`);
   } finally { await browser.close(); await new Promise(resolve => server.close(resolve)); }

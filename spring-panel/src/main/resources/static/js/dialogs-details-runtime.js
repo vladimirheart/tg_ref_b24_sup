@@ -611,10 +611,10 @@
           options.renderDialogParticipantsLoadingState?.(participantsError?.message || 'Не удалось загрузить участников.');
         }
         options.loadDetailsAiSuggestions?.(ticketId);
-        options.updateResolveButton?.(statusRaw);
         if (statusRaw || statusKey) {
           options.updateRowStatus?.(options.getActiveDialogState?.().row, statusRaw, statusLabel, statusKey, summary.unreadCount);
         }
+        options.updateResolveButton?.(statusRaw);
         options.updateDialogUnreadCount?.(0);
         options.debugLog?.('openDialogDetails.render.done', {
           ticketId,

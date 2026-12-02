@@ -166,11 +166,24 @@
   > * { flex-shrink: 0; }
 }
 
-#dialogParticipantsModal {
+#dialogParticipantsModal,
+#dialogReassignModal {
   .modal-content { min-height: min(440px, calc(100dvh - 3.5rem)); }
   .modal-body { min-height: 0; overscroll-behavior: contain; }
   .employee-picker__menu { position: static; width: 100%; margin-top: .4rem; box-shadow: none; }
-  .employee-picker__list { max-height: min(210px, 35dvh); }
+  .employee-picker__list {
+    min-height: min(12rem, 26dvh);
+    max-height: min(22rem, 42dvh);
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    scrollbar-width: auto;
+    border-block: 1px solid var(--color-border);
+    padding-block: .35rem;
+  }
+  .employee-picker__scroll-hint { margin-bottom: .35rem; }
+}
+
+#dialogParticipantsModal {
   .dialog-details-participant-card {
     display: flex; align-items: center; justify-content: space-between; gap: .75rem;
     padding: .5rem; border: 1px solid var(--color-border); border-radius: var(--control-radius);

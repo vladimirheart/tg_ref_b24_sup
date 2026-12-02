@@ -51,6 +51,13 @@ test('BUSINESS adds the exact BIGINT member under full owner and current roster 
   assert.deepEqual(f.writes, [{ method: 'POST', body: { userId: '9007199254740993', ticketId: ' raw ', ticketPublicId: publicA, businessId: '11', revision: '7', memberId: big } }]);
   assert.equal((f.elements.participantsCurrentList.innerHTML.match(/dialog-details-participant-card/g) || []).length, 2);
 });
+
+test('unchanged participant candidates preserve the selected account across sync and reload', async () => {
+  const f = fixture(); await f.runtime.loadDialogParticipants(); f.elements.participantsSelect.value = big;
+  f.runtime.syncParticipantsSelectOptions(); assert.equal(f.elements.participantsSelect.value, big);
+  await f.runtime.loadDialogParticipants(); assert.equal(f.elements.participantsSelect.value, big);
+  f.select('b'); await f.runtime.loadDialogParticipants(); assert.equal(f.elements.participantsSelect.value, '');
+});
 test('read-only BUSINESS keeps unavailable historical members visible and never mutates', async () => {
   const f = fixture({ readonly: true }); await f.runtime.loadDialogParticipants();
   assert.match(f.elements.participantsCurrentList.innerHTML, /Удалённый сотрудник/);

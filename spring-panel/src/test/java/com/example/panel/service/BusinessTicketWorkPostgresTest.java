@@ -389,6 +389,44 @@ class BusinessTicketWorkPostgresTest {
         assertThat(service.recent(scope,boundActor("Operator"))).hasSize(1);
     }
 
+    @Test void commonReopenPreservesCategoriesAndLegacyTablesAndIsIdempotent() {
+        assertThat(command("close")).isTrue();
+        long previousReopenCount=jdbc.queryForObject("SELECT reopen_count FROM tickets WHERE ticket_public_id=?",Long.class,PUBLIC);
+        var before=snapshot();
+        var result=service.reopenByTicketId(RAW,boundActor("Operator"));
+        assertThat(result.exists()).isTrue();assertThat(result.updated()).isTrue();assertThat(result.error()).isNull();
+        var current=service.find(PUBLIC,boundActor("Operator")).orElseThrow();
+        assertThat(current.status()).isEqualTo("pending");assertThat(current.categories()).containsExactly("Billing","Payment");
+        assertThat(current.revision()).isEqualTo(2);
+        assertThat(jdbc.queryForObject("SELECT reopen_count FROM tickets WHERE ticket_public_id=?",Long.class,PUBLIC)).isEqualTo(previousReopenCount+1);
+        assertThat(service.recent(scope,boundActor("Operator"))).hasSize(2);
+        for(String table:before.keySet())if(!List.of("tickets","ui_event_outbox","business_ticket_work_events").contains(table))
+            assertThat(snapshot().get(table)).as(table).isEqualTo(before.get(table));
+        var opened=snapshot();assertThat(service.reopenByTicketId(RAW,boundActor("Operator")).updated()).isFalse();
+        assertThat(snapshot()).isEqualTo(opened);
+    }
+
+    @ParameterizedTest @ValueSource(strings={"viewer","foreign","disabled","revoked","collision","flags"})
+    void commonReopenCannotBypassTheCanonicalOwnerOrCurrentGrants(String denial) {
+        assertThat(command("close")).isTrue();
+        if(denial.equals("disabled"))jdbc.update("UPDATE users SET enabled=FALSE WHERE id=1");
+        if(denial.equals("revoked"))jdbc.update("UPDATE business_memberships SET is_active=FALSE WHERE user_id=1");
+        if(denial.equals("collision"))jdbc.update("INSERT INTO tickets(user_id,ticket_id,ticket_public_id,business_id,status) VALUES(99,?,?,'22','pending')",RAW,"c".repeat(32));
+        if(denial.equals("flags"))flags.getFoundation().setEnabled(false);
+        var before=snapshot();String actor=List.of("viewer","foreign").contains(denial)?denial:"Operator";
+        assertThat(service.reopenByTicketId(RAW,boundActor(actor)).exists()).isFalse();assertThat(snapshot()).isEqualTo(before);
+    }
+
+    @Test void commonReopenRejectsAConcurrentWorkRevision() {
+        assertThat(command("close")).isTrue();var intercepted=spy(service);
+        doAnswer(call->{assertThat(service.change(scope,boundActor("Operator"),1,"resolved","categories",List.of("Concurrent"))).isTrue();
+            return call.callRealMethod();}).when(intercepted).change(any(),any(),eq(1L),eq("resolved"),eq("reopen"),anyList());
+        var result=intercepted.reopenByTicketId(RAW,boundActor("Operator"));
+        assertThat(result.updated()).isFalse();assertThat(result.error()).isEqualTo("business_work_changed");
+        var current=service.find(PUBLIC,boundActor("Operator")).orElseThrow();
+        assertThat(current.status()).isEqualTo("resolved");assertThat(current.categories()).containsExactly("Concurrent");
+    }
+
     @Test void concurrentCommandsHaveOneWinnerAndOneAuditOutbox() throws Exception {
         var start=new CountDownLatch(1);
         java.util.function.Supplier<Boolean> run=()->{try{start.await();return command("close");}catch(InterruptedException ex){throw new IllegalStateException(ex);}};

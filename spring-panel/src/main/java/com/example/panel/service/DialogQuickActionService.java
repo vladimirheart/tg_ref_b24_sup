@@ -298,6 +298,13 @@ public class DialogQuickActionService {
         return result;
     }
 
+    public DialogResolveResult reopenBusinessTicket(String ticketId, Authentication authentication) {
+        if (businessTicketWorkService == null) return new DialogResolveResult(false, false, null);
+        DialogResolveResult result = businessTicketWorkService.reopenByTicketId(ticketId, authentication);
+        if (result.updated()) publishDialogsChanged(ticketId, "business_reopened");
+        return result;
+    }
+
     public DialogResolveResult reopenTicket(String ticketId, String operator) {
         DialogResolveResult result = dialogTicketLifecycleService.reopenTicket(ticketId, operator);
         if (result.exists() && !dialogTicketLifecycleService.canMutateLegacyTicket(ticketId)) {

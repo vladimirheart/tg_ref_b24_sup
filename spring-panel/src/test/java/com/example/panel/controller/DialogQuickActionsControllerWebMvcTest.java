@@ -34,6 +34,42 @@ import org.springframework.test.web.servlet.MockMvc;
 @AutoConfigureMockMvc
 class DialogQuickActionsControllerWebMvcTest {
 
+    @Test
+    void businessReopenFromQueryUsesScopedWorkflowAndAuthentication() throws Exception {
+        String raw = " raw/Ю?#+ ";
+        when(dialogQuickActionService.requiresBusinessWorkflow(raw, "operator")).thenReturn(true);
+        when(dialogQuickActionService.reopenBusinessTicket(eq(raw), org.mockito.ArgumentMatchers.any()))
+                .thenReturn(new DialogResolveResult(true, true, null));
+        mockMvc.perform(post("/api/dialog-ticket/reopen").param("ticketId", raw)
+                .with(user("operator")).with(csrf()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.updated").value(true));
+        verify(dialogQuickActionService).reopenBusinessTicket(eq(raw),
+                org.mockito.ArgumentMatchers.argThat(auth -> "operator".equals(auth.getName())));
+        verify(dialogQuickActionService, org.mockito.Mockito.never()).reopenTicket(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.anyString());
+    }
+
+    @Test
+    void businessReopenConflictIsNotReportedAsMissingDialogAndDoesNotRetry() throws Exception {
+        when(dialogQuickActionService.requiresBusinessWorkflow("raw", "operator")).thenReturn(true);
+        when(dialogQuickActionService.reopenBusinessTicket(eq("raw"), org.mockito.ArgumentMatchers.any()))
+                .thenReturn(new DialogResolveResult(false, true, "business_work_changed"));
+        mockMvc.perform(post("/api/dialog-ticket/reopen").param("ticketId", "raw")
+                .with(user("operator")).with(csrf())).andExpect(status().isConflict());
+        verify(dialogQuickActionService, org.mockito.Mockito.times(1)).reopenBusinessTicket(eq("raw"), org.mockito.ArgumentMatchers.any());
+        verify(dialogQuickActionService, org.mockito.Mockito.never()).reopenTicket(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.anyString());
+    }
+
+    @Test
+    void businessReopenRequiresTheExistingPermissionAndCsrf() throws Exception {
+        when(dialogAuthorizationService.requirePermission(org.mockito.ArgumentMatchers.any(), eq("can_close"), eq("reopen"), eq("raw")))
+                .thenReturn(ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("success", false)));
+        mockMvc.perform(post("/api/dialog-ticket/reopen").param("ticketId", "raw")
+                .with(user("operator")).with(csrf())).andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/dialog-ticket/reopen").param("ticketId", "raw")
+                .with(user("operator"))).andExpect(status().isForbidden());
+        org.mockito.Mockito.verifyNoInteractions(dialogQuickActionService);
+    }
+
     @Autowired
     private MockMvc mockMvc;
 

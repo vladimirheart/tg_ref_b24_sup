@@ -10,6 +10,12 @@
       participants: [],
       scoped: null,
       generation: 0,
+      assignment: null,
+      assignmentGeneration: 0,
+      assignmentError: '',
+      reassignPending: false,
+      participantsSelectionKey: null,
+      reassignSelectionKey: null,
     };
 
     function exactLegacyTicketId(value) {
@@ -75,6 +81,10 @@
       return state.scoped?.key === businessReference()?.key ? state.scoped : null;
     }
 
+    function currentAssignment() {
+      return state.assignment?.key === businessReference()?.key ? state.assignment : null;
+    }
+
     async function scopedRequest(url, init = {}) {
       const headers = { Accept: 'application/json', ...(init.headers || {}) };
       if (init.method) {
@@ -84,8 +94,11 @@
       }
       const response = await fetch(url, { ...init, headers, credentials: 'same-origin', cache: 'no-store', redirect: 'error' });
       if (!response.ok) {
+        const assignment = /\/(assignment|assign)$/.test(url);
         const messages = { 403: 'Доступ к участникам отозван.', 404: 'Обращение недоступно. Обновите список диалогов.',
           409: 'Список или права изменились. Обновите участников.', 503: 'Список участников временно недоступен.' };
+        if (assignment) Object.assign(messages, { 403: 'Недостаточно прав для передачи диалога.',
+          409: 'Данные или права изменились. Откройте передачу диалога заново.' });
         throw new Error(messages[response.status] || `Не удалось загрузить или изменить участников (${response.status}).`);
       }
       return response.status === 204 ? null : response.json();
@@ -93,7 +106,7 @@
 
     async function loadBusinessParticipants(ref) {
       const serial = ++state.generation;
-      state.scoped = null;
+      state.scoped = currentScoped() ? { ...currentScoped(), canManage: false, loading: true } : null;
       renderDialogParticipantsLoadingState(); syncParticipantsSelectOptions();
       const base = `/api/business-scope/tickets/${encodeURIComponent(ref.ticketPublicId)}/participants`;
       let roster, management;
@@ -283,6 +296,9 @@
     function syncParticipantsSelectOptions() {
       if (!elements.participantsSelect) return;
       const ref = businessReference(), scoped = currentScoped();
+      const key = ref?.key || getActiveDialogTicketId();
+      const selected = state.participantsSelectionKey === key ? elements.participantsSelect.value : '';
+      state.participantsSelectionKey = key;
       if (ref) {
         const existing = new Set(getParticipantsState().map(person => person.userId));
         elements.participantsSelect.replaceChildren();
@@ -293,9 +309,10 @@
           const option = document.createElement('option'); option.value = person.userId; option.textContent = person.username;
           option.dataset.employeeName = person.username; elements.participantsSelect.append(option);
         }
+        elements.participantsSelect.value = candidates.some(person => person.userId === selected) ? selected : '';
         elements.participantsSelect.disabled = !scoped?.canManage || !candidates.length;
         if (elements.participantsAddBtn) elements.participantsAddBtn.disabled = elements.participantsSelect.disabled;
-        if (elements.participantsSelectHint) elements.participantsSelectHint.textContent = !scoped ? 'Загрузка участников…'
+        if (elements.participantsSelectHint) elements.participantsSelectHint.textContent = !scoped || scoped.loading ? 'Загрузка участников…'
           : !scoped.canManage ? 'Доступен просмотр участников. Изменение требует права обработки этого бизнеса и открытого обращения.'
             : !candidates.length ? 'Доступных сотрудников для подключения больше нет.' : 'Показаны сотрудники с доступом к этому бизнесу.';
         window.EmployeePicker?.refresh();
@@ -325,6 +342,7 @@
         option.dataset.employeePhoto = operator.avatarUrl || operator.avatar_url || '';
         elements.participantsSelect.appendChild(option);
       });
+      elements.participantsSelect.value = availableOperators.some(person => person.username === selected) ? selected : '';
       const canAddParticipants = options.isWorkspaceActionEnabled?.(
         'participants_add',
         availableOperators.length > 0 && options.canRunAction?.('can_assign'),
@@ -350,6 +368,24 @@
 
     function syncReassignSelectOptions() {
       if (!elements.reassignSelect) return;
+      const ref = businessReference(), assignment = currentAssignment();
+      const key = ref?.key || getActiveDialogTicketId();
+      const selected = state.reassignSelectionKey === key ? elements.reassignSelect.value : '';
+      state.reassignSelectionKey = key;
+      if (ref) {
+        const candidates = (assignment?.candidates || []).filter(person => person.username !== assignment.responsible);
+        elements.reassignSelect.replaceChildren(new Option('Выберите сотрудника', ''),
+          ...candidates.map(person => new Option(person.username, person.userId)));
+        elements.reassignSelect.value = candidates.some(person => person.userId === selected) ? selected : '';
+        const disabled = !assignment?.canManage || !candidates.length || state.reassignPending;
+        elements.reassignSelect.disabled = disabled;
+        if (elements.reassignSubmit) elements.reassignSubmit.disabled = disabled;
+        if (elements.reassignHint) elements.reassignHint.textContent = !assignment ? state.assignmentError || 'Загрузка доступных сотрудников…'
+          : !assignment.canManage ? 'Передача доступна для открытого диалога с правом обработки этого бизнеса.'
+            : !candidates.length ? 'Подходящих сотрудников для передачи нет.' : 'Показаны сотрудники, которым можно передать этот диалог.';
+        window.EmployeePicker?.refresh();
+        return;
+      }
       const workspaceCandidates = getWorkspaceCandidates('reassign_candidates');
       const operators = Array.isArray(workspaceCandidates) ? workspaceCandidates : getAssignableOperators();
       const currentResponsible = normalizeIdentity(getActiveDialogResponsibleRaw());
@@ -371,6 +407,7 @@
         option.dataset.employeePhoto = operator.avatarUrl || operator.avatar_url || '';
         elements.reassignSelect.appendChild(option);
       });
+      elements.reassignSelect.value = availableOperators.some(person => person.username === selected) ? selected : '';
       const canReassign = options.isWorkspaceActionEnabled?.(
         'reassign',
         availableOperators.length > 0 && options.canRunAction?.('can_assign'),
@@ -491,6 +528,35 @@
         elements.reassignMeta.textContent = `Передайте обращение ${ticketId} другому сотруднику панели.`;
       }
       renderReassignCurrentResponsible();
+      const ref = businessReference();
+      if (ref) {
+        const serial = ++state.assignmentGeneration;
+        state.assignmentError = '';
+        state.assignment = currentAssignment() ? { ...currentAssignment(), canManage: false } : null; syncReassignSelectOptions();
+        options.showModalSafe?.(elements.reassignModalEl, elements.reassignModal);
+        try {
+          const payload = await scopedRequest(`/api/operator-dialogs/${encodeURIComponent(ref.ticketPublicId)}/assignment`);
+          if (serial !== state.assignmentGeneration || businessReference()?.key !== ref.key) return;
+          const owner = payload?.owner;
+          if (!owner || owner.scopeKind !== 'BUSINESS' || owner.ticketId !== ref.ticketId
+              || owner.ticketPublicId !== ref.ticketPublicId || owner.businessId !== ref.businessId
+              || typeof owner.userId !== 'string' || !/^(0|-?[1-9][0-9]*)$/.test(owner.userId)
+              || typeof payload.revision !== 'string' || !/^(0|[1-9][0-9]*)$/.test(payload.revision)
+              || !Array.isArray(payload.candidates) || payload.candidates.some(person => typeof person.userId !== 'string'
+                || !/^[1-9][0-9]*$/.test(person.userId) || typeof person.username !== 'string'))
+            throw new Error('Данные обращения изменились. Откройте передачу диалога заново.');
+          state.assignment = { ...payload, key: ref.key, canManage: payload.canManage === true };
+          syncReassignSelectOptions();
+        } catch (error) {
+          if (serial === state.assignmentGeneration && businessReference()?.key === ref.key) {
+            state.assignmentError = error.message;
+            if (elements.reassignHint) elements.reassignHint.textContent = error.message;
+            notify(error.message, 'error');
+          }
+        }
+        return;
+      }
+      state.assignment = null;
       try {
         await ensureAssignableOperatorsLoaded();
         syncReassignSelectOptions();
@@ -605,9 +671,40 @@
       }
       if (elements.reassignSubmit) {
         elements.reassignSubmit.addEventListener('click', async () => {
+          if (state.reassignPending) return;
           const username = String(elements.reassignSelect?.value || '').trim();
           const ticketId = getActiveDialogTicketId();
           if (!ticketId || !username) return;
+          const ref = businessReference();
+          if (ref) {
+            const assignment = currentAssignment();
+            const candidate = assignment?.candidates.find(person => person.userId === username && person.username !== assignment.responsible);
+            if (!assignment?.canManage || !candidate) return;
+            state.reassignPending = true; syncReassignSelectOptions();
+            try {
+              const payload = await scopedRequest(`/api/operator-dialogs/${encodeURIComponent(ref.ticketPublicId)}/assign`, {
+                method: 'POST', body: JSON.stringify({ ...assignment.owner, revision: assignment.revision, targetId: candidate.userId }),
+              });
+              if (!payload?.success) throw new Error('Не удалось подтвердить передачу диалога. Обновите карточку.');
+              if (businessReference()?.key !== ref.key) return;
+              const responsible = payload.responsible || candidate.username;
+              const row = options.getActiveDialogRow?.() || options.findRowByTicketId?.(ticketId);
+              if (row) options.updateRowResponsible?.(row, responsible, { rawResponsible: responsible, displayResponsible: responsible });
+              options.updateDetailsResponsible?.(responsible, { rawResponsible: responsible });
+              state.assignment = null;
+              options.hideModalSafe?.(elements.reassignModalEl, elements.reassignModal);
+              notify('Диалог переадресован новому ответственному', 'success');
+              try { await loadDialogParticipants(); } catch (_) { notify('Диалог передан. Обновите список участников.', 'info'); }
+            } catch (error) {
+              if (businessReference()?.key === ref.key) {
+                state.assignmentError = error.message;
+                state.assignment = null;
+                if (elements.reassignHint) elements.reassignHint.textContent = error.message;
+                notify(error.message, 'error');
+              }
+            } finally { state.reassignPending = false; if (businessReference()?.key === ref.key) syncReassignSelectOptions(); }
+            return;
+          }
           elements.reassignSubmit.disabled = true;
           try {
             const response = await fetch(`/api/dialog-ticket/reassign?ticketId=${encodeURIComponent(ticketId)}`, {

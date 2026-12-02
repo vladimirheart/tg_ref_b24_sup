@@ -200,7 +200,9 @@ public class DialogQuickActionsController {
                 return permissionDenied;
             }
             String operator = authentication != null ? authentication.getName() : null;
-            DialogResolveResult result = dialogQuickActionService.reopenTicket(ticketId, operator);
+            DialogResolveResult result = dialogQuickActionService.requiresBusinessWorkflow(ticketId, operator)
+                    ? dialogQuickActionService.reopenBusinessTicket(ticketId, authentication)
+                    : dialogQuickActionService.reopenTicket(ticketId, operator);
             if (!result.exists()) {
                 dialogAuthorizationService.logDialogAction(operator, ticketId, "reopen", "not_found", "Диалог не найден");
                 return ResponseEntity.status(HttpStatus.NOT_FOUND)
@@ -208,6 +210,10 @@ public class DialogQuickActionsController {
             }
             if (result.error() != null) {
                 dialogAuthorizationService.logDialogAction(operator, ticketId, "reopen", "error", result.error());
+                if ("business_work_changed".equals(result.error())) {
+                    return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("success", false,
+                            "error", "Обращение изменилось. Обновите карточку и повторите действие."));
+                }
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                         .body(Map.of("success", false, "error", result.error()));
             }
