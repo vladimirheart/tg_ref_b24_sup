@@ -87,8 +87,8 @@ public class SelectedTicketFollowupMediaService {
                 event.channelId(),event.userId(),Long.parseLong(event.providerMessageId())).isEmpty()) throw denied();
         String sha=key.substring(prefix.length(),prefix.length()+64);
         try(var binary=storage.openDialogAttachmentByStorageKey(key)) {
-            var bytes=QuestionnaireMediaStorageProof.read(binary,sha,binary.size());
-            return new SelectedQuestionnaireMediaValidator.Verified(bytes.length,sha);
+            var size=QuestionnaireMediaStorageProof.verify(binary,sha,binary.size());
+            return new SelectedQuestionnaireMediaValidator.Verified(size,sha);
         } catch(Exception ex) {throw new IllegalStateException("Selected follow-up media is unavailable or changed",ex);}
     }
     /** One provider message, one durable event, one quota decision, all bytes verified before any child INSERT. */
@@ -120,8 +120,8 @@ public class SelectedTicketFollowupMediaService {
                 throw denied();
             String sha=key.substring(expected.length(),expected.length()+64);
             try(var binary=storage.openDialogAttachmentByStorageKey(key)) {
-                byte[] bytes=QuestionnaireMediaStorageProof.read(binary,sha,binary.size());
-                verified.put(key,new SelectedQuestionnaireMediaValidator.Verified(bytes.length,sha));
+                long size=QuestionnaireMediaStorageProof.verify(binary,sha,binary.size());
+                verified.put(key,new SelectedQuestionnaireMediaValidator.Verified(size,sha));
             } catch(Exception ex) {throw new IllegalStateException("Selected VK media batch is unavailable or changed",ex);}
         }
         return verified;
@@ -159,8 +159,8 @@ public class SelectedTicketFollowupMediaService {
         var verified=new LinkedHashMap<String,SelectedQuestionnaireMediaValidator.Verified>();
         for(var item:hashes.entrySet()) {
             try(var binary=storage.openDialogAttachmentByStorageKey(item.getKey())) {
-                byte[] bytes=QuestionnaireMediaStorageProof.read(binary,item.getValue(),binary.size());
-                verified.put(item.getKey(),new SelectedQuestionnaireMediaValidator.Verified(bytes.length,item.getValue()));
+                long size=QuestionnaireMediaStorageProof.verify(binary,item.getValue(),binary.size());
+                verified.put(item.getKey(),new SelectedQuestionnaireMediaValidator.Verified(size,item.getValue()));
             } catch(Exception unavailable) {throw new IllegalStateException("Selected MAX media batch is unavailable or changed",unavailable);}
         }
         return verified;

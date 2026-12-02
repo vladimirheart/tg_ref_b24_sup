@@ -28,7 +28,7 @@ final class MaxQuestionnaireMedia {
             URI uri=MaxApiClient.trustedAttachmentUri(decoded.get(i).url());
             if(uri==null || uri.getFragment()!=null || (uri.getPort()!=-1&&uri.getPort()!=443))throw invalid();
             for(var size:List.of(raw.get(i).path("size"),raw.get(i).path("payload").path("size")))if(!size.isMissingNode()&&!size.isNull()
-                    && (!size.isIntegralNumber()||!size.canConvertToLong()||size.longValue()<1||size.longValue()>QuestionnaireMedia.MAX_BYTES))throw invalid();
+                    && (!size.isIntegralNumber()||!size.canConvertToLong()||size.longValue()<1))throw invalid();
             result.add(new Item(i+1,type,uri.toString(),decoded.get(i).name()));
         }
         return new Batch(List.copyOf(result),source);

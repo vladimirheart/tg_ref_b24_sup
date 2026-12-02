@@ -579,10 +579,10 @@ public class MaxWebhookController {
 
     private ResponseEntity<Map<String, Object>> rejectQuestionnaireMedia(BotWebhookDeliveryGuardService.DeliveryClaim claim,
                                                                         Channel channel, Long userId, MaxConversationSession session) {
-        return warnQuestionnaireMedia(claim,channel,userId,session,"Вложение не сохранено; подпись не принята. Отправьте поддерживаемый файл от 1 байта до 10 МиБ напрямую, пересылкой или в ответ на сообщение; либо продолжите текстом.");
+        return warnQuestionnaireMedia(claim,channel,userId,session,"Вложение не сохранено; подпись не принята. Отправьте поддерживаемый непустой файл напрямую, пересылкой или в ответ на сообщение; либо продолжите текстом.");
     }
     private ResponseEntity<Map<String,Object>> rejectInitialQuestionnaireMedia(BotWebhookDeliveryGuardService.DeliveryClaim claim,Channel channel,MaxConversationSession session) {
-        return warnQuestionnaireMedia(claim,channel,session.userId(),session,"Вложение не сохранено; подпись не принята. Отправьте поддерживаемый файл от 1 байта до 10 МиБ со свободным ответом или продолжите текстом.");
+        return warnQuestionnaireMedia(claim,channel,session.userId(),session,"Вложение не сохранено; подпись не принята. Отправьте поддерживаемый непустой файл со свободным ответом или продолжите текстом.");
     }
     private ResponseEntity<Map<String,Object>> warnQuestionnaireMedia(BotWebhookDeliveryGuardService.DeliveryClaim claim,Channel channel,Long userId,MaxConversationSession session,String warning) {
         // An unsupported batch must not consume its caption or use the legacy attachment store.

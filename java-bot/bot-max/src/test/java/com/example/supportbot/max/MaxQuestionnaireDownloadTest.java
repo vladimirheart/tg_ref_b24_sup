@@ -81,13 +81,13 @@ class MaxQuestionnaireDownloadTest {
     @Test void duplicateLengthIsRejected() {
         response(200,List.of("3","3"),new byte[]{1,2,3});assertThatThrownBy(()->client.downloadQuestionnaireAttachment(url)).isInstanceOf(IOException.class);verify(subscription).cancel();
     }
-    @ParameterizedTest @ValueSource(ints={0,2,4,10485761})
+    @ParameterizedTest @ValueSource(ints={0,2,4})
     void emptyShortLongAndOversizeBodiesAreRejectedAndCancelled(int size) {
-        response(200,size==0||size>QuestionnaireMedia.MAX_BYTES?List.of():List.of("3"),new byte[size]);
+        response(200,size==0||size>(10*1024*1024)?List.of():List.of("3"),new byte[size]);
         assertThatThrownBy(()->client.downloadQuestionnaireAttachment(url)).isInstanceOf(IOException.class);verify(subscription).cancel();
     }
     @Test void exactLimitIsAccepted() throws Exception {
-        byte[] bytes=new byte[QuestionnaireMedia.MAX_BYTES];bytes[bytes.length-1]=19;
+        byte[] bytes=new byte[(10*1024*1024)];bytes[bytes.length-1]=19;
         response(200,List.of(String.valueOf(bytes.length)),bytes);assertThat(client.downloadQuestionnaireAttachment(url).bytes()).isEqualTo(bytes);verify(subscription,never()).cancel();
     }
     @Test void synchronousTransportFailureAlsoCancelsAnAlreadySubscribedBody() {

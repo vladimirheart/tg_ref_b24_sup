@@ -84,8 +84,8 @@
   function addFiles(files) {
     if (busy || !context?.canWrite) return;
     const next = [...stagedFiles(), ...Array.from(files).map(file => ({ file, id: ++fileSerial }))];
-    if (next.length > 10 || next.some(f => f.file.size === 0) || next.reduce((sum, f) => sum + f.file.size, 0) > 50 * 1024 * 1024) {
-      notice('До 10 непустых файлов, суммарно до 50 МБ. Выбранные ранее файлы сохранены.'); return;
+    if (next.length > 10 || next.some(f => f.file.size === 0)) {
+      notice('До 10 непустых файлов. Выбранные ранее файлы сохранены.'); return;
     }
     fileDrafts.set(key(), next); notice(''); paintFiles();
   }

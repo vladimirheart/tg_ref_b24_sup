@@ -11,7 +11,7 @@ import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/** Bounded subscriber: no unbounded InputStream escapes; deadline includes the complete body. */
+/** Disk-backed subscriber; deadline, cancellation and declared-length integrity include the complete body. */
 final class MaxQuestionnaireDownload {
     private MaxQuestionnaireDownload() {}
     static MaxApiClient.DownloadedQuestionnaireAttachment download(HttpClient client,URI uri,Duration deadline)
@@ -47,7 +47,10 @@ final class MaxQuestionnaireDownload {
 
     static final class LimitedBody implements HttpResponse.BodySubscriber<MaxApiClient.DownloadedQuestionnaireAttachment> {
         private final CompletableFuture<MaxApiClient.DownloadedQuestionnaireAttachment> result=new CompletableFuture<>();
-        private final ByteArrayOutputStream bytes=new ByteArrayOutputStream();
+        private java.nio.file.Path file;
+        private OutputStream output;
+        private long count;
+        private MaxApiClient.DownloadedQuestionnaireAttachment completed;
         private Flow.Subscription subscription;
         private long expected=-1;
         private String contentType;
@@ -60,48 +63,52 @@ final class MaxQuestionnaireDownload {
                 if(!lengths.isEmpty()) {
                     if(!lengths.get(0).matches("[0-9]{1,19}"))throw new IOException("Invalid MAX scoped media length");
                     expected=Long.parseLong(lengths.get(0));
-                    if(expected<1 || expected>QuestionnaireMedia.MAX_BYTES){failSize();return;}
+                    if(expected<1){failSize();return;}
                 }
                 contentType=info.headers().firstValue("Content-Type").orElse(null);
                 if(contentType!=null && contentType.length()>255)throw new IOException("Invalid MAX scoped media type");
             } catch(Exception invalid) {fail();}
         }
-        @Override public CompletionStage<MaxApiClient.DownloadedQuestionnaireAttachment> getBody() {return result;}
+        @Override public CompletionStage<MaxApiClient.DownloadedQuestionnaireAttachment> getBody(){return result;}
         @Override public synchronized void onSubscribe(Flow.Subscription value) {
             if(done || subscription!=null){value.cancel();return;}
-            subscription=value;value.request(1);
+            subscription=value;
+            try {file=java.nio.file.Files.createTempFile("iguana-max-media-",".bin");output=java.nio.file.Files.newOutputStream(file);}
+            catch(IOException failure){fail();return;}
+            value.request(1);
         }
         @Override public synchronized void onNext(List<ByteBuffer> chunks) {
             if(done)return;
-            for(var chunk:chunks) {
-                if(chunk.remaining()>QuestionnaireMedia.MAX_BYTES-bytes.size()){failSize();return;}
-                if(expected>=0 && chunk.remaining()>expected-bytes.size()){fail();return;}
-                byte[] buffer=new byte[Math.min(8192,chunk.remaining())];
-                while(chunk.hasRemaining()){int n=Math.min(buffer.length,chunk.remaining());chunk.get(buffer,0,n);bytes.write(buffer,0,n);}
-            }
+            try {
+                for(var chunk:chunks) {
+                    if(expected>=0 && chunk.remaining()>expected-count){fail();return;}
+                    byte[] buffer=new byte[Math.min(8192,chunk.remaining())];
+                    while(chunk.hasRemaining()){int n=Math.min(buffer.length,chunk.remaining());chunk.get(buffer,0,n);output.write(buffer,0,n);count+=n;}
+                }
+            }catch(IOException failure){fail();return;}
             if(subscription!=null)subscription.request(1);
         }
-        @Override public synchronized void onError(Throwable failure) {fail();}
+        @Override public synchronized void onError(Throwable failure){fail();}
         @Override public synchronized void onComplete() {
             if(done)return;
-            if(bytes.size()==0){failSize();return;}
-            if(expected>=0 && expected!=bytes.size()){fail();return;}
-            done=true;result.complete(new MaxApiClient.DownloadedQuestionnaireAttachment(bytes.toByteArray(),contentType));bytes.reset();
+            if(count==0){failSize();return;}
+            if(expected>=0 && expected!=count){fail();return;}
+            try {output.close();output=null;}
+            catch(IOException failure){fail();return;}
+            done=true;completed=MaxApiClient.DownloadedQuestionnaireAttachment.fromFile(file,count,contentType);
+            if(!result.complete(completed))cleanup();
         }
-        synchronized void cancel() {fail();}
-        private void failSize() {
-            if(done)return;done=true;bytes.reset();
-            result.completeExceptionally(new com.example.supportbot.service.AttachmentService.MediaSizeException());
-            if(subscription!=null)subscription.cancel();
+        synchronized void cancel(){if(done){cleanup();return;}fail();}
+        private void cleanup() {
+            try {if(output!=null)output.close();}catch(IOException ignored){}
+            output=null;
+            try {if(file!=null)java.nio.file.Files.deleteIfExists(file);}catch(IOException ignored){}
         }
-        private void failStatus(int status) {
-            if(done)return;done=true;bytes.reset();
-            result.completeExceptionally(new MediaHttpStatusException(status));
-            if(subscription!=null)subscription.cancel();
-        }
-        private void fail() {
-            if(done)return;done=true;bytes.reset();
-            result.completeExceptionally(new IOException("Invalid or unavailable MAX scoped media bytes"));
+        private void failSize(){finish(new com.example.supportbot.service.AttachmentService.MediaSizeException());}
+        private void failStatus(int status){finish(new MediaHttpStatusException(status));}
+        private void fail(){finish(new IOException("Invalid or unavailable MAX scoped media bytes"));}
+        private void finish(IOException failure) {
+            if(done)return;done=true;cleanup();result.completeExceptionally(failure);
             if(subscription!=null)subscription.cancel();
         }
     }

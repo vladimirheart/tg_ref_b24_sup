@@ -5,7 +5,7 @@ import static org.mockito.Mockito.*;
 import com.example.panel.storage.AttachmentObjectStorageService;
 import com.example.panel.storage.AttachmentObjectStorageService.StoredBinary;
 import com.example.panel.service.integration.ConversationTicketCreatedEvent.ConversationHistoryEntryPayload;
-import java.io.ByteArrayInputStream;
+import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.OffsetDateTime;
@@ -81,7 +81,12 @@ class SelectedQuestionnaireMediaValidatorTest {
     @ParameterizedTest @MethodSource("owners")
     void supportedMediaStillVerifiesOwnedBytesAndClosesStream(boolean general,String platform) throws Exception {
         byte[] bytes="synthetic owned proof".getBytes(StandardCharsets.UTF_8);String sha=sha(bytes),key=key(general,platform,sha);
-        var storage=mock(AttachmentObjectStorageService.class);var stream=spy(new ByteArrayInputStream(bytes));
+        var storage=mock(AttachmentObjectStorageService.class);var stream=spy(new InputStream(){
+            final ByteArrayInputStream delegate=new ByteArrayInputStream(bytes);
+            @Override public int read(){return delegate.read();}
+            @Override public int read(byte[] b,int off,int len){return delegate.read(b,off,len);}
+            @Override public void close()throws IOException{delegate.close();}
+        });
         when(storage.openDialogAttachmentByStorageKey(key)).thenReturn(new StoredBinary(key,"application/octet-stream",bytes.length,stream));
         assertThat(new SelectedQuestionnaireMediaValidator(storage).validate(event(general,platform,List.of(entry("document",key))),4))
             .containsExactlyEntriesOf(Map.of(key,new SelectedQuestionnaireMediaValidator.Verified(bytes.length,sha)));

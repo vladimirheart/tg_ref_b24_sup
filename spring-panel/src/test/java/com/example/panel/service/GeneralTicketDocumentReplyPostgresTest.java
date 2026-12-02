@@ -71,6 +71,25 @@ class GeneralTicketDocumentReplyPostgresTest {
     private String state(){return jdbc.queryForObject("SELECT state FROM general_ticket_document_replies WHERE request_key=?",String.class,key);}
     private long historyId(){return jdbc.queryForObject("SELECT chat_history_id FROM general_ticket_document_replies WHERE request_key=?",Long.class,key);}
     private int history(){return jdbc.queryForObject("SELECT COUNT(*) FROM chat_history WHERE ticket_public_id=?",Integer.class,scope.ticketPublicId());}
+    @Test void durablePayloadAboveFormerTenMiBCapIsAcceptedWithoutSending() {
+        byte[] large=new byte[11*1024*1024];large[large.length-1]=91;
+        assertThat(documents.prepare(scope,auth(jdbc,actor),0,key,"",new MockMultipartFile("file","large.bin","application/octet-stream",large),destination)).isTrue();
+        assertThat(jdbc.queryForObject("SELECT octet_length(payload) FROM general_ticket_document_replies WHERE request_key=?",Integer.class,key)).isEqualTo(large.length);
+        assertThat(state()).isEqualTo("QUEUED");verifyNoInteractions(transport,storage);
+    }
+    @Test void actualProxyRejectionSurvivesReloadWithoutRetryOrInventedLimit(){
+        String reason="Telegram: HTTP 413 — Payload Too Large, proxy limit 73 MiB; secret=private https://private.test/path";
+        doReturn(new DialogReplyTransportService.DialogReplyTransportResult(reason,null))
+            .when(transport).sendTelegramDocumentGuarded(any(),anyLong(),any(),anyString(),any());
+        assertThat(submit()).isTrue();assertThat(state()).isEqualTo("UNKNOWN");assertThat(history()).isZero();
+        var reloaded=new GeneralTicketDocumentReplyService(jdbc,flags,transport,storage,new UiEventOutboxAppendService(jdbc,new LegacyTicketIdJdbcGuard(jdbc)));
+        assertThat(reloaded.recent(scope,auth(jdbc,actor))).singleElement().satisfies(reply->
+            assertThat(reply.error()).contains("413","73 MiB").doesNotContain("private","10 МиБ","50 МиБ"));
+        assertThat(submit()).isTrue();documents.dispatch(key);
+        verify(transport,times(1)).sendTelegramDocumentGuarded(any(),anyLong(),any(),anyString(),any());
+        verifyNoInteractions(storage);
+        assertThatThrownBy(()->jdbc.update("UPDATE general_ticket_document_replies SET delivery_error='changed' WHERE request_key=?",key)).isInstanceOf(RuntimeException.class);
+    }
     @Test void duplicateFileIntentSendsOnceAndPreservesExactBytesMetadataAndCanonicalGeneration()throws Exception{
         assertThat(submit()).isTrue();assertThat(submit()).isTrue();assertThat(state()).isEqualTo("SENT");assertThat(history()).isEqualTo(1);
         verify(transport,times(1)).sendTelegramDocumentGuarded(any(),eq(owner),any(),eq("Подпись"),any());
@@ -203,10 +222,10 @@ class GeneralTicketDocumentReplyPostgresTest {
         MultipartFile liar=mock(MultipartFile.class);when(liar.getSize()).thenReturn(2L);when(liar.getOriginalFilename()).thenReturn("file.bin");
         when(liar.getInputStream()).thenReturn(new ByteArrayInputStream(bytes));
         assertThat(documents.prepare(scope,auth(jdbc,actor),0,key,"",liar,destination)).isFalse();
-        when(liar.getInputStream()).thenReturn(new ByteArrayInputStream(new byte[GeneralTicketDocumentReplyService.MAX_BYTES+2]));
+        when(liar.getInputStream()).thenReturn(new ByteArrayInputStream(new byte[(10*1024*1024)+2]));
         assertThat(documents.prepare(scope,auth(jdbc,actor),0,key,"",liar,destination)).isFalse();
-        when(liar.getSize()).thenReturn((long)GeneralTicketDocumentReplyService.MAX_BYTES+1);
-        assertThat(GeneralTicketDocumentReplyService.validInput(key,"",liar)).isFalse();verifyNoInteractions(transport,storage);
+        when(liar.getSize()).thenReturn((long)(10*1024*1024)+1);
+        assertThat(GeneralTicketDocumentReplyService.validInput(key,"",liar)).isTrue();verifyNoInteractions(transport,storage);
     }
     @Test void actualNetworkBoundaryRechecksGrantAfterCreatingHttpClient()throws Exception{
         var network=mock(IntegrationNetworkService.class);var client=mock(java.net.http.HttpClient.class);
@@ -244,15 +263,23 @@ class GeneralTicketDocumentReplyPostgresTest {
         upgrade.update("INSERT INTO tickets(user_id,ticket_id,is_general,general_selection_source) VALUES(701,'old',TRUE,'GENERAL_CHANNEL')");
         upgrade.update("INSERT INTO chat_history(user_id,ticket_id,ticket_owner_user_id,message,attachment) VALUES(701,'old',701,'old','legacy/file')");
         var roots=upgrade.queryForList("SELECT * FROM tickets");var history=upgrade.queryForList("SELECT * FROM chat_history");
+        String historyColumns=history.get(0).keySet().stream().map(column->"\""+column.replace("\"","\"\"")+"\"")
+            .collect(java.util.stream.Collectors.joining(","));
         // Compare every pre-upgrade column; verify every added column separately below.
         String oldColumns=roots.get(0).keySet().stream().map(column->"\""+column.replace("\"","\"\"")+"\"")
             .collect(java.util.stream.Collectors.joining(","));
         Flyway.configure().dataSource(upgrade.getDataSource()).locations("filesystem:src/main/resources/db/migration/postgresql").load().migrate();
-        assertThat(upgrade.queryForList("SELECT "+oldColumns+" FROM tickets")).isEqualTo(roots);assertThat(upgrade.queryForList("SELECT * FROM chat_history")).isEqualTo(history);
+        assertThat(upgrade.queryForList("SELECT "+oldColumns+" FROM tickets")).isEqualTo(roots);assertThat(upgrade.queryForList("SELECT "+historyColumns+" FROM chat_history")).isEqualTo(history);
+        var expectedHistoryColumns=new java.util.HashSet<>(history.get(0).keySet());expectedHistoryColumns.addAll(List.of("sender_identity","source_link_json"));
+        assertThat(upgrade.queryForList("SELECT * FROM chat_history")).allSatisfy(row->{
+            assertThat(row.keySet()).containsExactlyInAnyOrderElementsOf(expectedHistoryColumns);
+            assertThat(row).containsEntry("sender_identity",null).containsEntry("source_link_json",null);
+        });
         var expectedColumns=new java.util.HashSet<>(roots.get(0).keySet());
-        expectedColumns.addAll(java.util.List.of("business_selection_source","questionnaire_catalog_sha256","questionnaire_version","responsibility_revision","business_work_revision","business_categories"));
+        expectedColumns.addAll(java.util.List.of("business_selection_source","questionnaire_catalog_sha256","questionnaire_version","responsibility_revision","business_work_revision","business_categories","feedback_context_epoch"));
         assertThat(upgrade.queryForList("SELECT * FROM tickets")).allSatisfy(row->
             assertThat(row.keySet()).containsExactlyInAnyOrderElementsOf(expectedColumns));
+        assertThat(upgrade.queryForObject("SELECT feedback_context_epoch FROM tickets",java.util.UUID.class)).isNotNull();
         assertThat(upgrade.queryForList("SELECT business_selection_source,questionnaire_catalog_sha256,questionnaire_version,"
             +"responsibility_revision,business_work_revision,business_categories::text AS categories FROM tickets"))
             .allSatisfy(row->assertThat(row).containsEntry("business_selection_source",null).containsEntry("questionnaire_catalog_sha256",null)

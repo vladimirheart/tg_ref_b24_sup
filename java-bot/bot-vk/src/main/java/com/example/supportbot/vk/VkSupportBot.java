@@ -1144,7 +1144,7 @@ public class VkSupportBot implements SmartLifecycle, DisposableBean {
                 }
             }
         } catch(AttachmentService.MediaSizeException ex) {
-            sendQuestionnaireText(actor,session.peerId(),"Файл должен содержать от 1 байта до 10 МиБ. Отправьте ответ заново.",null);return;
+            sendQuestionnaireText(actor,session.peerId(),"Получен пустой файл. Отправьте непустой файл. Отправьте ответ заново.",null);return;
         } catch(IOException ex) {throw new com.example.supportbot.service.InboundMediaException("vk",ex);}
         session.recordAnswer(answer);
         session.history.remove(session.history.size()-1); // Replace the synthetic text entry with the original provider media entries.
@@ -1188,7 +1188,7 @@ public class VkSupportBot implements SmartLifecycle, DisposableBean {
                 history.add(new HistoryEvent(session.userId(),text,item.type(),stored.storageKey(),item.name(),message.getConversationMessageId().toString(),VkQuestionnaireMedia.occurredAt(message)));
             }
         } catch(AttachmentService.MediaSizeException ex) {
-            sendQuestionnaireText(actor,session.peerId(),"Файл должен содержать от 1 байта до 10 МиБ. Отправьте сообщение заново.",null);return;
+            sendQuestionnaireText(actor,session.peerId(),"Получен пустой файл. Отправьте непустой файл. Отправьте сообщение заново.",null);return;
         } catch(IOException ex) {throw new com.example.supportbot.service.InboundMediaException("vk",ex);}
         session.pendingMedia=new PendingMedia(eventKey,profile.identity(),profile.username(),profile.clientName(),history);
         session.acceptEvent(eventKey); // Also fences the previous consumer, which requires submission to be the last accepted event.
@@ -1215,10 +1215,7 @@ public class VkSupportBot implements SmartLifecycle, DisposableBean {
             if(response.statusCode()/100!=2) {
                 try(var body=response.body()) {throw new IOException("VK media download failed: "+response.statusCode());}
             }
-            if(response.headers().firstValueAsLong("Content-Length").orElse(0)>QuestionnaireMedia.MAX_BYTES) {
-                response.body().close();throw new AttachmentService.MediaSizeException();
-            }
-            return response.body(); // The storage reader enforces the byte limit even when headers lie.
+            return response.body(); // Storage hashes and writes the stream without a local size cap.
         } catch(InterruptedException ex) {Thread.currentThread().interrupt();throw new IOException("VK media download interrupted",ex);}
     }
 

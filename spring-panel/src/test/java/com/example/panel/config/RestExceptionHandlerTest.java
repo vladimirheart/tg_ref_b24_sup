@@ -11,6 +11,17 @@ import org.springframework.web.context.request.async.AsyncRequestTimeoutExceptio
 import static org.assertj.core.api.Assertions.assertThat;
 
 class RestExceptionHandlerTest {
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(ints={413,403,503,599})
+    void storageProxyRejectionPreservesStatusAndActualReasonWithoutInventedLimit(int status) {
+        var builder=software.amazon.awssdk.services.s3.model.S3Exception.builder();builder.statusCode(status);
+        builder.awsErrorDetails(software.amazon.awssdk.awscore.exception.AwsErrorDetails.builder()
+                .errorMessage("Proxy actual limit 73 MiB; secret=private https://private.test/path").build());
+        var failure=(software.amazon.awssdk.services.s3.model.S3Exception)builder.build();
+        var result=new RestExceptionHandler().handleStorage(failure,new MockHttpServletRequest("POST","/api/operator-dialogs/a/attachments/upload"));
+        assertThat(result.getStatusCode().value()).isEqualTo(status);
+        assertThat(((ApiErrorResponse)result.getBody()).error()).contains("73 MiB").doesNotContain("private","50 МБ","10 МиБ");
+    }
     @Test void uploadFailureUsesOnlyActualRejectionAndNeverInventsAnUnknownLimit() {
         var handler = new RestExceptionHandler();
         var request = new MockHttpServletRequest("POST", "/api/dialog-ticket/media");

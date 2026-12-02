@@ -613,13 +613,13 @@ class VkQuestionnaireSelectionTest {
         assertThat(downloads).hasValue(10);assertThat(state().path("history")).hasSize(10);bot.handleIncomingMessage(mediaMessage(4,"Second","document"));
         assertThat(downloads).hasValue(10);assertThat(state().path("currentIndex").asInt()).isEqualTo(1);verify(tickets,never()).createConversationTicket(any());
     }
-    @ParameterizedTest @ValueSource(strings={"download","storage","empty","oversize"})
+    @ParameterizedTest @ValueSource(strings={"download","storage","empty"})
     void failedMediaNeverAdvancesOrPublishesAndTheSameProviderMessageCanRetry(String failure) throws Exception {
         mediaChoose(false);var incoming=mediaMessage(3,"Caption","document");
         if(failure.equals("download"))mediaStatus=503;
         if(failure.equals("storage"))doThrow(new java.io.IOException("storage unavailable")).when(attachments).storeVkQuestionnaire(anyLong(),nullable(Long.class),anyLong(),anyString(),anyLong(),anyInt(),anyString(),any());
-        if(failure.equals("empty"))mediaBytes=new byte[0];if(failure.equals("oversize"))mediaBytes=new byte[QuestionnaireMedia.MAX_BYTES+1];
-        if(failure.equals("download")||failure.equals("storage"))assertThatThrownBy(()->bot.handleIncomingMessage(incoming)).hasMessageContaining("media is unavailable");else bot.handleIncomingMessage(incoming);
+        if(failure.equals("empty"))mediaBytes=new byte[0];
+        if(failure.equals("download")||failure.equals("storage"))assertThatThrownBy(()->bot.handleIncomingMessage(incoming)).isInstanceOf(com.example.supportbot.service.InboundMediaException.class);else bot.handleIncomingMessage(incoming);
         assertThat(state().path("answers")).isEmpty();assertThat(state().path("history")).isEmpty();verify(tickets,never()).createConversationTicket(any());
         assertThat(mediaFileCount()).isZero();
         if(failure.equals("download")||failure.equals("storage")){

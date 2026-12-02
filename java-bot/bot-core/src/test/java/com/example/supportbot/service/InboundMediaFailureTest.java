@@ -15,7 +15,7 @@ class InboundMediaFailureTest {
         }
     }
     @Test void knownQuestionnaireLimitRemainsSpecificButProviderLimitIsNotInvented() {
-        assertThat(InboundMediaFailure.describe(new AttachmentService.MediaSizeException()).message()).contains("1 байта", "10 МиБ");
+        assertThat(InboundMediaFailure.describe(new AttachmentService.MediaSizeException()).message()).contains("пустой").doesNotContain("10 МиБ");
         assertThat(InboundMediaFailure.describe(new IOException("413")).message()).doesNotContain("10 МиБ", "50 МБ");
     }
     @Test void webhookFailureKeepsRetryableStatusAndSafeErrorEnvelope() {

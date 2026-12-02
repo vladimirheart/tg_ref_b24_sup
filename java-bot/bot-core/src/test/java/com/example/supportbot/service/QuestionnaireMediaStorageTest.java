@@ -24,17 +24,33 @@ class QuestionnaireMediaStorageTest {
         assertThat(QuestionnaireMedia.matches(first.storageKey(),55,general?7L:null,1001,"c".repeat(64),33)).isFalse();
         assertThat(QuestionnaireMedia.matches(first.storageKey(),56,owner,1001,"c".repeat(64),33)).isFalse();
     }
-    @ParameterizedTest @ValueSource(ints={0,10485761})
+    @ParameterizedTest @ValueSource(ints={0})
     void rejectsEmptyOrOversizedBytesAndClosesTheStreamBeforeCreatingObjects(int size) throws Exception {
         var service=new AttachmentService(root,new ObjectStorageProperties());
         var input=new ByteArrayInputStream(new byte[size]) {boolean closed;@Override public void close(){closed=true;} };
         assertThatThrownBy(()->service.storeQuestionnaire(55,7L,1001,"c".repeat(64),33,"bin",input)).isInstanceOf(AttachmentService.MediaSizeException.class);
         assertThat(input.closed).isTrue();try(var files=Files.walk(root)){assertThat(files.filter(Files::isRegularFile).count()).isZero();}
     }
-    @Test void exactTenMiBLimitIsAcceptedAndHashPinsEveryByte() throws Exception {
-        byte[] bytes=new byte[QuestionnaireMedia.MAX_BYTES];bytes[bytes.length-1]=19;
+    @Test void fileAboveFormerLimitUsesStreamAndPreservesEveryByte()throws Exception {
+        long size=61L*1024*1024;
+        var input=new InputStream(){
+            long remaining=size;
+            public int read(){if(remaining==0)return -1;remaining--;return 7;}
+            public int read(byte[] b,int off,int len){if(remaining==0)return -1;int n=(int)Math.min(remaining,len);java.util.Arrays.fill(b,off,off+n,(byte)7);remaining-=n;return n;}
+        };
+        var stored=new AttachmentService(root,new ObjectStorageProperties()).storeQuestionnaire(55,7L,1001,"c".repeat(64),33,"bin",input);
+        assertThat(Files.size(stored.localPath())).isEqualTo(size);
+        var digest=java.security.MessageDigest.getInstance("SHA-256");
+        try(var bytes=new java.security.DigestInputStream(Files.newInputStream(stored.localPath()),digest)){
+            assertThat(bytes.transferTo(OutputStream.nullOutputStream())).isEqualTo(size);
+        }
+        assertThat(stored.storageKey()).endsWith(java.util.HexFormat.of().formatHex(digest.digest())+".bin");
+    }
+
+    @Test void previousTenMiBSizeIsStillAcceptedAndHashPinsEveryByte() throws Exception {
+        byte[] bytes=new byte[(10*1024*1024)];bytes[bytes.length-1]=19;
         var stored=new AttachmentService(root,new ObjectStorageProperties()).storeQuestionnaire(55,7L,1001,"c".repeat(64),33,"bin",new ByteArrayInputStream(bytes));
-        assertThat(Files.size(stored.localPath())).isEqualTo(QuestionnaireMedia.MAX_BYTES);
+        assertThat(Files.size(stored.localPath())).isEqualTo((10*1024*1024));
         assertThat(stored.storageKey()).endsWith(QuestionnaireMedia.sha256(bytes)+".bin");
     }
     @ParameterizedTest @ValueSource(strings={"../txt","txt/other","TXT","","%2f","txt\\other"})

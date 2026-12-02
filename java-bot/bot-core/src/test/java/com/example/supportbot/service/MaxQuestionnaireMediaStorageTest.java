@@ -53,7 +53,7 @@ class MaxQuestionnaireMediaStorageTest {
         assertThatThrownBy(()->new AttachmentService(root,new ObjectStorageProperties()).storeMaxQuestionnaire(55,7L,1001,"c".repeat(64),33,1,extension,input))
             .isInstanceOf(IllegalArgumentException.class);verifyNoInteractions(input);
     }
-    @ParameterizedTest @ValueSource(ints={0,10485761})
+    @ParameterizedTest @ValueSource(ints={0})
     void invalidSizeClosesInputAndWritesNothing(int size) throws Exception {
         var input=spy(new ByteArrayInputStream(new byte[size]));
         assertThatThrownBy(()->new AttachmentService(root,new ObjectStorageProperties()).storeMaxQuestionnaire(55,null,1001,"c".repeat(64),33,1,"bin",input))
@@ -61,13 +61,23 @@ class MaxQuestionnaireMediaStorageTest {
         try(var files=Files.walk(root)){assertThat(files.filter(Files::isRegularFile).count()).isZero();}
     }
     @Test void exactLimitIsHashBoundAndFailedInputLeavesNoObject() throws Exception {
-        byte[] bytes=new byte[QuestionnaireMedia.MAX_BYTES];bytes[bytes.length-1]=19;
+        byte[] bytes=new byte[(10*1024*1024)];bytes[bytes.length-1]=19;
         var service=new AttachmentService(root,new ObjectStorageProperties());
         var stored=service.storeMaxQuestionnaire(55,null,1001,"c".repeat(64),33,10,"bin",new ByteArrayInputStream(bytes));
         assertThat(Files.size(stored.localPath())).isEqualTo(bytes.length);assertThat(stored.storageKey()).endsWith(QuestionnaireMedia.sha256(bytes)+".bin");
         var failed=spy(new InputStream(){@Override public int read() throws IOException{throw new IOException("fixture");}});
         assertThatThrownBy(()->service.storeMaxQuestionnaire(55,null,1001,"c".repeat(64),34,1,"bin",failed)).isInstanceOf(IOException.class);verify(failed).close();
         try(var files=Files.walk(root)){assertThat(files.filter(Files::isRegularFile).count()).isEqualTo(1);}
+    }
+    @Test void storageApiSizeRejectionIsAnIoFailureWithActualHttpStatus()throws Exception {
+        var properties=new ObjectStorageProperties();properties.setMode("s3");properties.setBucket("fixture-bucket");
+        var s3=mock(software.amazon.awssdk.services.s3.S3Client.class);
+        when(s3.putObject(any(software.amazon.awssdk.services.s3.model.PutObjectRequest.class),any(software.amazon.awssdk.core.sync.RequestBody.class)))
+            .thenThrow(software.amazon.awssdk.services.s3.model.S3Exception.builder().statusCode(413).message("Proxy rejects request").build());
+        var service=new AttachmentService(root,properties);
+        org.springframework.test.util.ReflectionTestUtils.setField(service,"s3Client",s3);
+        assertThatThrownBy(()->service.storeMaxQuestionnaire(55,null,1001,"c".repeat(64),33,1,"bin",new ByteArrayInputStream(new byte[]{1})))
+            .isInstanceOf(IOException.class).hasMessageContaining("HTTP 413");
     }
     @ParameterizedTest @ValueSource(booleans={false,true})
     void s3UploadUsesTheSameOwnedKeyAndExactBoundedBytes(boolean general) throws Exception {
@@ -76,13 +86,17 @@ class MaxQuestionnaireMediaStorageTest {
         var service=new AttachmentService(root,properties);
         org.springframework.test.util.ReflectionTestUtils.setField(service,"s3Client",s3);
         byte[] bytes={3,2,1};Long business=general?null:7L;
+        when(s3.putObject(any(software.amazon.awssdk.services.s3.model.PutObjectRequest.class),any(software.amazon.awssdk.core.sync.RequestBody.class))).thenAnswer(call->{
+            try(var input=call.<software.amazon.awssdk.core.sync.RequestBody>getArgument(1).contentStreamProvider().newStream()){assertThat(input.readAllBytes()).isEqualTo(bytes);}
+            return software.amazon.awssdk.services.s3.model.PutObjectResponse.builder().build();
+        });
         var stored=service.storeMaxQuestionnaire(55,business,1001,"c".repeat(64),33,1,"bin",new ByteArrayInputStream(bytes));
         assertThat(stored.storageProvider()).isEqualTo("s3");assertThat(stored.localPath()).isNull();
         var request=org.mockito.ArgumentCaptor.forClass(software.amazon.awssdk.services.s3.model.PutObjectRequest.class);
         var body=org.mockito.ArgumentCaptor.forClass(software.amazon.awssdk.core.sync.RequestBody.class);
         verify(s3).putObject(request.capture(),body.capture());verifyNoMoreInteractions(s3);
         assertThat(request.getValue().bucket()).isEqualTo("fixture-bucket");assertThat(request.getValue().key()).isEqualTo("iguana/attachments/"+stored.storageKey());
-        try(var input=body.getValue().contentStreamProvider().newStream()){assertThat(input.readAllBytes()).isEqualTo(bytes);}
+        assertThat(body.getValue().contentLength()).isEqualTo(bytes.length);
         try(var files=Files.walk(root)){assertThat(files.filter(Files::isRegularFile).count()).isZero();}
     }
 }

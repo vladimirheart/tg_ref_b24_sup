@@ -6,7 +6,7 @@ import java.util.Set;
 
 /** Storage identity is independent of display names and the operator chat. */
 public final class QuestionnaireMedia {
-    public static final int MAX_BYTES=10*1024*1024, MAX_FILES=10;
+    public static final int MAX_FILES=10;
     public static final Set<String> TYPES=Set.of("document","photo","video","voice","audio","animation","sticker","video_note");
     private QuestionnaireMedia() { }
     public static String prefix(long channelId,Long businessId,long userId,String catalogSha256,long messageId) {

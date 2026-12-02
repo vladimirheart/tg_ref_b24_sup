@@ -57,6 +57,19 @@ public class RestExceptionHandler {
         return build(HttpStatus.INTERNAL_SERVER_ERROR, "Не удалось обработать файл", "FILE_IO_ERROR", request);
     }
 
+    @ExceptionHandler(software.amazon.awssdk.services.s3.model.S3Exception.class)
+    public ResponseEntity<?> handleStorage(software.amazon.awssdk.services.s3.model.S3Exception ex,HttpServletRequest request) {
+        int status=ex.statusCode();
+        if(status<400 || status>599)status=502;
+        if(isBinaryRequest(request)||isEventStreamRequest(request))return ResponseEntity.status(status).build();
+        String reason=com.example.panel.service.MessagingErrorParser.safe(ex.awsErrorDetails()==null?null:ex.awsErrorDetails().errorMessage());
+        String message=status==413?"Сторонний сервер хранения отклонил загрузку из-за размера."
+            :"Сторонний сервер хранения отклонил запрос (HTTP "+status+").";
+        if(!reason.isBlank())message+=" Причина: "+reason;
+        else if(status==413)message+=" Допустимый размер не указан в ответе.";
+        return build(org.springframework.http.HttpStatusCode.valueOf(status),message,"STORAGE_HTTP_"+status,request);
+    }
+
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<ApiErrorResponse> handleMaxUploadSize(MaxUploadSizeExceededException ex,
                                                                 HttpServletRequest request) {
@@ -145,7 +158,7 @@ public class RestExceptionHandler {
         return build(HttpStatus.INTERNAL_SERVER_ERROR, "Внутренняя ошибка сервера", "INTERNAL_ERROR", request);
     }
 
-    private ResponseEntity<ApiErrorResponse> build(HttpStatus status,
+    private ResponseEntity<ApiErrorResponse> build(org.springframework.http.HttpStatusCode status,
                                                    String message,
                                                    String code,
                                                    HttpServletRequest request) {

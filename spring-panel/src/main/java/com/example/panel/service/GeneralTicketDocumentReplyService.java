@@ -21,10 +21,9 @@ import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.multipart.MultipartFile;
 
-/** One-attempt Telegram document delivery from an immutable, bounded upload intent. */
+/** One-attempt Telegram document delivery from an immutable upload intent. */
 @Service
 public class GeneralTicketDocumentReplyService {
-    public static final int MAX_BYTES=10*1024*1024;
     private static final String MIME="application/octet-stream";
     private static final String DIGEST="""
         encode(sha256(convert_to(jsonb_build_array(destination.id,destination.token,destination.platform,
@@ -48,7 +47,7 @@ public class GeneralTicketDocumentReplyService {
         transaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
     public static boolean validInput(String key,String caption,MultipartFile file) {
-        if(key==null||!key.matches("[a-f0-9]{32}")||caption==null||caption.length()>1024||file==null||file.getSize()<1||file.getSize()>MAX_BYTES) return false;
+        if(key==null||!key.matches("[a-f0-9]{32}")||caption==null||caption.length()>1024||file==null||file.getSize()<1) return false;
         String name=file.getOriginalFilename();
         return name!=null&&!name.isBlank()&&name.equals(name.strip())&&name.length()<=200&&!name.equals(".")&&!name.equals("..")
             &&!name.contains("/")&&!name.contains("\\")&&name.codePoints().noneMatch(Character::isISOControl)
@@ -76,8 +75,8 @@ public class GeneralTicketDocumentReplyService {
         if(!allowed(scope,identity)||revision<0||!validInput(key,caption,file)||destination==null||!destination.matches("[a-f0-9]{64}"))return false;
         final byte[] payload;
         try(var in=file.getInputStream()) {
-            payload=in.readNBytes(MAX_BYTES+1);
-            if(payload.length!=file.getSize()||payload.length==0||payload.length>MAX_BYTES)return false;
+            payload=in.readAllBytes();
+            if(payload.length!=file.getSize()||payload.length==0)return false;
         }catch(IOException|RuntimeException ex){return false;}
         String normalized=caption.isBlank()?"":caption.trim();
         String hash=sha256(payload);
@@ -113,18 +112,21 @@ public class GeneralTicketDocumentReplyService {
             if(rows.isEmpty())return Optional.<Attempt>empty();audit(key,"SENDING",rows.get(0).actorId());return Optional.of(rows.get(0));
         });}catch(RuntimeException ex){return;}
         if(claimed==null||claimed.isEmpty())return;var a=claimed.get();
+        var acknowledged=new java.util.concurrent.atomic.AtomicBoolean();
         try{transaction.executeWithoutResult(tx->{
             var target=capture(a.scope(),GeneralTicketActor.stored(a.actorId(),a.actor()),a.revision());
             if(target.isEmpty()||!a.matches(target.get())||!a.sha().equals(sha256(a.payload()))){finish(key,a,"CANCELLED",null,null);return;}
             var result=transport.sendTelegramDocumentGuarded(target.get().channel(),a.scope().ticketUserId(),new FrozenFile(a.name(),a.payload()),a.caption(),
                 ()->capture(a.scope(),GeneralTicketActor.stored(a.actorId(),a.actor()),a.revision()).filter(a::matches).isPresent());
             if(result==null||!result.success()||result.telegramMessageId()==null||result.telegramMessageId()<=0){
-                finish(key,a,result!=null&&"scope_denied".equals(result.classification())?"CANCELLED":"UNKNOWN",null,null);return;
+                finish(key,a,result!=null&&"scope_denied".equals(result.classification())?"CANCELLED":"UNKNOWN",null,null,
+                    result==null?"Ответ API не получен. Результат отправки требует проверки.":result.error());return;
             }
+            acknowledged.set(true);
             // Object storage is external to PostgreSQL. A later rollback may leave an unreferenced object; never resend.
             try(var binary=storage.storeDialogAttachment(a.scope().ticketPublicId(),"general-"+key+".bin",MIME,new ByteArrayInputStream(a.payload()))){
                 if(binary==null||!a.storageKey().equals(binary.logicalKey())||binary.size()!=a.payload().length||binary.inputStream()==null
-                        ||!a.sha().equals(sha256(binary.inputStream().readNBytes(MAX_BYTES+1))))throw new IOException("Document storage integrity mismatch");
+                        ||com.example.panel.storage.QuestionnaireMediaStorageProof.verify(binary,a.sha(),(long)a.payload().length)!=a.payload().length)throw new IOException("Document storage integrity mismatch");
             }catch(IOException ex){throw new IllegalStateException("Document storage unavailable",ex);}
             var args=params(a.scope(),GeneralTicketActor.stored(a.actorId(),a.actor())).addValue("caption",a.caption()).addValue("storageKey",a.storageKey())
                 .addValue("channelId",a.channelId()).addValue("providerId",result.telegramMessageId());
@@ -140,7 +142,9 @@ public class GeneralTicketDocumentReplyService {
                     .addValue("size",a.payload().length).addValue("sha",a.sha()))!=1)throw new IllegalStateException("Document metadata unavailable");
             finish(key,a,"SENT",historyId,result.telegramMessageId());
         });}catch(RuntimeException ex){
-            try{transaction.executeWithoutResult(tx->finish(key,a,"UNKNOWN",null,null));}
+            try{transaction.executeWithoutResult(tx->finish(key,a,"UNKNOWN",null,null,acknowledged.get()
+                ?"API подтвердил отправку, но сохранить результат не удалось. Не отправляйте документ повторно."
+                :"Не удалось получить подтверждение результата отправки. Не повторяйте её без проверки."));}
             catch(RuntimeException ignored){/* Durable SENDING also requires manual reconciliation; never auto-retry. */}
         }
     }
@@ -150,14 +154,14 @@ public class GeneralTicketDocumentReplyService {
     private List<Reply> recent(GeneralTicketEventScope scope,GeneralTicketActor identity) {
         if(!allowed(scope,identity))return List.of();
         try{return sql.query("""
-            SELECT document.original_name,document.caption,document.state,document.created_at,document.chat_history_id
+            SELECT document.original_name,document.caption,document.state,document.created_at,document.chat_history_id,document.delivery_error
             FROM general_ticket_document_replies document JOIN tickets ticket ON ticket.user_id=document.ticket_user_id
                 AND ticket.ticket_id=document.ticket_id AND ticket.ticket_public_id=document.ticket_public_id
             JOIN users account ON account.id=:authenticatedActorId AND account.username=:identity WHERE
             """+OWNER+" AND "+GeneralTicketAccessService.READ_ACCOUNT+"""
             ORDER BY document.created_at DESC,document.request_key LIMIT 20
             """,params(scope,identity),(rs,row)->new Reply(rs.getString("original_name"),rs.getString("caption"),rs.getString("state"),
-                rs.getObject("created_at",OffsetDateTime.class),rs.getObject("chat_history_id",Long.class)));
+                rs.getObject("created_at",OffsetDateTime.class),rs.getObject("chat_history_id",Long.class),rs.getString("delivery_error")));
         }catch(RuntimeException ex){return List.of();}
     }
     private Optional<Destination> capture(GeneralTicketEventScope scope,GeneralTicketActor identity,long revision){
@@ -183,9 +187,10 @@ public class GeneralTicketDocumentReplyService {
                 return new Destination(rs.getLong("actor_id"),c,rs.getString("digest"));
             });return rows.size()==1?Optional.of(rows.get(0)):Optional.empty();
     }
-    private void finish(String key,Attempt a,String state,Long historyId,Long providerId){
-        if(sql.update("UPDATE general_ticket_document_replies SET state=:state,chat_history_id=:historyId,provider_message_id=:providerId,updated_at=CURRENT_TIMESTAMP WHERE request_key=:key AND state='SENDING'",
-            new MapSqlParameterSource("key",key).addValue("state",state).addValue("historyId",historyId,java.sql.Types.BIGINT).addValue("providerId",providerId,java.sql.Types.BIGINT))!=1)
+    private void finish(String key,Attempt a,String state,Long historyId,Long providerId){finish(key,a,state,historyId,providerId,null);}
+    private void finish(String key,Attempt a,String state,Long historyId,Long providerId,String error){
+        if(sql.update("UPDATE general_ticket_document_replies SET state=:state,delivery_error=:error,chat_history_id=:historyId,provider_message_id=:providerId,updated_at=CURRENT_TIMESTAMP WHERE request_key=:key AND state='SENDING'",
+            new MapSqlParameterSource("key",key).addValue("state",state).addValue("error",MessagingErrorParser.safe(error)).addValue("historyId",historyId,java.sql.Types.BIGINT).addValue("providerId",providerId,java.sql.Types.BIGINT))!=1)
             throw new IllegalStateException("Document claim unavailable");
         audit(key,state,a.actorId());
         if(sql.update("""
@@ -200,7 +205,7 @@ public class GeneralTicketDocumentReplyService {
     private boolean allowed(GeneralTicketEventScope scope,GeneralTicketActor identity){return flags.isFoundationEnabled()&&flags.isGeneralTicketQueue()&&scope!=null&&scope.isValid()&&identity!=null&&identity.valid();}
     private MapSqlParameterSource params(GeneralTicketEventScope scope,GeneralTicketActor identity){return new MapSqlParameterSource("ownerId",scope.ticketUserId()).addValue("ticketId",scope.ticketId()).addValue("publicId",scope.ticketPublicId()).addValue("identity",identity.username()).addValue("authenticatedActorId",identity.userId());}
     public static String sha256(byte[] bytes){try{return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));}catch(java.security.NoSuchAlgorithmException ex){throw new IllegalStateException(ex);}}
-    public record Reply(String name,String caption,String state,OffsetDateTime createdAt,Long historyId){}
+    public record Reply(String name,String caption,String state,OffsetDateTime createdAt,Long historyId,String error){}
     private record Destination(long actorId,Channel channel,String digest){@Override public String toString(){return "GeneralDocumentDestination";}}
     private record Attempt(GeneralTicketEventScope scope,String actor,long actorId,long revision,long channelId,String digest,String name,String caption,byte[] payload,String sha,String storageKey){
         boolean matches(Destination d){return actorId==d.actorId()&&channelId==d.channel().getId()&&digest.equals(d.digest());}

@@ -80,7 +80,7 @@ public class AttachmentService {
         return new StoredAttachment(storageKey, "s3", null);
     }
 
-    /** A bounded, content-addressed key keeps CAS/queue retries from creating duplicate objects. */
+    /** A content-addressed key keeps CAS/queue retries from creating duplicate objects. */
     public StoredAttachment storeQuestionnaire(long channelId,Long businessId,long userId,String catalogSha256,
             long messageId,String extension,InputStream input) throws IOException {
         return storeQuestionnaireBytes(QuestionnaireMedia.prefix(channelId,businessId,userId,catalogSha256,messageId),extension,input);
@@ -94,24 +94,32 @@ public class AttachmentService {
     private StoredAttachment storeQuestionnaireBytes(String prefix,String extension,InputStream input) throws IOException {
         if(extension==null || !extension.matches("[a-z0-9]{1,10}") || input==null)
             throw new IllegalArgumentException("Invalid questionnaire media payload");
-        byte[] bytes;
-        try(InputStream stream=input) {bytes=stream.readNBytes(QuestionnaireMedia.MAX_BYTES+1);}
-        if(bytes.length==0 || bytes.length>QuestionnaireMedia.MAX_BYTES) throw new MediaSizeException();
-        String key=prefix+QuestionnaireMedia.sha256(bytes)+"."+extension;
-        if(!objectStorageProperties.isS3Mode()) {
-            Path target=attachmentsRoot.toAbsolutePath().normalize().resolve(key).normalize();
-            if(!target.startsWith(attachmentsRoot.toAbsolutePath().normalize())) throw new IllegalArgumentException("Invalid media key");
-            Files.createDirectories(target.getParent());
-            // Publish a complete file; concurrent retries contain the same SHA-bound bytes.
-            Path temporary=Files.createTempFile(target.getParent(),"questionnaire-",".part");
-            try {
-                Files.write(temporary,bytes);
+        Path temporary=null;
+        try(InputStream source=input) {
+            Path root=attachmentsRoot.toAbsolutePath().normalize();
+            Path directory=root.resolve(prefix).normalize();
+            if(!directory.startsWith(root))throw new IllegalArgumentException("Invalid media key");
+            if(objectStorageProperties.isS3Mode())temporary=Files.createTempFile("iguana-questionnaire-",".part");
+            else {Files.createDirectories(directory);temporary=Files.createTempFile(directory,"questionnaire-",".part");}
+            var digest=java.security.MessageDigest.getInstance("SHA-256");
+            long size;
+            try(var output=Files.newOutputStream(temporary)) {
+                size=new java.security.DigestInputStream(source,digest).transferTo(output);
+            }
+            if(size==0)throw new MediaSizeException();
+            String key=prefix+HexFormat.of().formatHex(digest.digest())+"."+extension;
+            if(!objectStorageProperties.isS3Mode()) {
+                Path target=root.resolve(key).normalize();
                 Files.move(temporary,target,StandardCopyOption.REPLACE_EXISTING);
-            } finally {Files.deleteIfExists(temporary);}
-            return new StoredAttachment(key,"local_fs",target);
-        }
-        s3Client().putObject(PutObjectRequest.builder().bucket(requiredBucket()).key(objectKey("attachments",key)).build(),RequestBody.fromBytes(bytes));
-        return new StoredAttachment(key,"s3",null);
+                return new StoredAttachment(key,"local_fs",target);
+            }
+            s3Client().putObject(PutObjectRequest.builder().bucket(requiredBucket()).key(objectKey("attachments",key)).build(),RequestBody.fromFile(temporary));
+            return new StoredAttachment(key,"s3",null);
+        } catch(software.amazon.awssdk.core.exception.SdkException failure) {
+            String status=failure instanceof software.amazon.awssdk.services.s3.model.S3Exception response?" HTTP "+response.statusCode():"";
+            throw new IOException("Object storage request failed"+status,failure);
+        } catch(java.security.NoSuchAlgorithmException impossible) {throw new IllegalStateException(impossible);}
+        finally {if(temporary!=null)Files.deleteIfExists(temporary);}
     }
 
     public StoredAttachment storeMaxQuestionnaire(long channelId,Long businessId,long userId,String catalogSha256,
@@ -120,7 +128,7 @@ public class AttachmentService {
     }
 
     public static final class MediaSizeException extends IOException {
-        public MediaSizeException() {super("Questionnaire media must contain 1 to 10 MiB");}
+        public MediaSizeException() {super("Questionnaire media is empty");}
     }
 
     public Path materialize(String storageKey) throws IOException {

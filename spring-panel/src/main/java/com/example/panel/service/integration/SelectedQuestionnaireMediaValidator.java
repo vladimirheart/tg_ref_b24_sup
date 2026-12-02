@@ -8,7 +8,7 @@ import org.springframework.stereotype.Service;
 /** Verifies owned bytes before any new ticket or child INSERT. Existing-root replay bypasses storage. */
 @Service
 public class SelectedQuestionnaireMediaValidator {
-    static final int MAX_BYTES=10*1024*1024, MAX_FILES=10;
+    static final int MAX_FILES=10;
     private static final Set<String> TYPES=Set.of("document","photo","video","voice","audio","animation","sticker","video_note");
     private final AttachmentObjectStorageService storage;
     public SelectedQuestionnaireMediaValidator(AttachmentObjectStorageService storage) {this.storage=storage;}
@@ -58,11 +58,9 @@ public class SelectedQuestionnaireMediaValidator {
             String itemPrefix=batch?key.substring(0,key.lastIndexOf('/')+1):prefix;
             if(result.keySet().stream().anyMatch(previous->previous.startsWith(itemPrefix))) throw invalid();
             try(var file=storage.openDialogAttachmentByStorageKey(key)) {
-                if(file.size()<=0 || file.size()>MAX_BYTES) throw invalid();
-                byte[] bytes=file.inputStream().readNBytes(MAX_BYTES+1);
-                String sha=HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
-                if(bytes.length!=file.size() || bytes.length>MAX_BYTES || !key.substring(key.lastIndexOf('/')+1).startsWith(sha+".")) throw invalid();
-                result.put(key,new Verified(bytes.length,sha));
+                String sha=key.substring(key.lastIndexOf('/')+1,key.lastIndexOf('/')+65);
+                long count=com.example.panel.storage.QuestionnaireMediaStorageProof.verify(file,sha,file.size());
+                result.put(key,new Verified(count,sha));
             } catch(Exception ex) {throw new IllegalStateException("Selected questionnaire media is unavailable or changed",ex);}
         }
         return result;

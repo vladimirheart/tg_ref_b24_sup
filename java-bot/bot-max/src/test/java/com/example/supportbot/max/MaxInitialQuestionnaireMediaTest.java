@@ -125,7 +125,7 @@ class MaxInitialQuestionnaireMediaTest {
         choose(false);String before=base.r268Raw();
         doThrow(new AttachmentService.MediaSizeException()).when(f.api()).downloadQuestionnaireAttachment(anyString());
         assertThat(media("oversize",1,"Caption","ok").getBody()).containsEntry("questionnaire_media_unsupported",true);
-        assertThat(base.r268Raw()).isEqualTo(before);verify(f.messages()).sendToUser(eq(f.channel()),eq(1001L),contains("10 МиБ"));
+        assertThat(base.r268Raw()).isEqualTo(before);verify(f.messages()).sendToUser(eq(f.channel()),eq(1001L),contains("непустой"));
         verify(f.tickets(),never()).createConversationTicket(any());
     }
 }

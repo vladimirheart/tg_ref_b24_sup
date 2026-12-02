@@ -24,8 +24,8 @@ final class TelegramQuestionnaireMedia {
         throw new IllegalArgumentException("Unsupported Telegram media");
     }
     private static Item item(String type,String fileId,String ext,String name,Number size,String fallback) {
-        if(fileId==null || fileId.isBlank() || fileId.length()>512 || (size!=null && (size.longValue()<0 || size.longValue()>QuestionnaireMedia.MAX_BYTES)))
-            throw new IllegalArgumentException("Invalid or oversized Telegram media");
+        if(fileId==null || fileId.isBlank() || fileId.length()>512 || (size!=null && size.longValue()<0))
+            throw new IllegalArgumentException("Invalid Telegram media");
         if(name!=null) {
             name=name.replace('\\','/');name=name.substring(name.lastIndexOf('/')+1).replaceAll("[\\p{Cntrl}]","_").strip();
             if(name.length()>255) name=name.substring(0,255);

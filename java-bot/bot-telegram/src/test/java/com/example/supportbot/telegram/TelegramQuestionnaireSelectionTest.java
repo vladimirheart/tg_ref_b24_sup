@@ -575,11 +575,11 @@ class TelegramQuestionnaireSelectionTest {
         assertThat(state().answers).isEmpty();assertThat(state().accepted).doesNotContain(3L);verify(guard,atLeastOnce()).release(any());
         rebuild();bot.onUpdateReceived(r153Media(3,"document","One"));assertThat(state().answers).containsEntry("free-first","One");
     }
-    @Test void oversizeStreamCannotAdvanceAnswersOrLeaveAnAttachment() throws Exception {
-        r153Choose(false,false);mediaBytes=new byte[QuestionnaireMedia.MAX_BYTES+1];
+    @Test void streamAboveFormerSizeLimitAdvancesAnswersAndKeepsOwnedAttachment() throws Exception {
+        r153Choose(false,false);mediaBytes=new byte[(10*1024*1024)+1];
         var update=r153Media(3,"document","Too big");update.getMessage().getDocument().setFileSize(1L);bot.onUpdateReceived(update);
-        assertThat(state().answers).isEmpty();assertThat(state().history).isEmpty();
-        try(var files=java.nio.file.Files.walk(mediaRoot)){assertThat(files.filter(java.nio.file.Files::isRegularFile).count()).isZero();}
+        assertThat(state().answers).containsEntry("free-first","Too big");assertThat(state().history).hasSize(1);
+        try(var files=java.nio.file.Files.walk(mediaRoot)){assertThat(files.filter(java.nio.file.Files::isRegularFile).count()).isEqualTo(1);}
     }
     @Test void completedFlowDoesNotSendMediaThroughUnscopedFollowupOrRawOperatorChat() throws Exception {
         r153Choose(false,false);receive(3,"One");receive(4,"Two");bot.onUpdateReceived(r153Media(5,"photo","More"));

@@ -26,7 +26,6 @@ public class MaxApiClient {
 
     private static final Logger log = LoggerFactory.getLogger(MaxApiClient.class);
     private static final String API_BASE = "https://platform-api2.max.ru";
-    private static final long MAX_INCOMING_ATTACHMENT_BYTES = 256L * 1024L * 1024L;
     private static final long MAX_AVATAR_BYTES = 8L * 1024L * 1024L;
 
     private final HttpClient httpClient;
@@ -249,10 +248,6 @@ public class MaxApiClient {
             throw new IOException("MAX attachment download returned HTTP " + response.statusCode());
         }
         long contentLength = response.headers().firstValueAsLong("Content-Length").orElse(-1L);
-        if (contentLength > MAX_INCOMING_ATTACHMENT_BYTES) {
-            response.body().close();
-            throw new IOException("MAX attachment exceeds the 256 MiB support limit");
-        }
         String contentType = response.headers().firstValue("Content-Type").orElse(null);
         String filename = filenameFromPath(uri.getPath());
         return new DownloadedAttachment(response.body(), contentType, filename, contentLength);
@@ -277,9 +272,34 @@ public class MaxApiClient {
         return MaxQuestionnaireDownload.download(httpClient,uri,deadline);
     }
 
-    public record DownloadedQuestionnaireAttachment(byte[] bytes,String contentType) {
-        public DownloadedQuestionnaireAttachment { bytes=bytes.clone(); }
-        @Override public byte[] bytes() {return bytes.clone();}
+    public static final class DownloadedQuestionnaireAttachment implements AutoCloseable {
+        private byte[] memory;
+        private final java.nio.file.Path file;
+        private final long size;
+        private final String contentType;
+        public DownloadedQuestionnaireAttachment(byte[] bytes,String contentType) {
+            memory=bytes.clone();file=null;size=bytes.length;this.contentType=contentType;
+        }
+        private DownloadedQuestionnaireAttachment(java.nio.file.Path file,long size,String contentType) {
+            this.file=file;this.size=size;this.contentType=contentType;
+        }
+        static DownloadedQuestionnaireAttachment fromFile(java.nio.file.Path file,long size,String type) {
+            return new DownloadedQuestionnaireAttachment(file,size,type);
+        }
+        public long size(){return size;}
+        public String contentType(){return contentType;}
+        public synchronized java.io.InputStream inputStream()throws java.io.IOException {
+            return memory!=null?new java.io.ByteArrayInputStream(memory):java.nio.file.Files.newInputStream(file);
+        }
+        /** Compatibility for small byte-oriented callers; production storage uses inputStream(). */
+        public synchronized byte[] bytes() {
+            if(memory==null)try {memory=java.nio.file.Files.readAllBytes(file);java.nio.file.Files.deleteIfExists(file);}
+            catch(java.io.IOException failure){throw new java.io.UncheckedIOException(failure);}
+            return memory.clone();
+        }
+        @Override public synchronized void close()throws java.io.IOException {
+            if(file!=null)java.nio.file.Files.deleteIfExists(file);
+        }
     }
 
     URI validateAttachmentUri(String rawUrl) {

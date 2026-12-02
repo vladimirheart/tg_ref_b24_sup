@@ -21,6 +21,8 @@ class DialogInternalAttachmentPostgresTest extends DialogOperatorCollaborationPo
     AtomicInteger reads;
     boolean failPut,revokeOnPut;
     @BeforeEach void binaries() throws Exception {
+        jdbc.execute("CREATE TABLE general_ticket_document_replies(payload BYTEA CHECK(octet_length(payload) BETWEEN 1 AND 10485760))");
+        jdbc.execute(java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/db/migration/postgresql/V110__remove_message_attachment_size_caps.sql")));
         objects=new ConcurrentHashMap<>();reads=new AtomicInteger();
         storage=mock(AttachmentObjectStorageService.class);
         when(storage.storeInternalDialogAttachment(anyString(),anyString(),any())).thenAnswer(invocation->{
@@ -56,6 +58,21 @@ class DialogInternalAttachmentPostgresTest extends DialogOperatorCollaborationPo
         assertThat(jdbc.queryForObject("SELECT count(*) FROM ui_event_outbox",Long.class)).isZero();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM ticket_responsibles",Long.class)).isZero();
     }
+    @Test void fileAboveFiftyMiBRoundTripsThroughMetadataAndPrivateDownload()throws Exception {
+        byte[] bytes=new byte[51*1024*1024];bytes[bytes.length-1]=91;
+        var file=new MockMultipartFile("files","large.bin","application/octet-stream",bytes);
+        assertThat(attachments.send(context(),operator(),UUID.randomUUID(),"",List.of(file))).isTrue();
+        var metadata=service.messages(pub,auth(2,"viewer"),0).get(0).attachments().get(0);
+        try(var binary=attachments.open(pub,UUID.fromString(metadata.id()),auth(2,"viewer")).binary()){
+            assertThat(binary.size()).isEqualTo(bytes.length);
+            var digest=java.security.MessageDigest.getInstance("SHA-256");
+            assertThat(new java.security.DigestInputStream(binary.inputStream(),digest).transferTo(OutputStream.nullOutputStream())).isEqualTo(bytes.length);
+            assertThat(java.util.HexFormat.of().formatHex(digest.digest())).isEqualTo(java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(bytes)));
+        }
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM chat_history",Long.class)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM ui_event_outbox",Long.class)).isZero();
+    }
+
     @Test void retryMatchesFileBytesNamesOrderAndBodyAndDiscardsNewCopies() throws Exception {
         var id=UUID.randomUUID();var state=context();
         var files=List.<org.springframework.web.multipart.MultipartFile>of(file("file.txt","Same bytes"));
@@ -100,9 +117,9 @@ class DialogInternalAttachmentPostgresTest extends DialogOperatorCollaborationPo
             .isInstanceOf(ResponseStatusException.class);
         verifyNoInteractions(storage);
     }
-    @Test void sizeAndCountLimitsAreCheckedBeforeStorage() {
+    @Test void emptyFilesAndCountLimitsAreCheckedBeforeStorage() {
         var large=mock(org.springframework.web.multipart.MultipartFile.class);
-        when(large.getSize()).thenReturn(DialogInternalAttachmentService.MAX_BYTES+1);
+        when(large.getSize()).thenReturn(0L);
         assertThatThrownBy(()->attachments.send(context(),operator(),UUID.randomUUID(),"",List.of(large))).isInstanceOf(ResponseStatusException.class);
         assertThatThrownBy(()->attachments.send(context(),operator(),UUID.randomUUID(),"",Collections.nCopies(11,file("a","Bytes"))))
             .isInstanceOf(ResponseStatusException.class);

@@ -44,7 +44,7 @@ class MaxQuestionnaireMediaWriterTest {
     void failuresDoNotBecomeLegacyStorageOrSuccessfulMetadata(String failure) throws Exception {
         String url="https://cdn.max.ru/file";var storage=mock(AttachmentService.class);
         if(failure.equals("download"))when(api.downloadQuestionnaireAttachment(url)).thenThrow(new IOException("download failure"));
-        else if(!failure.equals("missing"))when(api.downloadQuestionnaireAttachment(url)).thenReturn(new MaxApiClient.DownloadedQuestionnaireAttachment(new byte[failure.equals("size")?QuestionnaireMedia.MAX_BYTES+1:failure.equals("empty")?0:3],null));
+        else if(!failure.equals("missing"))when(api.downloadQuestionnaireAttachment(url)).thenReturn(new MaxApiClient.DownloadedQuestionnaireAttachment(new byte[failure.equals("size")?(10*1024*1024)+1:failure.equals("empty")?0:3],null));
         if(failure.equals("store"))when(storage.storeMaxQuestionnaire(anyLong(),any(),anyLong(),anyString(),anyLong(),anyInt(),anyString(),any())).thenThrow(new IOException("store failure"));
         else when(storage.storeMaxQuestionnaire(anyLong(),any(),anyLong(),anyString(),anyLong(),anyInt(),anyString(),any())).thenReturn(new AttachmentService.StoredAttachment("legacy/wrong.bin","fixture",null));
         assertThatThrownBy(()->new MaxQuestionnaireMediaWriter(api,storage).store(owner(false),1,"document",url,null)).isInstanceOf(IOException.class);

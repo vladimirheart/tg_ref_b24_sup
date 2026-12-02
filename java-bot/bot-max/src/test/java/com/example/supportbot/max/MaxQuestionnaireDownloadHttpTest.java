@@ -26,9 +26,9 @@ class MaxQuestionnaireDownloadHttpTest {
         server.createContext("/bytes",exchange->{try(exchange){exchange.sendResponseHeaders(200,0);exchange.getResponseBody().write(new byte[]{1,2,3});}});server.start();
         assertThat(MaxQuestionnaireDownload.download(http,uri,Duration.ofSeconds(3)).bytes()).containsExactly((byte)1,(byte)2,(byte)3);
     }
-    @Test void realChunkedOversizeNeverEscapesAsDownloadedBytes() throws Exception {
-        server.createContext("/bytes",exchange->{try(exchange){exchange.sendResponseHeaders(200,0);byte[] chunk=new byte[8192];for(int n=0;n<=QuestionnaireMedia.MAX_BYTES;n+=chunk.length)exchange.getResponseBody().write(chunk);}catch(IOException cancelled){/* Expected upstream cancellation. */}});server.start();
-        assertThatThrownBy(()->MaxQuestionnaireDownload.download(http,uri,Duration.ofSeconds(3))).isInstanceOf(com.example.supportbot.service.AttachmentService.MediaSizeException.class);
+    @Test void realChunkedBodyAboveFormerLimitIsAccepted() throws Exception {
+        server.createContext("/bytes",exchange->{try(exchange){exchange.sendResponseHeaders(200,0);byte[] chunk=new byte[8192];for(int n=0;n<=(10*1024*1024);n+=chunk.length)exchange.getResponseBody().write(chunk);}catch(IOException cancelled){/* Expected upstream cancellation. */}});server.start();
+        try(var received=MaxQuestionnaireDownload.download(http,uri,Duration.ofSeconds(3))){assertThat(received.size()).isGreaterThan(10L*1024*1024);}
     }
     @Test void deadlineIncludesBodyAfterHeadersHaveAlreadyArrived() throws Exception {
         var bodyStarted=new CountDownLatch(1);var release=new CountDownLatch(1);

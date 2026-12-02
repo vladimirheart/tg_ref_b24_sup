@@ -194,7 +194,7 @@
     </section>
     <section class="mt-4" data-general-documents>
         <h2 class="h4">Отправить файл</h2>
-        <p>Telegram: один документ до 10 МиБ, подпись до 1024 символов. Файл отправляется как документ;
+        <p>Telegram: один документ, подпись до 1024 символов. Файл отправляется как документ;
             просмотр содержимого доступен через скачивание. Локальному клиенту без канала отправить файл нельзя.</p>
         <form th:if="${canOperate and documentDestination != null and (status == 'pending' or status == 'open')}" method="post"
               enctype="multipart/form-data" th:action="@{/general-dialog-work/{id}/document(id=${publicId})}" class="card card-body" data-general-document-form>
@@ -216,6 +216,7 @@
                 <span th:case="'CANCELLED'">Документ не отправлен: данные, канал или права изменились</span>
                 <span th:case="*">Результат отправки документа требует проверки — не повторяйте отправку</span>
             </p>
+            <p th:if="${document.error != null and !#strings.isEmpty(document.error)}" class="text-break" th:text="${document.error}"></p>
             <a th:if="${document.state == 'SENT'}" th:href="@{/api/general-tickets/{id}/history/{historyId}/attachment(id=${publicId},historyId=${document.historyId})}">Скачать документ</a>
         </article>
     </section>

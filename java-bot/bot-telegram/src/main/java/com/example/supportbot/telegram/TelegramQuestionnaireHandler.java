@@ -186,7 +186,7 @@ public class TelegramQuestionnaireHandler {
         }
         TelegramQuestionnaireMedia.Item item;
         try {item=TelegramQuestionnaireMedia.describe(message);}
-        catch(IllegalArgumentException ex) {send(sender,state.chatId,"Не удалось принять вложение. Отправьте файл размером от 1 байта до 10 МиБ.");return;}
+        catch(IllegalArgumentException ex) {send(sender,state.chatId,"Не удалось принять вложение. Отправьте поддерживаемый непустой файл или текст.");return;}
         // Recheck the selected catalog and media writer handshake before downloading any bytes.
         var current="GENERAL".equals(state.selected.scopeKind())?runtime.selectGeneralQuestionnaire(channel,state.catalog)
             :runtime.selectQuestionnaire(channel,state.catalog,state.selected.businessId());
@@ -195,7 +195,7 @@ public class TelegramQuestionnaireHandler {
         AttachmentService.StoredAttachment stored;
         try(InputStream input=fileSource.apply(item.fileId())) {
             stored=attachments.storeQuestionnaire(state.channelId,state.selected.businessId(),state.userId,state.catalog.catalogSha256(),message.getMessageId().longValue(),item.extension(),input);
-        } catch(AttachmentService.MediaSizeException ex) {send(sender,state.chatId,"Файл должен содержать от 1 байта до 10 МиБ. Отправьте другой файл или текст.");return;}
+        } catch(AttachmentService.MediaSizeException ex) {send(sender,state.chatId,"Получен пустой файл. Отправьте непустой файл. Отправьте другой файл или текст.");return;}
         catch(IOException ex) {throw new com.example.supportbot.service.InboundMediaException("telegram",ex);}
         if(stored==null || !QuestionnaireMedia.matches(stored.storageKey(),state.channelId,state.selected.businessId(),state.userId,state.catalog.catalogSha256(),message.getMessageId().longValue()))
             throw new IllegalStateException("Telegram media storage returned a foreign key");
@@ -270,12 +270,12 @@ public class TelegramQuestionnaireHandler {
             throw new ScopedRuntimeConfigUnavailableException("Selected media writer admission is unavailable");
         TelegramQuestionnaireMedia.Item item;
         try {item=TelegramQuestionnaireMedia.describe(message);}
-        catch(IllegalArgumentException ex) {send(sender,state.chatId,"Файл недоступен или превышает 10 МиБ. Отправьте другой файл.");return;}
+        catch(IllegalArgumentException ex) {send(sender,state.chatId,"Файл недоступен. Отправьте другой файл.");return;}
         AttachmentService.StoredAttachment stored;
         try(InputStream input=fileSource.apply(item.fileId())) {
             stored=attachments.storeQuestionnaire(state.channelId,state.selected.businessId(),state.userId,state.catalog.catalogSha256(),
                 message.getMessageId().longValue(),item.extension(),input);
-        } catch(AttachmentService.MediaSizeException ex) {send(sender,state.chatId,"Файл должен содержать от 1 байта до 10 МиБ. Отправьте другой файл или текст.");return;}
+        } catch(AttachmentService.MediaSizeException ex) {send(sender,state.chatId,"Получен пустой файл. Отправьте непустой файл. Отправьте другой файл или текст.");return;}
         catch(IOException ex) {throw new com.example.supportbot.service.InboundMediaException("telegram",ex);}
         if(stored==null || !QuestionnaireMedia.matches(stored.storageKey(),state.channelId,state.selected.businessId(),state.userId,state.catalog.catalogSha256(),message.getMessageId().longValue()))
             throw new IllegalStateException("Telegram follow-up media has a foreign storage key");
@@ -303,7 +303,7 @@ public class TelegramQuestionnaireHandler {
         var options=session.options(question);for(int index=0;index<options.size();index++) text.append('\n').append(index+1).append(". ").append(options.get(index));
         if(options.isEmpty() && com.example.supportbot.service.SelectedQuestionnaireOptions.preset(question)) text.append("\nСейчас нет доступных вариантов. Вернитесь к предыдущему вопросу или начните новый опрос.");
         if(options.isEmpty() && !com.example.supportbot.service.SelectedQuestionnaireOptions.preset(question) && !question.isRequiredAnswer()) text.append("\nМожно пропустить: Пропустить.");
-        if(state.selected.version()==4 && options.isEmpty() && !SelectedQuestionnaireOptions.preset(question)) text.append("\nМожно приложить файл до 10 МиБ, до 10 файлов за опрос.");
+        if(state.selected.version()==4 && options.isEmpty() && !SelectedQuestionnaireOptions.preset(question)) text.append("\nМожно приложить файл, до 10 файлов за опрос.");
         if(!state.visited.isEmpty()) text.append("\nНазад — к предыдущему вопросу.");
         send(sender,state.chatId,text.toString());
     }

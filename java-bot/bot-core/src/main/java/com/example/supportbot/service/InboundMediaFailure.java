@@ -16,9 +16,9 @@ public record InboundMediaFailure(String code, String message) {
             words.append(' ').append(item.getClass().getSimpleName()).append(' ').append(item.getMessage());
         }
         String detail = words.toString().toLowerCase(Locale.ROOT);
-        if (boundedMedia) return new InboundMediaFailure("INBOUND_MEDIA_SIZE", "Вложение анкеты должно содержать от 1 байта до 10 МиБ. Отправьте другой файл или текст.");
+        if (boundedMedia) return new InboundMediaFailure("INBOUND_MEDIA_SIZE", "Получен пустой файл. Отправьте непустой файл или текст.");
         if (detail.contains("too big") || detail.contains("too large") || detail.contains("413"))
-            return new InboundMediaFailure("INBOUND_FILE_TOO_LARGE", "Мессенджер отклонил файл из-за его размера. Отправьте файл меньшего размера или текст.");
+            return new InboundMediaFailure("INBOUND_FILE_TOO_LARGE", "Сервис получения или хранения отклонил файл из-за его размера. Отправьте файл меньшего размера или текст.");
         if (detail.contains("timeout") || detail.contains("timed out") || detail.contains("deadline"))
             return new InboundMediaFailure("INBOUND_MEDIA_TIMEOUT", "Не удалось дождаться получения вложения. Проверьте соединение; файл пока не подтверждён как принятый.");
         if (detail.contains("unauthorized") || detail.contains("forbidden") || detail.contains("401") || detail.contains("403"))

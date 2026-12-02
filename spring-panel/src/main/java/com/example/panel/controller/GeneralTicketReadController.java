@@ -116,19 +116,16 @@ public class GeneralTicketReadController {
             filename = "file";
         }
         if(reference.sha256()!=null) {
-            byte[] bytes;
+            com.example.panel.storage.QuestionnaireMediaStorageProof.VerifiedDownload verified;
             try(binary) {
-                if(reference.size()==null||reference.size()<1||reference.size()>GeneralTicketDocumentReplyService.MAX_BYTES||binary.size()!=reference.size())
-                    throw new ResponseStatusException(HttpStatus.NOT_FOUND);
-                bytes=binary.inputStream().readNBytes(GeneralTicketDocumentReplyService.MAX_BYTES+1);
-                if(bytes.length!=reference.size()||!reference.sha256().equals(GeneralTicketDocumentReplyService.sha256(bytes)))
-                    throw new ResponseStatusException(HttpStatus.NOT_FOUND);
-            }
-            if(service.attachment(authentication,publicId,id).filter(reference::equals).isEmpty())
-                throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+                verified=com.example.panel.storage.QuestionnaireMediaStorageProof.prepare(binary,reference.sha256(),reference.size());
+            } catch(IOException failure) {throw new ResponseStatusException(HttpStatus.NOT_FOUND);}
+            try {
+            if(service.attachment(authentication,publicId,id).filter(reference::equals).isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
             return ResponseEntity.ok().header("Cache-Control","no-store").header("X-Content-Type-Options","nosniff")
                 .header("Content-Disposition",ContentDisposition.attachment().filename(filename,StandardCharsets.UTF_8).build().toString())
-                .contentType(MediaType.APPLICATION_OCTET_STREAM).contentLength(bytes.length).body(new ByteArrayResource(bytes));
+                .contentType(MediaType.APPLICATION_OCTET_STREAM).contentLength(verified.size()).body(verified.resource());
+            } catch(RuntimeException failure) {verified.close();throw failure;}
         }
         return ResponseEntity.ok().header("Cache-Control", "no-store").header("X-Content-Type-Options", "nosniff")
             .header("Content-Disposition", ContentDisposition.attachment().filename(filename, StandardCharsets.UTF_8)

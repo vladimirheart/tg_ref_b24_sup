@@ -35,8 +35,6 @@ final class VkQuestionnaireMedia {
                 case DOC -> {
                     var doc=attachment.getDoc();
                     if(doc==null || doc.getUrl()==null) throw unsupported();
-                    if(doc.getSize()!=null && doc.getSize()>QuestionnaireMedia.MAX_BYTES)
-                        throw new IllegalArgumentException("Размер файла не должен превышать 10 МиБ.");
                     String extension=extension(doc.getExt(),"bin");
                     result.add(new Item(slot,"document",url(doc.getUrl().toString()),extension,name(doc.getTitle(),"document."+extension)));
                 }

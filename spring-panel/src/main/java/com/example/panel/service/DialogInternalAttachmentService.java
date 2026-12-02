@@ -13,7 +13,6 @@ import org.springframework.web.server.ResponseStatusException;
 /** Private internal-message binaries; no customer transport or public attachment registration. */
 @Service
 public class DialogInternalAttachmentService {
-    public static final long MAX_BYTES=50L*1024*1024;
     private static final org.slf4j.Logger log=org.slf4j.LoggerFactory.getLogger(DialogInternalAttachmentService.class);
     private final AttachmentObjectStorageService storage;
     private final DialogOperatorCollaborationService messages;
@@ -27,13 +26,11 @@ public class DialogInternalAttachmentService {
         if(body==null)body="";
         if(body.isBlank())body="";
         if(body.length()>10000||body.indexOf('\0')>=0||files==null||files.isEmpty()||files.size()>10)
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"До 10 файлов, суммарно до 50 МБ");
-        long total=0;
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Выберите от 1 до 10 файлов");
         for(var file:files){
-            if(file==null||file.isEmpty()||file.getSize()<=0||file.getSize()>MAX_BYTES)
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Выберите непустые файлы, суммарно до 50 МБ");
+            if(file==null||file.isEmpty()||file.getSize()<=0)
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Выберите непустые файлы");
             safeName(file.getOriginalFilename());
-            total+=file.getSize();if(total>MAX_BYTES)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Суммарно до 50 МБ");
         }
         var prepared=new ArrayList<DialogOperatorCollaborationService.PreparedAttachment>();
         var keys=new ArrayList<String>();
