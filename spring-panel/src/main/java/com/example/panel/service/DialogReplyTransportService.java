@@ -92,6 +92,17 @@ public class DialogReplyTransportService {
         };
     }
 
+    /** Receipt retries must stay on the configured proxy, including explicit API rejections. */
+    public DialogReplyTransportResult sendReceiptText(Channel channel,Long userId,String text,BooleanSupplier guard) {
+        if(channel==null||guard==null) return scopeDenied();
+        return switch(normalizePlatform(channel.getPlatform())) {
+            case "telegram" -> sendTelegramText(channel,userId,text,null,guard,true);
+            case "vk" -> sendVkText(channel,userId,text,guard);
+            case "max" -> sendMaxText(channel,userId,text,null,guard);
+            default -> scopeDenied();
+        };
+    }
+
     private DialogReplyTransportResult scopeDenied() {
         return DialogReplyTransportResult.failure("Отправка отменена: данные или права изменились.",
             "scope_denied","warning","terminal",null,null,null,null,null);
@@ -299,11 +310,17 @@ public class DialogReplyTransportService {
                                                         Long userId,
                                                         String message,
                                                         Long replyToTelegramId,BooleanSupplier sendGuard) {
+        return sendTelegramText(channel,userId,message,replyToTelegramId,sendGuard,false);
+    }
+
+    private DialogReplyTransportResult sendTelegramText(Channel channel,Long userId,String message,
+                                                        Long replyToTelegramId,BooleanSupplier sendGuard,boolean receipt) {
         long startedAtNs = System.nanoTime();
         try {
             Map<String, Object> payload = new LinkedHashMap<>();
             payload.put("chat_id", userId);
             payload.put("text", message);
+            if(receipt) payload.put("reply_markup",Map.of("remove_keyboard",true));
             if (replyToTelegramId != null) {
                 payload.put("reply_to_message_id", replyToTelegramId);
             }
@@ -316,7 +333,7 @@ public class DialogReplyTransportService {
                 .build();
             if (sendGuard==null || !sendGuard.getAsBoolean()) return scopeDenied();
             HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
-            if (shouldRetryTelegramTextDirectly(channel, response)) {
+            if (!receipt && shouldRetryTelegramTextDirectly(channel, response)) {
                 log.warn(
                     "Telegram Bot API mirror returned HTTP {} for channel {} sendMessage; retrying through the direct Telegram API",
                     response.statusCode(),
@@ -1205,14 +1222,19 @@ public class DialogReplyTransportService {
             return DialogReplyTransportResult.success(id, durationMs);
         }
         var failure = MessagingErrorParser.parse(platform, status, null, fallbackError, body);
+        long retrySeconds=MessagingErrorParser.retryAfterSeconds(body);
+        if(retrySeconds<=0 && response!=null && response.headers()!=null) {
+            String header=response.headers().firstValue("Retry-After").orElse("");
+            if(header.matches("[1-9][0-9]{0,8}")) retrySeconds=Long.parseLong(header);
+        }
         String message = failure.message();
         if ("rate_limited".equals(failure.classification()) && !message.contains(" сек.")
                 && response != null && response.headers() != null) {
             String retry = response.headers().firstValue("Retry-After").orElse("");
             if (retry.matches("[1-9][0-9]{0,8}")) message += " Повтор возможен через " + retry + " сек.";
         }
-        return DialogReplyTransportResult.failure(message, failure.classification(), failure.severity(), failure.retryState(),
-            status, failure.code(), failure.description(), failure.description(), durationMs);
+        return new DialogReplyTransportResult(message,null,failure.classification(),failure.severity(),failure.retryState(),
+            status,failure.code(),failure.description(),failure.description(),durationMs,retrySeconds>0?retrySeconds:null);
     }
 
 
@@ -1396,7 +1418,13 @@ public class DialogReplyTransportService {
                                              String providerErrorCode,
                                              String providerMessage,
                                              String responseExcerpt,
-                                             Long durationMs) {
+                                             Long durationMs,
+                                             Long retryAfterSeconds) {
+
+        public DialogReplyTransportResult(String error,Long telegramMessageId,String classification,String severityLevel,
+                String retryState,Integer httpStatus,String providerErrorCode,String providerMessage,String responseExcerpt,Long durationMs) {
+            this(error,telegramMessageId,classification,severityLevel,retryState,httpStatus,providerErrorCode,providerMessage,responseExcerpt,durationMs,null);
+        }
 
         public DialogReplyTransportResult(String error, Long telegramMessageId) {
             this(

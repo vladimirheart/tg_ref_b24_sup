@@ -1,0 +1,19 @@
+.dialog-note-editor {
+  width: min(1200px, 96vw);
+  height: min(900px, 94vh);
+  max-width: 96vw;
+  max-height: 94vh;
+  padding: 0;
+  border: 1px solid var(--bs-border-color, #dce1e8);
+  border-radius: 12px;
+  color: var(--bs-body-color, #252830);
+  background: var(--bs-body-bg, #fff);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+.dialog-note-editor[open] { display: flex; flex-direction: column; }
+.dialog-note-editor::backdrop { background: rgb(0 0 0 / 40%); }
+.dialog-note-editor__header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1rem; border-bottom: 1px solid var(--bs-border-color, #dce1e8); }
+.dialog-note-editor__frame { flex: 1; width: 100%; min-height: 0; border: 0; background: var(--bs-body-bg, #fff); }
+html:has(body.dialog-note-embedded), body.dialog-note-embedded { overscroll-behavior: contain; }
+body.dialog-note-embedded { margin: 0; min-height: 0; }

@@ -1851,7 +1851,7 @@ public class SupportBot extends TelegramLongPollingBot {
         String summary = session.buildSummary(requestNumber);
         sendTicketSummaryToOperatorChannel(summary);
 
-        sendConversationConfirmation(session, requestNumber);
+        if (!ticketService.usesParentReceiptDelivery()) sendConversationConfirmation(session, requestNumber);
 
     }
 

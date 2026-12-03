@@ -857,12 +857,12 @@ public class MaxWebhookController {
             return created;
         }
         Optional<String> requestNumber = ticketService.awaitClientTicketNumber(created);
-        messagingService.sendToUser(
-                channel,
-                session.userId(),
-                requestNumber.map(number -> "Заявка создана. Номер: " + number)
-                        .orElse("Заявка принята и передана оператору. Номер появится после регистрации.")
-        );
+        if (!ticketService.usesParentReceiptDelivery()) {
+            messagingService.sendToUser(
+                    channel, session.userId(),
+                    requestNumber.map(number -> "Заявка создана. Номер: " + number)
+                            .orElse("Заявка принята и передана оператору. Номер появится после регистрации."));
+        }
         if(!session.selectedBusiness())
             messagingService.sendToSupportChat(channel, session.buildSummary(requestNumber.orElse(null)));
         return created;

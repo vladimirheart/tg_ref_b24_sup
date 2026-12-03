@@ -10,10 +10,10 @@
     <link rel="stylesheet" th:href="@{/css/app.css(v='20261127-modules-330')}">
     <link rel="stylesheet" th:href="@{/css/sidebar.css(v='20261119-refined-r1')}">
 </head>
-<body class="with-sidebar sidebar-pinned" data-ui-page="knowledge">
-<div th:replace="~{fragments/navbar :: navbar('knowledge')}"></div>
-<main class="main-content container-fluid py-4 page-shell ops-page-shell">
-    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+<body th:class="${embeddedNoteEditor} ? 'dialog-note-embedded' : 'with-sidebar sidebar-pinned'" data-ui-page="knowledge" th:attr="data-note-editor-context=${noteEditorContext}">
+<th:block th:unless="${embeddedNoteEditor}"><div th:replace="~{fragments/navbar :: navbar('knowledge')}"></div></th:block>
+<main th:class="${embeddedNoteEditor} ? 'container-fluid p-3' : 'main-content container-fluid py-4 page-shell ops-page-shell'">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3" th:unless="${embeddedNoteEditor}">
         <div class="d-flex align-items-center gap-2">
             <a class="btn btn-sm btn-outline-secondary" th:href="@{/knowledge-base/notes}" aria-label="К заметкам"><i class="bi bi-arrow-left"></i></a>
             <div>
@@ -27,12 +27,14 @@
         </form>
     </div>
 
-    <nav class="nav nav-tabs mb-4" aria-label="Разделы базы знаний" data-knowledge-tabs>
+    <nav class="nav nav-tabs mb-4" aria-label="Разделы базы знаний" data-knowledge-tabs th:unless="${embeddedNoteEditor}">
         <a class="nav-link" th:href="@{/knowledge-base}">Статьи</a>
         <a class="nav-link active" aria-current="page" th:href="@{/knowledge-base/notes}">Заметки</a>
     </nav>
 
-    <form th:action="@{/knowledge-base/notes}" method="post" class="row g-3" data-knowledge-note-form>
+    <form th:action="${embeddedNoteEditor} ? @{/knowledge-base/notes/embedded} : @{/knowledge-base/notes}" method="post" class="row g-3" data-knowledge-note-form>
+        <input th:if="${embeddedNoteEditor}" type="hidden" name="context" th:value="${noteEditorContext}">
+        <div th:if="${embeddedNoteEditor}" class="col-12 small text-danger" role="status" aria-live="polite" data-note-save-state></div>
         <input type="hidden" name="_csrf" th:value="${_csrf.token}">
         <input type="hidden" name="id" th:value="${note.id}">
         <div class="col-12 col-xl-8">
@@ -110,7 +112,8 @@
         </div>
 
         <div class="col-12 d-flex justify-content-end gap-2">
-            <a class="btn btn-outline-secondary" th:href="@{/knowledge-base/notes}">Отмена</a>
+            <a th:unless="${embeddedNoteEditor}" class="btn btn-outline-secondary" th:href="@{/knowledge-base/notes}">Отмена</a>
+            <button th:if="${embeddedNoteEditor}" class="btn btn-outline-secondary" type="button" data-note-editor-close>Отмена</button>
             <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg me-1"></i>Сохранить</button>
         </div>
     </form>
@@ -118,5 +121,7 @@
 <script src="/vendor/bootstrap/5.3.3/bootstrap.bundle.min.js"></script>
 <script th:src="@{/js/knowledge-note-content.js(v='20261124-note-viewer')}"></script>
 <script th:src="@{/js/knowledge-notes.js(v='20261124-note-attachments')}"></script>
+<script th:if="${embeddedNoteEditor}" th:src="@{/js/knowledge-note-embedded.js(v='20261202-notes-r337')}"></script>
+<link th:if="${embeddedNoteEditor}" rel="stylesheet" th:href="@{/css/dialog-note-editor.css(v='20261202-notes-r337')}">
 </body>
 </html>

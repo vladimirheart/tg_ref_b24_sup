@@ -3315,6 +3315,7 @@
   const BUSINESS_STYLE_MAP = normalizeBusinessStyles(BUSINESS_STYLES);
 
   dialogsDetailsRuntime = window.DialogsDetailsRuntime?.createRuntime({
+    showNotification,
     onViewOpened: () => dialogsActionsRuntime?.resetDetailsReplyState(),
     elements: {
       detailsModalEl,

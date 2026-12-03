@@ -21,7 +21,8 @@ public class SecurityHeadersFilter extends OncePerRequestFilter {
         boolean dialogPage = "GET".equals(request.getMethod()) && (
                 ("/dialogs".equals(path) && request.getParameter("ticketId") != null
                         && !request.getParameter("ticketId").isBlank())
-                || path.matches("/general-dialog-work/[0-9a-f]{32}"));
+                || path.matches("/general-dialog-work/[0-9a-f]{32}")
+                || "/knowledge-base/notes/embedded/new".equals(path));
         response.setHeader("X-Frame-Options", dialogPage ? "SAMEORIGIN" : "DENY");
         if (dialogPage) response.setHeader("Content-Security-Policy", "frame-ancestors 'self'");
         response.setHeader("X-XSS-Protection", "1; mode=block");

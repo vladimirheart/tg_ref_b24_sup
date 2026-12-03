@@ -767,6 +767,7 @@
                                         <span class="dialog-details-disclosure-caret" aria-hidden="true">▾</span>
                                     </summary>
                                     <div class="pt-2">
+                                        <button class="btn btn-sm btn-outline-primary mb-2" type="button" id="dialogDetailsCreateNote"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Новая заметка</button>
                                         <label class="visually-hidden" for="dialogDetailsNotesSearch">Поиск в заметках</label>
                                         <input class="form-control form-control-sm mb-2" type="search" id="dialogDetailsNotesSearch" placeholder="Поиск по названию и тексту…" autocomplete="off">
                                         <div class="small text-muted" id="dialogDetailsNotesState" role="status" aria-live="polite">Загрузка заметок…</div>
@@ -1345,11 +1346,11 @@
 <script th:src="@{/js/dialogs-ai-runtime.js(v='20261125-employee-preview-r1')}"></script>
 <script th:src="@{/js/dialogs-details-history-runtime.js(v='20261202-view-context-r335')}"></script>
 <script th:src="@{/js/knowledge-note-content.js(v='20261124-note-viewer')}"></script>
-<script th:src="@{/js/dialogs-details-runtime.js(v='20261202-view-context-r335')}"></script>
+<script th:src="@{/js/dialogs-details-runtime.js(v='20261202-notes-r337')}"></script>
 <script th:src="@{/js/dialogs-workspace-runtime.js(v='20261202-view-context-r335')}"></script>
 <script th:src="@{/js/dialogs-operator-collaboration.js(v='20261202-media-r333')}"></script>
 <script th:src="@{/js/dialogs-actions-runtime.js(v='20261202-view-context-r335')}"></script>
-<script th:src="@{/js/dialogs-participants-runtime.js(v='20261202-dialog-actions-r334')}"></script>
+<script th:src="@{/js/dialogs-participants-runtime.js(v='20261202-avatars-r337')}"></script>
 <script th:src="@{/js/dialogs-my-dialogs-runtime.js(v=${dialogsAssetVersion})}"></script>
 <script th:src="@{/js/dialogs-macro-runtime.js(v=${dialogsAssetVersion})}"></script>
 <script th:src="@{/js/dialogs-notifications-runtime.js(v=${dialogsAssetVersion})}"></script>
@@ -1357,7 +1358,7 @@
 <script th:src="@{/js/dialogs-flow-runtime.js(v='20261120-passport-overlay-r2')}"></script>
 <script th:src="@{/js/dialogs-experiment-runtime.js(v=${dialogsAssetVersion})}"></script>
 <script th:src="@{/js/dialogs-media-composer-enhancements.js(v='20261126-internal-r323')}"></script>
-<script th:src="@{/js/dialogs.js(v='20261202-view-context-r335')}"></script>
+<script th:src="@{/js/dialogs.js(v='20261202-notes-r337')}"></script>
 </th:block>
 <script th:inline="javascript">
   (() => {
@@ -1460,6 +1461,8 @@
             </div>
         </div>
     </div>
+    <link rel="stylesheet" th:href="@{/css/dialog-note-editor.css(v='20261202-notes-r337')}">
+    <script th:src="@{/js/dialog-note-editor.js(v='20261202-notes-r337')}"></script>
     <script th:src="@{/js/dialogs-business-selection-runtime.js(v='20261126-operator-r322')}"></script>
 
 </body>

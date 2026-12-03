@@ -231,6 +231,7 @@ public class TelegramQuestionnaireHandler {
                 scope.questionTemplateId(),scope.templateSha256(),scope.catalogSha256()));
         if(result.ticketId()==null || result.ticketId().isBlank()) throw new IllegalStateException("Telegram submission lost its ticket ID");
         state.submittedTicketId=result.ticketId();save(session);
+        if(tickets.usesParentReceiptDelivery()) return;
         var number=tickets.awaitClientTicketNumber(result);
         send(sender,state.chatId,number.map(n->"Спасибо! Ваше обращение №"+n+" отправлено оператору.")
                 .orElse("Спасибо! Обращение принято. Номер появится после регистрации."));

@@ -189,6 +189,12 @@ class TelegramQuestionnaireSelectionTest {
         assertThatThrownBy(()->receive(4,"Two")).hasMessageContaining("delivery failed");
         resetDeliveryCache();rebuild();receive(4,"Two");receive(3,"One");receive(1,"/start");verify(tickets,times(1)).createConversationTicket(any());
     }
+    @Test void canonicalParentReceiptDoesNotSendOrWaitForADuplicateChildConfirmation() {
+        when(tickets.usesParentReceiptDelivery()).thenReturn(true);
+        first();int before=sent.size();receive(4,"Two");
+        assertThat(sent).hasSize(before);assertThat(state().submittedTicketId).isEqualTo("T-TG");
+        verify(tickets,never()).awaitClientTicketNumber(any());verify(tickets,times(1)).createConversationTicket(any());
+    }
     @Test void deliveryAckLossReleasesClaimWithoutDroppingTerminalMarker() throws Exception {
         first();var once=new AtomicBoolean(true);
         doAnswer(call->{if(once.getAndSet(false)) throw new IllegalStateException("test ack loss");return call.callRealMethod();}).when(guard).markProcessed(any());

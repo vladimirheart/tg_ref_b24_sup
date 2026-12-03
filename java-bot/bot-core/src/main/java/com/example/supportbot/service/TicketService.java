@@ -391,6 +391,8 @@ public class TicketService {
         return awaitClientTicketNumber(ticket, CLIENT_TICKET_NUMBER_WAIT_TIMEOUT);
     }
 
+    public boolean usesParentReceiptDelivery() { return integrationTransportMode.isRabbitMqMode(); }
+
     Optional<String> awaitClientTicketNumber(TicketCreationResult ticket, Duration timeout) {
         if (ticket == null || !StringUtils.hasText(ticket.ticketId())) {
             return Optional.empty();

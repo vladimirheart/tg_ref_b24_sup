@@ -8,6 +8,7 @@ import java.util.Locale;
 public final class MessagingErrorParser {
     private static final ObjectMapper JSON = new ObjectMapper();
     private MessagingErrorParser() {}
+    public static long retryAfterSeconds(String body) { return retrySeconds(json(body)); }
     public record Failure(String message, String code, String description, String classification, String severity, String retryState) {}
 
     public static Failure parse(String platform, Integer httpStatus, String suppliedCode, String suppliedMessage, String body) {

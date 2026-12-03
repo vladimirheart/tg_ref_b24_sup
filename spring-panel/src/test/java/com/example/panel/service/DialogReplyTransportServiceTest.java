@@ -36,6 +36,21 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.when;
 
 class DialogReplyTransportServiceTest {
+    @Test void receiptNeverFallsBackFromConfiguredProxyEvenAfterExplicitApiFailure() throws Exception {
+        HttpClient http=mock(HttpClient.class);var network=mock(IntegrationNetworkService.class);
+        when(network.createChannelHttpClient(any(),any(Duration.class))).thenReturn(http);
+        when(network.resolveTelegramLegacyBotApiBaseUrl(any())).thenReturn("https://telegram.ftl-dev.ru");
+        List<HttpRequest> requests=new ArrayList<>();
+        when(http.send(any(HttpRequest.class),any(HttpResponse.BodyHandler.class))).thenAnswer(call->{
+            HttpRequest request=call.getArgument(0);requests.add(request);
+            return responseFor(request,new ArrayList<>(),"{\"ok\":false,\"error_code\":502,\"description\":\"proxy upstream unavailable\"}",502);
+        });
+        Channel channel=new Channel();channel.setPlatform("telegram");channel.setToken("fixture-token");
+        var service=new DialogReplyTransportService(mock(com.example.panel.repository.ChannelRepository.class),network,new ObjectMapper());
+        assertThat(service.sendReceiptText(channel,42L,"Принято",()->true).success()).isFalse();
+        assertThat(requests).hasSize(1);assertThat(requests.get(0).uri().getHost()).isEqualTo("telegram.ftl-dev.ru");
+        verify(network,never()).createDirectHttpClient(any(Duration.class));
+    }
     @ParameterizedTest
     @org.junit.jupiter.params.provider.CsvSource({"init,413","binary,413","init,429","binary,429","init,200","binary,200"})
     void maxUploadPreservesActualRejectionAtEitherStage(String stage,int status) throws Exception {

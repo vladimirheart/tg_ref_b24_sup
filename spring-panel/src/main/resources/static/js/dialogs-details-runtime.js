@@ -64,6 +64,15 @@
       }
     }
     document.getElementById('dialogDetailsNotesSearch')?.addEventListener('input', renderDialogNotes);
+    document.getElementById('dialogDetailsCreateNote')?.addEventListener('click', () => {
+      const view = captureView();
+      if (!view.ticketId) return;
+      window.DialogNoteEditor?.open({ view, isCurrentView, onSaved: () => {
+        if (!isCurrentView(view)) return;
+        loadDialogNotes(view.ticketId);
+        options.showNotification?.('Заметка создана', 'success');
+      } });
+    });
 
     function resetDialogNotes() {
       notesRequestSerial += 1;

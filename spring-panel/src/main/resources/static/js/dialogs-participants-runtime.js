@@ -307,7 +307,8 @@
         const candidates = (scoped?.candidates || []).filter(person => !existing.has(person.userId));
         for (const person of candidates) {
           const option = document.createElement('option'); option.value = person.userId; option.textContent = person.username;
-          option.dataset.employeeName = person.username; elements.participantsSelect.append(option);
+          option.dataset.employeeName = person.username; option.dataset.employeeId = person.userId;
+          option.dataset.employeeUsername = person.username; elements.participantsSelect.append(option);
         }
         elements.participantsSelect.value = candidates.some(person => person.userId === selected) ? selected : '';
         elements.participantsSelect.disabled = !scoped?.canManage || !candidates.length;
@@ -375,7 +376,8 @@
       if (ref) {
         const candidates = (assignment?.candidates || []).filter(person => person.username !== assignment.responsible);
         elements.reassignSelect.replaceChildren(new Option('Выберите сотрудника', ''),
-          ...candidates.map(person => new Option(person.username, person.userId)));
+          ...candidates.map(person => { const option = new Option(person.username, person.userId);
+            option.dataset.employeeId = person.userId; option.dataset.employeeUsername = person.username; return option; }));
         elements.reassignSelect.value = candidates.some(person => person.userId === selected) ? selected : '';
         const disabled = !assignment?.canManage || !candidates.length || state.reassignPending;
         elements.reassignSelect.disabled = disabled;

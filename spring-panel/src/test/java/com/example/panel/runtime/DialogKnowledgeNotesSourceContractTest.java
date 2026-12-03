@@ -60,7 +60,7 @@ class DialogKnowledgeNotesSourceContractTest {
         assertThat(dialogTemplate)
             .contains("id=\"dialogDetailsNotesSection\"")
             .contains("id=\"dialogDetailsNotesList\"")
-            .contains("dialogs-details-runtime.js(v='20261119-session-relogin')")
+            .contains("dialogs-details-runtime.js(v='20261202-notes-r337')")
             .contains("id=\"dialogDetailsNotesSearch\"")
             .contains("knowledge-note-content.js(v='20261124-note-viewer')");
 

@@ -1094,8 +1094,10 @@ public class VkSupportBot implements SmartLifecycle, DisposableBean {
         log.info("Created VK ticket {} for user {}", result.ticketId(), session.userId());
         String confirmation = requestNumber.map(number -> "Спасибо! Ваше обращение №" + number + " отправлено оператору.")
                 .orElse("Спасибо! Ваше обращение принято и передано оператору. Номер появится после регистрации.");
-        if (session.selectedBusiness()) sendQuestionnaireText(actor, session.peerId(), confirmation, null);
-        else sendText(actor, session.peerId(), confirmation);
+        if (!ticketService.usesParentReceiptDelivery()) {
+            if (session.selectedBusiness()) sendQuestionnaireText(actor, session.peerId(), confirmation, null);
+            else sendText(actor, session.peerId(), confirmation);
+        }
         if (!session.selectedBusiness()) {
             sendOperatorMessage(session.buildSummary(requestNumber.orElse(null)));
         }

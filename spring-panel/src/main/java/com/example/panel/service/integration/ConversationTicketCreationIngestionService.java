@@ -89,6 +89,11 @@ public class ConversationTicketCreationIngestionService {
         this.mediaValidator = mediaValidator;
     }
 
+    private com.example.panel.service.ClientTicketReceiptService clientReceipts;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public void setClientReceipts(com.example.panel.service.ClientTicketReceiptService receipts) { this.clientReceipts=receipts; }
+
     @Transactional
     public void ingest(ConversationTicketCreatedEvent event, String routingKey) {
         if (event == null || !StringUtils.hasText(event.eventId())) {
@@ -116,6 +121,8 @@ public class ConversationTicketCreationIngestionService {
     }
 
     private void processEvent(ConversationTicketCreatedEvent event) {
+        if(event.receiptDelivery()!=null && !"PARENT_V1".equals(event.receiptDelivery()))
+            throw new IllegalStateException("Unsupported client receipt contract");
         boolean linkedHistory=event.historyEntries()!=null && event.historyEntries().stream().anyMatch(entry -> entry!=null
             && (entry.sourceLink()!=null || entry.messageType()!=null && entry.messageType().startsWith(MessageSourceLink.HISTORY_PREFIX)));
         if(linkedHistory && (!"max".equals(event.platform()) || !"USER_SELECTION".equals(event.scopeSelectionSource())
@@ -195,6 +202,7 @@ public class ConversationTicketCreationIngestionService {
                     throw new IllegalStateException("Ticket creation replay questionnaire mismatch");
                 }
             }
+            enqueueReceipt(event);
             return;
         }
         // Legacy child records still use a bare ticket_id; a cross-user collision
@@ -287,6 +295,14 @@ public class ConversationTicketCreationIngestionService {
 
         replaceTicketAttributes(event.ticketId(), event.attributes(), occurredAt);
         storeConversationHistory(event, channel, occurredAt,verifiedMedia);
+        enqueueReceipt(event);
+    }
+
+    private void enqueueReceipt(ConversationTicketCreatedEvent event) {
+        if(clientReceipts!=null && "PARENT_V1".equals(event.receiptDelivery())) {
+            messageRepository.flush(); ticketRepository.flush();
+            clientReceipts.enqueue(event.userId(),event.ticketId(),event.channelId(),event.platform());
+        }
     }
 
     private Message buildRootMessage(ConversationTicketCreatedEvent event,

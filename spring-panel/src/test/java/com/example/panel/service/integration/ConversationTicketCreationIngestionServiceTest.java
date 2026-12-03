@@ -39,8 +39,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 class ConversationTicketCreationIngestionServiceTest {
 
-    @Test
-    void ingestCreatesBackendOwnedTicketStateInsidePanel() {
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(booleans={false,true})
+    void ingestCreatesBackendOwnedTicketStateInsidePanel(boolean parentReceipt) {
         IntegrationInboundEventInboxService inboxService = mock(IntegrationInboundEventInboxService.class);
         LegacyTicketIdConcurrencyGuard concurrencyGuard = mock(LegacyTicketIdConcurrencyGuard.class);
         ChannelRepository channelRepository = mock(ChannelRepository.class);
@@ -109,6 +110,13 @@ class ConversationTicketCreationIngestionServiceTest {
             51L
         );
 
+        var receipts=mock(com.example.panel.service.ClientTicketReceiptService.class);
+        service.setClientReceipts(receipts);
+        if(parentReceipt) {
+            var mapper=new ObjectMapper().findAndRegisterModules();
+            ObjectNode wire=mapper.valueToTree(event);wire.put("receiptDelivery","PARENT_V1");
+            event=mapper.convertValue(wire,ConversationTicketCreatedEvent.class);
+        }
         Channel channel = new Channel();
         channel.setId(25L);
         channel.setPlatform("telegram");
@@ -132,6 +140,10 @@ class ConversationTicketCreationIngestionServiceTest {
         });
 
         service.ingest(event, "integration.ticket.telegram");
+        if(parentReceipt) {
+            verify(messageRepository).flush();verify(ticketRepository).flush();
+            verify(receipts).enqueue(901L,"T-RABBIT-1",25L,"telegram");
+        }else org.mockito.Mockito.verifyNoInteractions(receipts);
 
         TicketId expectedLocator = new TicketId();
         expectedLocator.setUserId(901L);

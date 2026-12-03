@@ -31,10 +31,11 @@
     function options() {
       function fromOption(option) {
         const label = option.label || option.textContent || option.value;
-        const person = window.EmployeeProfiles?.get(option.value);
+        const identity = option.dataset.employeeId ? { userId: option.dataset.employeeId, username: option.dataset.employeeUsername || '' } : { username: option.value };
+        const person = window.EmployeeProfiles?.get(identity);
         const fullName = option.dataset.employeeName || (person?.fullName !== option.value ? person?.fullName : '') || label.replace(' · ' + option.value, '');
         const photo = person?.resolved ? person.photo : option.dataset.employeePhoto || person?.photo;
-        return { value: option.value, label, fullName, photo };
+        return { value: option.value, label, fullName, photo, identity };
       }
       if (source instanceof HTMLSelectElement) return Array.from(source.options).filter(option => option.value && !option.disabled).map(fromOption);
       if (source.list) return Array.from(source.list.options).map(fromOption);
@@ -58,17 +59,17 @@
       const values = selected(), all = options();
       const selectedOptions = values.map(value => {
         const option = all.find(option => option.value === value);
-        const person = window.EmployeeProfiles?.get(value);
+        const person = window.EmployeeProfiles?.get(option?.identity || value);
         const label = option?.fullName || person?.fullName || option?.label || value;
-        return { value, label, photo: option?.photo || person?.photo };
+        return { value, label, photo: option?.photo || person?.photo, identity: option?.identity };
       });
       const placeholder = source.dataset.employeePlaceholder || 'Выберите сотрудника';
       const snapshot = JSON.stringify([selectedOptions, placeholder]);
       if (snapshot !== triggerSnapshot) {
         triggerSnapshot = snapshot; trigger.replaceChildren();
-        for (const { value, label, photo } of selectedOptions) {
+        for (const { value, label, photo, identity } of selectedOptions) {
           const chip = document.createElement('span'); chip.className = 'employee-picker__selection';
-          if (window.EmployeeProfiles) chip.innerHTML = window.EmployeeProfiles.avatar({ username: value, fullName: label, photo });
+          if (window.EmployeeProfiles) chip.innerHTML = window.EmployeeProfiles.avatar({ ...identity, username: identity?.username || value, fullName: label, photo });
           const text = document.createElement('span'); text.textContent = label; chip.append(text); trigger.append(chip);
         }
         if (!values.length) trigger.textContent = placeholder;
@@ -85,12 +86,37 @@
       else source.value = values.join(', ');
       source.dispatchEvent(new Event('input', { bubbles: true })); source.dispatchEvent(new Event('change', { bubbles: true })); refresh();
     }
+    const profileAttempts = new Set(), profileQueue = [];
+    let profileRequests = 0;
+    function hydrateVisibleProfiles() {
+      if (menu.hidden || !source.isConnected || !window.EmployeeProfiles?.load) return;
+      const bounds = list.getBoundingClientRect(), all = options();
+      for (const button of list.querySelectorAll('[data-employee-value]')) {
+        const rect = button.getBoundingClientRect();
+        if (rect.bottom < bounds.top - 40 || rect.top > bounds.bottom + 40) continue;
+        const option = all.find(item => item.value === button.dataset.employeeValue);
+        const identity = option?.identity || { username: option?.value };
+        if (!option || window.EmployeeProfiles.get(identity)?.resolved) continue;
+        const key = JSON.stringify(identity);
+        if (!profileAttempts.has(key)) { profileAttempts.add(key); profileQueue.push(identity); }
+      }
+      pumpProfiles();
+    }
+    function pumpProfiles() {
+      while (profileRequests < 4 && profileQueue.length && !menu.hidden && source.isConnected) {
+        const identity = profileQueue.shift();
+        if (!options().some(item => JSON.stringify(item.identity || { username: item.value }) === JSON.stringify(identity))) continue;
+        profileRequests++;
+        window.EmployeeProfiles.load(identity).catch(() => {}).finally(() => { profileRequests--; pumpProfiles(); });
+      }
+    }
+    list.addEventListener('scroll', hydrateVisibleProfiles, { passive: true });
     function render() {
       const current = selected(), query = normalize(search.value), all = options();
-      const items = all.filter(option => normalize(option.label + ' ' + option.value).includes(query));
+      const items = all.filter(option => normalize(option.fullName + ' ' + option.label + ' ' + option.value).includes(query));
       const message = busy ? 'Загрузка сотрудников…' : error || (items.length ? `Найдено: ${items.length}` : 'Сотрудники не найдены');
       if (status.textContent !== message) status.textContent = message;
-      queueMicrotask(() => { scrollHint.hidden = menu.hidden || list.scrollHeight <= list.clientHeight + 1; });
+      queueMicrotask(() => { scrollHint.hidden = menu.hidden || list.scrollHeight <= list.clientHeight + 1; hydrateVisibleProfiles(); });
       const snapshot = JSON.stringify([current, query, items, source.required, source.disabled]);
       // Repeated page/profile refreshes must not remove a focused or pressed option before its click.
       if (snapshot === listSnapshot) return;
@@ -107,7 +133,7 @@
       for (const option of items) {
         const button = document.createElement('button'); button.type = 'button'; button.className = 'employee-picker__option';
         button.disabled = source.disabled;
-        if (window.EmployeeProfiles) button.innerHTML = window.EmployeeProfiles.avatar({ username: option.value, fullName: option.fullName || option.label, photo: option.photo });
+        if (window.EmployeeProfiles) button.innerHTML = window.EmployeeProfiles.avatar({ ...option.identity, username: option.identity?.username || option.value, fullName: option.fullName || option.label, photo: option.photo });
         const label = document.createElement('span'); label.textContent = option.fullName || option.label;
         const check = document.createElement('span'); check.className = 'employee-picker__check'; check.textContent = current.includes(option.value) ? '✓' : '';
         button.append(label, check); button.title = option.label;
@@ -124,6 +150,7 @@
     }
     function close(restore = true) { menu.hidden = true; trigger.setAttribute('aria-expanded', 'false'); if (restore) { trigger.focus({ preventScroll: true }); revealInDialog(trigger); } }
     async function open() {
+      profileAttempts.clear(); profileQueue.length = 0;
       menu.hidden = false; trigger.setAttribute('aria-expanded', 'true'); search.value = ''; refresh(); search.focus({ preventScroll: true }); revealInDialog(menu);
       if (!(source instanceof HTMLSelectElement) && !source.list && !remote) {
         busy = true; error = ''; render();

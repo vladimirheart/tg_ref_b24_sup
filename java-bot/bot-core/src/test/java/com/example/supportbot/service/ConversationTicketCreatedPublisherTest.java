@@ -32,6 +32,7 @@ class ConversationTicketCreatedPublisherTest {
         var events=ArgumentCaptor.forClass(ConversationTicketCreatedEvent.class);
         verify(outbox,times(3)).enqueueConversationTicketCreated(events.capture(),any());
         assertThat(events.getAllValues()).allSatisfy(event -> {
+            assertThat(event.receiptDelivery()).isEqualTo("PARENT_V1");
             assertThat(event.businessId()).isEqualTo(7L);
             assertThat(event.scopeKind()).isEqualTo("BUSINESS");
             assertThat(event.scopeSelectionSource()).isEqualTo("USER_SELECTION");
