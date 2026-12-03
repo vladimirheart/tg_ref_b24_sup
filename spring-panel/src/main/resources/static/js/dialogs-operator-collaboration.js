@@ -18,8 +18,8 @@
       signal: AbortSignal.timeout(multipart ? 120000 : 15000), headers, ...(body ? { body: multipart ? body : JSON.stringify(body) } : {}) })
       .catch(error => { throw window.PanelErrors?.network(error, { mutating: Boolean(body), sending: Boolean(body) && path.includes('/internal-messages') }) || new Error('Не удалось дождаться ответа сервера. Проверьте результат действия перед повтором.'); });
     const data = await (window.PanelErrors ? window.PanelErrors.read(response, { mutating: Boolean(body), sending: Boolean(body) && path.includes('/internal-messages') }) : response.json());
-    if (!response.ok) throw new Error(response.status === 409 ? 'Данные или права изменились. Обновите диалог.'
-      : response.status === 403 ? 'Недостаточно прав для действия.' : 'Не удалось загрузить или сохранить данные диалога.');
+    if (!response.ok) throw Object.assign(new Error(response.status === 409 ? 'Данные или права изменились. Обновите диалог.'
+      : response.status === 403 ? 'Недостаточно прав для действия.' : 'Не удалось загрузить или сохранить данные диалога.'), { httpStatus: response.status });
     return data;
   }
   window.DialogOperatorActions = {
@@ -134,12 +134,16 @@
     node.setAttribute('aria-label', 'Непрочитанные внутренние сообщения: ' + count);
   }
   function paintUnread() {
-    setBadge(badge, unread.get(key())?.unreadCount || '0');
+    const countFor = r => {
+      const item = unread.get(r?.dataset.ticketPublicId);
+      return item?.ownerKey === unreadOwnerKey(r) ? item.unreadCount : '0';
+    };
+    setBadge(badge, countFor(row()));
     for (const r of document.querySelectorAll('#dialogsTable tbody tr[data-ticket-public-id]')) {
       const cell = r.querySelector('[data-column-key="client"]');
       if (!cell) continue;
       let indicator = cell.querySelector('[data-internal-list-unread]');
-      const count = unread.get(r.dataset.ticketPublicId)?.unreadCount || '0';
+      const count = countFor(r);
       if (!indicator && idValue(count) > 0n) {
         indicator = document.createElement('span');
         indicator.dataset.internalListUnread = '';
@@ -150,23 +154,42 @@
       if (indicator) setBadge(indicator, count);
     }
   }
+  function unreadOwnerKey(r) {
+    return r ? JSON.stringify([r.dataset.ticketPublicId, r.dataset.ticketId, r.dataset.userId,
+      r.dataset.scopeKind, clean(r.dataset.businessId)]) : '';
+  }
+  function unreadRows() {
+    const rows = [...document.querySelectorAll('#dialogsTable tbody tr[data-ticket-public-id]')];
+    if (key() && row()) rows.unshift(row());
+    return new Map(rows.filter(r => publicId(r.dataset.ticketPublicId))
+      .map(r => [r.dataset.ticketPublicId, unreadOwnerKey(r)]));
+  }
   async function pollUnread() {
     if (document.visibilityState === 'hidden') return;
     if (unreadLoading) { unreadAgain = true; return; }
-    const ids = [...new Set([...document.querySelectorAll('#dialogsTable tbody tr[data-ticket-public-id]')]
-      .map(r => r.dataset.ticketPublicId).concat(key()).filter(publicId))].slice(0, 100);
+    const owners = unreadRows();
+    const ids = [...owners.keys()].slice(0, 100);
     if (!ids.length) return;
     unreadLoading = true;
     const turn = unreadGeneration;
     try {
       const data = await request('/api/operator-dialog-unread', { ticketPublicIds: ids });
       if (turn !== unreadGeneration) return;
-      for (const id of ids) unread.set(id, { unreadCount: '0', latestId: '0' });
-      for (const item of data.items || []) if (ids.includes(item.ticketPublicId)) unread.set(item.ticketPublicId, item);
-      paintUnread();
-    } catch (_) {
+      if (!Array.isArray(data?.items) || data.items.some(item => !item || !ids.includes(item.ticketPublicId)
+        || !/^[0-9]+$/.test(item.unreadCount) || !/^[0-9]+$/.test(item.latestId))) throw new Error('Invalid unread counts');
+      const currentOwners = unreadRows();
+      // Missing entries in a successful response mean the current READ predicate denied them.
       for (const id of ids) unread.delete(id);
+      for (const item of data.items) if (owners.get(item.ticketPublicId) === currentOwners.get(item.ticketPublicId)) {
+        unread.set(item.ticketPublicId, { ...item, ownerKey: owners.get(item.ticketPublicId) });
+      }
       paintUnread();
+    } catch (error) {
+      if (turn !== unreadGeneration) return;
+      // Retain known counts on network/5xx failures; an explicit loss of access clears them.
+      if (error?.httpStatus === 401 || error?.httpStatus === 403 || error?.code === 'session_expired') {
+        unread.clear(); paintUnread();
+      }
     } finally {
       unreadLoading = false;
       if (unreadAgain) { unreadAgain = false; pollUnread(); }
@@ -193,7 +216,7 @@
       await request('/api/operator-dialogs/' + ticket + '/internal-messages/read', { ...owner, lastReadId: seen });
       if (!current(owner, ticket)) return;
       unreadGeneration++;
-      unread.set(ticket, { unreadCount: '0', latestId: seen });
+      unread.set(ticket, { unreadCount: '0', latestId: seen, ownerKey: unreadOwnerKey(row()) });
       paintUnread(); pollUnread();
     } catch (_) { if (current(owner, ticket)) ackId = '0'; }
   }
@@ -326,6 +349,15 @@
   new MutationObserver(syncContext).observe(document.body, {
     subtree: true, attributes: true, attributeFilter: ['class', 'data-ticket-public-id', 'data-business-id'],
   });
+  let unreadRowsSignature = '';
+  const listBody = document.querySelector('#dialogsTable tbody');
+  if (listBody) new MutationObserver(() => {
+    // Replaced list rows must receive cached badges before the next browser paint.
+    paintUnread();
+    const signature = JSON.stringify([...unreadRows()]);
+    if (signature !== unreadRowsSignature) { unreadRowsSignature = signature; pollUnread(); }
+  }).observe(listBody, { childList: true, subtree: true, attributes: true,
+    attributeFilter: ['data-ticket-public-id', 'data-ticket-id', 'data-user-id', 'data-business-id', 'data-scope-kind'] });
   const initialize = () => {
     window.DialogsMediaComposerEnhancements?.installSendModeControl('dialogInternalText', 'dialogInternalSend', 'dialogInternalSendModeControl');
     syncContext(); pollUnread();

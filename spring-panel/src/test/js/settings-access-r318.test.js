@@ -48,8 +48,9 @@ test('denied blocks and their launchers disappear; mixed groups retain granted c
   };
   const window = { addEventListener() {} };
   vm.runInNewContext(source('settings-permissions.js'), {
-    document, window, MutationObserver: class { observe() {} },
-    fetch: async () => ({ ok: available, json: async () => ({ settings: grants, accounts: false }) }),
+    document, window, AbortSignal, MutationObserver: class { observe() {} },
+    fetch: async () => ({ ok: available, status: available ? 200 : 403,
+      json: async () => ({ success: true, settings: grants, accounts: false }) }),
   });
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(nodes['channels-manage-bots'].hidden, true);
@@ -78,6 +79,47 @@ test('denied blocks and their launchers disappear; mixed groups retain granted c
   await window.SettingsPermissions.refresh();
   assert.equal(nodes.channelsModal.hidden, true);
   assert.equal(input.disabled, true);
+});
+
+function permissionPage(bootstrap, request) {
+  const section = element('categoriesModal');
+  const wrapper = element('categories-col');
+  const trigger = element('categories-launcher', { settingsOverviewTarget: 'categoriesModal' }); trigger.wrapper = wrapper;
+  const document = { readyState: 'complete', body: {}, hidden: false,
+    getElementById: id => id === section.id ? section : null,
+    querySelectorAll: selector => selector === '[data-settings-edit]' ? [section]
+      : selector === '[data-settings-overview-target], [data-bs-target]' ? [trigger] : [],
+    addEventListener() {},
+  };
+  const window = { __SETTINGS_PERMISSIONS_BOOTSTRAP__: bootstrap, addEventListener() {} };
+  vm.runInNewContext(source('settings-permissions.js'), { document, window, AbortSignal,
+    MutationObserver: class { observe() {} }, fetch: request });
+  return { section, wrapper, api: window.SettingsPermissions };
+}
+test('server rights stay visible while the coalesced initial refresh is pending or unavailable', async () => {
+  let release, calls = 0;
+  const page = permissionPage({ settings: { dialogs: true }, accounts: false }, () => {
+    calls++; return new Promise(resolve => { release = resolve; });
+  });
+  assert.equal(page.api.canEdit('dialogs'), true); assert.equal(page.wrapper.hidden, false);
+  const first = page.api.refresh(), second = page.api.refresh(); assert.equal(first, second); assert.equal(calls, 1);
+  release({ ok: false, status: 502 }); await first;
+  assert.equal(page.wrapper.hidden, false); assert.equal(page.api.canEdit('dialogs'), true);
+});
+test('verified rights changes and explicit authentication failures replace the initial snapshot', async () => {
+  let status = 200, allowed = true;
+  const page = permissionPage({ settings: { dialogs: true } }, async () => ({ ok: status === 200, status,
+    json: async () => ({ success: true, settings: { dialogs: allowed }, accounts: false }) }));
+  await page.api.refresh(); allowed = false; await page.api.refresh(); assert.equal(page.wrapper.hidden, true);
+  allowed = true; await page.api.refresh(); assert.equal(page.wrapper.hidden, false);
+  status = 401; await page.api.refresh(); assert.equal(page.wrapper.hidden, true);
+});
+test('without a bootstrap no sections open until verified rights arrive', async () => {
+  let release;
+  const page = permissionPage(undefined, () => new Promise(resolve => { release = resolve; }));
+  assert.equal(page.wrapper.hidden, true); assert.equal(page.api.canEdit('dialogs'), false);
+  release({ ok: true, status: 200, json: async () => ({ success: true, settings: { dialogs: true } }) });
+  await page.api.refresh(); assert.equal(page.wrapper.hidden, false);
 });
 
 test('saving an allowed block omits denied defaults and does not validate denied dialog templates', async () => {

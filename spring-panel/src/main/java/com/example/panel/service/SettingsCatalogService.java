@@ -147,8 +147,7 @@ public class SettingsCatalogService {
     }
 
     public Map<String, Object> buildLocationPresets(Map<String, Object> locationTree, Map<String, Object> statusMap) {
-        Map<String, String> normalizedStatuses = normalizeStatuses(statusMap);
-        Map<String, Object> filteredTree = filterLocationTree(locationTree, normalizedStatuses);
+        Map<String, Object> filteredTree = visibleLocationTree(locationTree, statusMap);
 
         Set<String> businesses = new LinkedHashSet<>();
         Set<String> locationTypes = new LinkedHashSet<>();
@@ -316,7 +315,9 @@ public class SettingsCatalogService {
         return result;
     }
 
-    private Map<String, Object> filterLocationTree(Map<String, Object> locationTree, Map<String, String> statuses) {
+    /** Client options exclude closed nodes; the source catalog and historical names remain intact. */
+    public Map<String, Object> visibleLocationTree(Map<String, Object> locationTree, Map<String, Object> statusMap) {
+        Map<String, String> statuses = normalizeStatuses(statusMap);
         LinkedHashMap<String, Object> filteredTree = new LinkedHashMap<>();
         if (locationTree == null) {
             return filteredTree;

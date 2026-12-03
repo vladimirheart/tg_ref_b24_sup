@@ -194,6 +194,7 @@ class ManagementControllerWebMvcTest {
             .andExpect(content().string(org.hamcrest.Matchers.containsString("/js/theme.js")))
             .andExpect(content().string(org.hamcrest.Matchers.containsString("/js/ui-config.js")))
             .andExpect(content().string(org.hamcrest.Matchers.containsString("data-ui-page=\"settings\"")))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("window.__SETTINGS_PERMISSIONS_BOOTSTRAP__ =")))
             .andExpect(content().string(org.hamcrest.Matchers.containsString("\"channels\": {")))
             .andExpect(content().string(org.hamcrest.Matchers.containsString("\"botSettings\":")))
             .andExpect(content().string(org.hamcrest.Matchers.containsString("\"autoCloseConfig\":")))
@@ -214,7 +215,12 @@ class ManagementControllerWebMvcTest {
             .andExpect(content().string(org.hamcrest.Matchers.containsString("\"classification\":\"legacy_operator_workspace\"")))
             .andExpect(content().string(org.hamcrest.Matchers.containsString("\"template_count\":1")))
             .andExpect(content().string(org.hamcrest.Matchers.containsString("Schema-аудит legacy operator templates будет показан здесь после загрузки настроек.")))
-            .andExpect(content().string(org.hamcrest.Matchers.containsString("Бот-runtime его не читает")));
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("Бот-runtime его не читает")))
+            .andDo(result -> {
+                java.nio.file.Path capture = java.nio.file.Path.of("target/ui-338-qa/settings.html");
+                java.nio.file.Files.createDirectories(capture.getParent());
+                java.nio.file.Files.writeString(capture, result.getResponse().getContentAsString(), java.nio.charset.StandardCharsets.UTF_8);
+            });
     }
 
     @Test

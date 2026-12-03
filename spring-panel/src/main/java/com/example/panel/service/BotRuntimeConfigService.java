@@ -24,6 +24,7 @@ public class BotRuntimeConfigService {
     private final MultibusinessFeatureFlags featureFlags;
     private final BusinessQuestionTemplateRegistryService businessTemplates;
     private final UnifiedChannelQuestionnaireService unifiedQuestionnaires;
+    private final SettingsCatalogService settingsCatalog;
 
     public BotRuntimeConfigService(BotRuntimeChannelService channelService,
                                    SharedConfigService sharedConfigService,
@@ -32,7 +33,8 @@ public class BotRuntimeConfigService {
                                    GeneralChannelQuestionTemplateService generalTemplates,
                                    MultibusinessFeatureFlags featureFlags,
                                    BusinessQuestionTemplateRegistryService businessTemplates,
-                                   UnifiedChannelQuestionnaireService unifiedQuestionnaires) {
+                                   UnifiedChannelQuestionnaireService unifiedQuestionnaires,
+                                   SettingsCatalogService settingsCatalog) {
         this.channelService = channelService;
         this.sharedConfigService = sharedConfigService;
         this.botSettingsPayloadNormalizer = botSettingsPayloadNormalizer;
@@ -41,6 +43,7 @@ public class BotRuntimeConfigService {
         this.featureFlags = featureFlags;
         this.businessTemplates = businessTemplates;
         this.unifiedQuestionnaires = unifiedQuestionnaires;
+        this.settingsCatalog = settingsCatalog;
     }
 
     public Optional<RuntimeConfigLookup> findRuntimeConfig(Long channelId) {
@@ -90,7 +93,11 @@ public class BotRuntimeConfigService {
             treeNode != null && !treeNode.isNull() ? treeNode : locations,
             new TypeReference<>() {}
         );
-        return resolved != null ? resolved : new LinkedHashMap<>();
+        JsonNode statusesNode = locations.get("statuses");
+        Map<String, Object> statuses = statusesNode != null && statusesNode.isObject()
+            ? objectMapper.convertValue(statusesNode, new TypeReference<>() {}) : Map.of();
+        // Filter using integration keys before unified channels rename business display labels.
+        return settingsCatalog.visibleLocationTree(resolved, statuses);
     }
 
     private void applyChannelTemplateSelection(Map<String, Object> botSettings, Channel channel) {

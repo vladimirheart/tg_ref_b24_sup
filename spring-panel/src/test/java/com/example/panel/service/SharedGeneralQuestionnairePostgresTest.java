@@ -205,7 +205,7 @@ class SharedGeneralQuestionnairePostgresTest {
         when(channels.findChannel(10L)).thenReturn(Optional.of(channel));
         var runtime=new BotRuntimeConfigService(channels,settings,new BotSettingsPayloadNormalizer(),mapper,generalOnly,
             new MultibusinessFeatureFlags(),businesses,
-            new UnifiedChannelQuestionnaireService(jdbc,settings,new BotSettingsPayloadNormalizer(),mapper));
+            new UnifiedChannelQuestionnaireService(jdbc,settings,new BotSettingsPayloadNormalizer(),mapper),new SettingsCatalogService());
         assertThatThrownBy(()->runtime.findRuntimeConfig(10L)).isInstanceOf(BotRuntimeConfigService.ScopedRuntimeConfigUnavailableException.class);
         assertThatThrownBy(()->generalOnly.bind(10,"q-other")).isInstanceOf(IllegalStateException.class);
         assertThat(shared.deactivate(10)).isTrue();

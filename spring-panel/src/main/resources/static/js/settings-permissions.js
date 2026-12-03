@@ -23,7 +23,9 @@
     'channels-manage': ['channels', 'network_profiles'], usersModal: ['__accounts', 'organization', 'workforce'],
     parametersModal: ['parameters', 'equipment', 'it_connections', 'legal_entities'],
     itConnectionsModal: ['it_connections', 'equipment', 'network_profiles', 'netbox'] };
-  let permissions = {};
+  const normalize = payload => ({ ...(payload?.settings || {}), __accounts: payload?.accounts === true });
+  let permissions = normalize(window.__SETTINGS_PERMISSIONS_BOOTSTRAP__);
+  let refreshPending = null;
   function targetAllowed(id) {
     if (groups[id]) return groups[id].some(block => permissions[block] === true);
     const type = document.getElementById(id)?.dataset?.paramType;
@@ -80,15 +82,23 @@
     if (['it_connection', 'remote_access', 'iiko_server'].includes(type)) return 'it_connections';
     return type?.startsWith('equipment_') ? 'equipment' : 'parameters';
   }
-  async function refresh() {
-    try {
-      const response = await fetch('/api/auth/permissions', { credentials: 'same-origin' });
-      if (!response.ok) throw new Error('Permissions unavailable');
-      const payload = await response.json(); permissions = { ...(payload.settings || {}), __accounts: payload.accounts === true };
-    } catch (_) { permissions = {}; }
-    window.SettingsPermissions = Object.freeze({ canEdit: block => permissions[block] === true, canOpen: targetAllowed, refresh });
-    apply();
+  function refresh() {
+    if (refreshPending) return refreshPending;
+    refreshPending = (async () => {
+      try {
+        const response = await fetch('/api/auth/permissions', { credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(15000) });
+        if (response.status === 401 || response.status === 403) { permissions = {}; return; }
+        if (!response.ok) throw new Error('Permissions unavailable');
+        const payload = await response.json();
+        if (payload.success !== true || !payload.settings || typeof payload.settings !== 'object') throw new Error('Invalid permissions');
+        permissions = normalize(payload);
+      } catch (_) {
+        // A transport failure does not revoke the server-rendered snapshot. APIs still enforce current rights.
+      } finally { apply(); }
+    })().finally(() => { refreshPending = null; });
+    return refreshPending;
   }
+  window.SettingsPermissions = Object.freeze({ canEdit: block => permissions[block] === true, canOpen: targetAllowed, refresh });
   function mount() {
     document.addEventListener('show.bs.modal', event => {
       if (event.target?.id && !targetAllowed(event.target.id)) event.preventDefault();

@@ -32,7 +32,7 @@ class BotRuntimeConfigServiceTest {
 
         BotRuntimeConfigService service = new BotRuntimeConfigService(channels, mock(SharedConfigService.class),
             new BotSettingsPayloadNormalizer(), new ObjectMapper(), general, flags, mock(BusinessQuestionTemplateRegistryService.class),
-            mock(UnifiedChannelQuestionnaireService.class));
+            mock(UnifiedChannelQuestionnaireService.class), new SettingsCatalogService());
         BotRuntimeConfigService.RuntimeConfigLookup config = service.findRuntimeConfig(44L).orElseThrow();
 
         assertThat(config.scopeKind()).isEqualTo("GENERAL");
@@ -59,7 +59,7 @@ class BotRuntimeConfigServiceTest {
 
         BotRuntimeConfigService service = new BotRuntimeConfigService(channels, mock(SharedConfigService.class),
             new BotSettingsPayloadNormalizer(), new ObjectMapper(), general, flags, mock(BusinessQuestionTemplateRegistryService.class),
-            mock(UnifiedChannelQuestionnaireService.class));
+            mock(UnifiedChannelQuestionnaireService.class), new SettingsCatalogService());
 
         assertThatThrownBy(() -> service.findRuntimeConfig(44L))
             .isInstanceOf(BotRuntimeConfigService.ScopedRuntimeConfigUnavailableException.class);
@@ -106,7 +106,7 @@ class BotRuntimeConfigServiceTest {
             mock(GeneralChannelQuestionTemplateService.class),
             mock(MultibusinessFeatureFlags.class),
             mock(BusinessQuestionTemplateRegistryService.class),
-            mock(UnifiedChannelQuestionnaireService.class)
+            mock(UnifiedChannelQuestionnaireService.class), new SettingsCatalogService()
         );
 
         BotRuntimeConfigService.RuntimeConfigLookup lookup = service.findRuntimeConfig(44L).orElseThrow();
@@ -139,7 +139,7 @@ class BotRuntimeConfigServiceTest {
         BotRuntimeConfigService service = new BotRuntimeConfigService(
             channels, config, new BotSettingsPayloadNormalizer(), mapper,
             mock(GeneralChannelQuestionTemplateService.class), mock(MultibusinessFeatureFlags.class),
-            mock(BusinessQuestionTemplateRegistryService.class), unified);
+            mock(BusinessQuestionTemplateRegistryService.class), unified, new SettingsCatalogService());
 
         BotRuntimeConfigService.RuntimeConfigLookup lookup = service.findRuntimeConfig(44L).orElseThrow();
 
@@ -157,8 +157,38 @@ class BotRuntimeConfigServiceTest {
         when(businesses.hasActiveChannelBindings(44L)).thenReturn(true);
         var service=new BotRuntimeConfigService(channels,config,new BotSettingsPayloadNormalizer(),new ObjectMapper(),
             mock(GeneralChannelQuestionTemplateService.class),new MultibusinessFeatureFlags(),businesses,
-            mock(UnifiedChannelQuestionnaireService.class));
+            mock(UnifiedChannelQuestionnaireService.class), new SettingsCatalogService());
         assertThatThrownBy(()->service.findRuntimeConfig(44L)).isInstanceOf(BotRuntimeConfigService.ScopedRuntimeConfigUnavailableException.class);
         org.mockito.Mockito.verifyNoInteractions(config);
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(booleans = {false, true})
+    void runtimeExcludesClosedLocationsBeforeCanonicalBusinessRename(boolean unifiedChannel) {
+        var channels = mock(BotRuntimeChannelService.class);
+        var shared = mock(SharedConfigService.class);
+        var unified = mock(UnifiedChannelQuestionnaireService.class);
+        var mapper = new ObjectMapper();
+        Channel channel = new Channel(); channel.setId(44L);
+        when(channels.findChannel(44L)).thenReturn(Optional.of(channel));
+        var names = java.util.List.of("Дом Быта", "Дом быта", "Штеменко, 2", "Штеменко 2", "ТЦ Юбилейный", "Юбилейный ТЦ", "Площадь Ленина", "Площадь Ленина_п");
+        var locations = mapper.valueToTree(Map.of("tree", Map.of("БлинБери", Map.of("Сеть", Map.of("Волгоград", names))),
+            "statuses", Map.of("location::БлинБери::Сеть::Волгоград::Дом быта", "Закрыт",
+                "location::БлинБери::Сеть::Волгоград::Штеменко 2", "Закрыт",
+                "location::БлинБери::Сеть::Волгоград::Юбилейный ТЦ", "Закрыт")));
+        when(shared.loadLocations()).thenReturn(locations);
+        when(shared.loadSettings()).thenReturn(Map.of());
+        when(shared.presetDefinitions()).thenReturn(Map.of());
+        if (unifiedChannel) when(unified.resolve(44L)).thenReturn(Optional.of(new UnifiedChannelQuestionnaireService.RuntimeConfig(
+            44L, "q-unified", "a".repeat(64), Map.of(), Map.of(),
+            java.util.List.of(new UnifiedChannelQuestionnaireService.BusinessOption(7L, "Блинбери")))));
+        var service = new BotRuntimeConfigService(channels, shared, new BotSettingsPayloadNormalizer(), mapper,
+            mock(GeneralChannelQuestionTemplateService.class), new MultibusinessFeatureFlags(),
+            mock(BusinessQuestionTemplateRegistryService.class), unified, new SettingsCatalogService());
+        var tree = service.findRuntimeConfig(44L).orElseThrow().locationTree();
+        assertThat(tree).isEqualTo(Map.of(unifiedChannel ? "Блинбери" : "БлинБери", Map.of("Сеть", Map.of("Волгоград",
+            java.util.List.of("Дом Быта", "Площадь Ленина", "Площадь Ленина_п", "ТЦ Юбилейный", "Штеменко, 2")))));
+        assertThat(locations.at("/tree/БлинБери/Сеть/Волгоград").size()).isEqualTo(8);
+        org.mockito.Mockito.verify(shared, org.mockito.Mockito.never()).saveLocations(org.mockito.ArgumentMatchers.any());
     }
 }
