@@ -137,6 +137,8 @@ public class DialogAutoCloseSchedulerService {
         long spanSeconds = closeOpenSpan(ticket.getTicketId(), now);
         ticket.setWorkTimeTotalSec(totalWork + spanSeconds);
         ticketRepository.save(ticket);
+        // JDBC feedback/intent snapshots must observe this exact JPA close before the commit.
+        ticketRepository.flush();
         ticketActiveRepository.deleteById(active.getTicketId());
 
         ChatHistory event = new ChatHistory();

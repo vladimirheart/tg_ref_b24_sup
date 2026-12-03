@@ -26,7 +26,8 @@ function functionSource(file, name) {
 function loadFunction(file, name, context) {
   const helpers = file === 'dialogs-actions-runtime.js'
     ? ['captureActionView', 'isActionViewCurrent', 'mayUpdateButton', 'refreshDetails', 'refreshWorkspace']
-    : file === 'dialogs-workspace-runtime.js' ? ['captureView', 'isCurrentView'] : [];
+    : file === 'dialogs-workspace-runtime.js' ? ['captureView', 'isCurrentView']
+    : file === 'dialogs-participants-runtime.js' ? ['beginProgress'] : [];
   return vm.runInNewContext(helpers.map(helper => functionSource(file, helper)).join('\n')
       + '\nlet pendingDetailsReply = null;\n' + functionSource(file, name) + '\n' + name + ';',
     {elements: {}, exactLegacyTicketId: value => value || '', ...context,window:require('./fixtures/panel-error-context.cjs')(context.window)});

@@ -23,6 +23,12 @@
       return raw.trim() ? raw : '';
     }
 
+    function beginProgress(button) {
+      const key = businessReference()?.key || exactLegacyTicketId(getActiveDialogTicketId());
+      return window.DialogRequestProgress?.begin(button, () =>
+        key === (businessReference()?.key || exactLegacyTicketId(getActiveDialogTicketId())));
+    }
+
     function escapeHtml(value) {
       return typeof options.escapeHtml === 'function'
         ? options.escapeHtml(value)
@@ -99,6 +105,8 @@
           409: 'Список или права изменились. Обновите участников.', 503: 'Список участников временно недоступен.' };
         if (assignment) Object.assign(messages, { 403: 'Недостаточно прав для передачи диалога.',
           409: 'Данные или права изменились. Откройте передачу диалога заново.' });
+        if (response.status === 504 && init.method && init.method !== 'GET')
+          messages[504] = 'Сервер не подтвердил изменение участников (504). Проверьте карточку перед повтором.';
         throw new Error(messages[response.status] || `Не удалось загрузить или изменить участников (${response.status}).`);
       }
       return response.status === 204 ? null : response.json();
@@ -488,6 +496,9 @@
     async function openParticipantsManager() {
       const ticketId = getActiveDialogTicketId();
       if (!ticketId) return;
+      const finishProgress = beginProgress(elements.detailsParticipantsManageBtn || elements.detailsParticipantsBtn);
+      if (finishProgress === null) return;
+      try {
       if (businessReference()) {
         if (elements.participantsMeta) elements.participantsMeta.textContent = 'Дополнительные участники текущего обращения.';
         options.showModalSafe?.(elements.participantsModalEl, elements.participantsModal);
@@ -518,11 +529,15 @@
         renderDialogParticipantsLoadingState(error?.message || 'Не удалось загрузить участников.');
         notify(error?.message || 'Не удалось открыть список участников', 'error');
       }
+      } finally { finishProgress?.(); }
     }
 
     async function openReassignDialog() {
       const ticketId = getActiveDialogTicketId();
       if (!ticketId) return;
+      const finishProgress = beginProgress(elements.detailsReassignBtn);
+      if (finishProgress === null) return;
+      try {
       if (options.notifyActionBlocked?.('reassign', 'Передать', { ticketId, permissionKey: 'can_assign' })) {
         return;
       }
@@ -566,6 +581,7 @@
       } catch (error) {
         notify(error?.message || 'Не удалось загрузить список пользователей', 'error');
       }
+      } finally { finishProgress?.(); }
     }
 
     function syncDialogAssignControls() {
@@ -602,6 +618,9 @@
           const username = String(elements.participantsSelect?.value || '').trim();
           const ticketId = getActiveDialogTicketId();
           if (!ticketId || !username) return;
+          const finishProgress = beginProgress(elements.participantsAddBtn);
+          if (finishProgress === null) return;
+          try {
           elements.participantsAddBtn.disabled = true;
           if (businessReference()) {
             try { await changeBusinessParticipant('POST', username); }
@@ -628,6 +647,7 @@
           } finally {
             syncParticipantsSelectOptions();
           }
+          } finally { finishProgress?.(); }
         });
       }
       if (elements.participantsCurrentList) {
@@ -637,6 +657,9 @@
             : null;
           const ticketId = getActiveDialogTicketId();
           if (!removeButton || !ticketId) return;
+          const finishProgress = beginProgress(removeButton);
+          if (finishProgress === null) return;
+          try {
           if (businessReference()) {
             removeButton.disabled = true;
             try { await changeBusinessParticipant('DELETE', removeButton.dataset.removeParticipantId); }
@@ -664,6 +687,7 @@
             removeButton.disabled = false;
             notify(error?.message || 'Не удалось убрать участника', 'error');
           }
+          } finally { finishProgress?.(); }
         });
       }
       if (elements.detailsReassignBtn) {
@@ -677,6 +701,9 @@
           const username = String(elements.reassignSelect?.value || '').trim();
           const ticketId = getActiveDialogTicketId();
           if (!ticketId || !username) return;
+          const finishProgress = beginProgress(elements.reassignSubmit);
+          if (finishProgress === null) return;
+          try {
           const ref = businessReference();
           if (ref) {
             const assignment = currentAssignment();
@@ -743,6 +770,7 @@
           } finally {
             syncReassignSelectOptions();
           }
+          } finally { finishProgress?.(); }
         });
       }
     }

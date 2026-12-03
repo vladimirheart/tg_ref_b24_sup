@@ -300,6 +300,8 @@
         throw error;
       }
       const btn = triggerButton || null;
+      const finishProgress = window.DialogRequestProgress?.begin(btn, () => mayUpdateButton(btn, view));
+      if (finishProgress === null) return null;
       if (btn) btn.disabled = true;
       try {
         let data;
@@ -328,6 +330,8 @@
         if (btn && mayUpdateButton(btn, view)) btn.disabled = false;
         notify(error.message || 'Не удалось взять диалог', 'error', view);
         throw error;
+      } finally {
+        finishProgress?.();
       }
     }
 

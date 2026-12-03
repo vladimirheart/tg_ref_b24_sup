@@ -24,15 +24,13 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.TransactionDefinition;
-import org.springframework.transaction.support.TransactionOperations;
-import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.util.StringUtils;
 
 @Service
 public class DialogAutoCloseFollowUpTaskService {
 
     @org.springframework.beans.factory.annotation.Autowired private UiEventTicketAccessService ticketAccess;
+    @org.springframework.beans.factory.annotation.Autowired private DialogAutoCloseFollowUpQueueService followUpQueue;
     private static final Logger log = LoggerFactory.getLogger(DialogAutoCloseFollowUpTaskService.class);
     private static final String TASK_CREATOR = "auto_close";
     private static final String TASK_SOURCE = "dialog_auto_close";
@@ -46,7 +44,6 @@ public class DialogAutoCloseFollowUpTaskService {
     private final DialogTaskDisplayService dialogTaskDisplayService;
     private final ObjectMapper objectMapper;
     private final JdbcTemplate jdbcTemplate;
-    private final TransactionOperations isolatedTransactionOperations;
     private final LegacyTicketIdJdbcGuard legacyTicketIdJdbcGuard;
 
     public DialogAutoCloseFollowUpTaskService(PanelTaskService panelTaskService,
@@ -65,7 +62,6 @@ public class DialogAutoCloseFollowUpTaskService {
         this.dialogTaskDisplayService = dialogTaskDisplayService;
         this.objectMapper = objectMapper;
         this.jdbcTemplate = jdbcTemplate;
-        this.isolatedTransactionOperations = buildRequiresNewTransactionOperations(transactionManager);
         this.legacyTicketIdJdbcGuard = legacyTicketIdJdbcGuard;
     }
 
@@ -78,18 +74,16 @@ public class DialogAutoCloseFollowUpTaskService {
             return;
         }
         Long configuredProjectId = resolveFollowUpProjectId(channel);
-        try {
-            isolatedTransactionOperations.execute(status -> {
-                createTaskTransactional(ticketId, configuredProjectId);
-                return null;
-            });
-        } catch (Exception ex) {
-            log.warn("Unable to create follow-up task for auto-closed ticket {}: {}", ticketId,
-                ex.getMessage(), ex);
-        }
+        // Persist in the caller's close transaction. No nested task transaction may run here.
+        enqueueTask(ticketId, configuredProjectId, channel != null ? channel.getId() : null);
     }
 
-    private void createTaskTransactional(String ticketId, Long configuredProjectId) {
+    public int dispatchPendingTasks() {
+        return followUpQueue.dispatch((payload, scope, expectedOwnerId) ->
+            panelTaskService.createFollowUpTask(payload, scope, expectedOwnerId).getId());
+    }
+
+    private void enqueueTask(String ticketId, Long configuredProjectId, Long channelId) {
         if (!legacyTicketIdJdbcGuard.hasUniqueTicket(ticketId)) {
             return;
         }
@@ -105,7 +99,7 @@ public class DialogAutoCloseFollowUpTaskService {
 
         var scope=ticketAccess==null?java.util.Optional.<UiEventTicketScope>empty():ticketAccess.captureScope(ticketId);
         if(scope.isEmpty())return;
-        panelTaskService.createFollowUpTask(new PanelTaskService.TaskPayload(
+        followUpQueue.enqueue(new PanelTaskService.TaskPayload(
             buildTitle(ticketId, message),
             buildBodyHtml(ticketId, message, responsible, coExecutors),
             TASK_CREATOR,
@@ -118,7 +112,7 @@ public class DialogAutoCloseFollowUpTaskService {
             List.of(),
             List.of(ticketId),
             payloadProjectIds
-        ), scope.get());
+        ), scope.get(), channelId);
     }
 
     private Long resolveFollowUpProjectId(Channel channel) {
@@ -163,12 +157,6 @@ public class DialogAutoCloseFollowUpTaskService {
                 configuredProjectId, ex.getMessage());
         }
         return List.of();
-    }
-
-    private static TransactionOperations buildRequiresNewTransactionOperations(PlatformTransactionManager transactionManager) {
-        TransactionTemplate template = new TransactionTemplate(transactionManager);
-        template.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
-        return template;
     }
 
     private String resolveResponsible(String ticketId) {

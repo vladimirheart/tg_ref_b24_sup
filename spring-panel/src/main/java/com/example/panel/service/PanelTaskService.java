@@ -67,6 +67,11 @@ public class PanelTaskService {
 
     @Transactional
     public Task createFollowUpTask(TaskPayload payload,UiEventTicketScope scope) {
+        return createFollowUpTask(payload,scope,null);
+    }
+
+    @Transactional
+    public Task createFollowUpTask(TaskPayload payload,UiEventTicketScope scope,Long expectedOwnerUserId) {
         if(sharedAccess==null||ticketAccess==null)throw new IllegalStateException("Shared-work services are required");
         sharedAccess.beginMutation();
         if(scope==null||!scope.isValid()||payload==null||payload.ticketIds()==null||payload.ticketIds().size()!=1
@@ -75,6 +80,8 @@ public class PanelTaskService {
         var owner=sharedAccess.eligibleReader(payload.assignee());
         if(owner==null)throw new IllegalArgumentException("Follow-up owner has no current shared-work access");
         long ownerId=Long.parseLong(owner.userId());
+        if(expectedOwnerUserId!=null&&ownerId!=expectedOwnerUserId)
+            throw new IllegalArgumentException("Follow-up owner identity changed");
         if(!ticketAccess.canReadTicketForRecipient(new UiEventRecipient(ownerId,owner.username()),scope))
             throw new IllegalArgumentException("Follow-up owner cannot read the source ticket");
         OffsetDateTime now=OffsetDateTime.now();

@@ -51,4 +51,9 @@ class PanelTaskServiceTest {
         assertThatThrownBy(()->service().createFollowUpTask(payload(),scope)).isInstanceOf(IllegalArgumentException.class);
         verifyNoInteractions(tasks,links);
     }
+    @Test void queuedFollowUpCannotRebindItsFrozenAccountToTheSameLogin(){
+        when(access.eligibleReader(raw)).thenReturn(new SharedWorkAccessService.Person("12",raw));
+        assertThatThrownBy(()->service().createFollowUpTask(payload(),scope,11L)).isInstanceOf(IllegalArgumentException.class);
+        verifyNoInteractions(tasks,links);
+    }
 }

@@ -87,7 +87,7 @@ class DialogAutoCloseFollowUpTaskServiceTest {
         service.createTaskForAutoClosedDialog("T-100", channel);
 
         ArgumentCaptor<PanelTaskService.TaskPayload> payloadCaptor = ArgumentCaptor.forClass(PanelTaskService.TaskPayload.class);
-        verify(panelTaskService).createFollowUpTask(payloadCaptor.capture(), any(UiEventTicketScope.class));
+        verify(queue(service)).enqueue(payloadCaptor.capture(), any(UiEventTicketScope.class), org.mockito.ArgumentMatchers.nullable(Long.class));
         PanelTaskService.TaskPayload payload = payloadCaptor.getValue();
 
         assertThat(payload.assignee()).isEqualTo("owner");
@@ -205,7 +205,7 @@ class DialogAutoCloseFollowUpTaskServiceTest {
 
         ArgumentCaptor<PanelTaskService.TaskPayload> payloadCaptor =
                 ArgumentCaptor.forClass(PanelTaskService.TaskPayload.class);
-        verify(panelTaskService).createFollowUpTask(payloadCaptor.capture(), any(UiEventTicketScope.class));
+        verify(queue(service)).enqueue(payloadCaptor.capture(), any(UiEventTicketScope.class), org.mockito.ArgumentMatchers.nullable(Long.class));
         PanelTaskService.TaskPayload payload = payloadCaptor.getValue();
         assertThat(payload.ticketIds()).containsExactly(ticketId);
         assertThat(payload.title()).isEqualTo("Проверить автозакрытое обращение №20261012-046");
@@ -222,6 +222,10 @@ class DialogAutoCloseFollowUpTaskServiceTest {
         var access=mock(UiEventTicketAccessService.class);
         when(access.captureScope(any(String.class))).thenAnswer(i->Optional.of(new UiEventTicketScope(902L,i.getArgument(0),"a".repeat(32),"BUSINESS",7L)));
         org.springframework.test.util.ReflectionTestUtils.setField(service,"ticketAccess",access);
+        org.springframework.test.util.ReflectionTestUtils.setField(service,"followUpQueue",mock(DialogAutoCloseFollowUpQueueService.class));
+    }
+    private DialogAutoCloseFollowUpQueueService queue(DialogAutoCloseFollowUpTaskService service) {
+        return (DialogAutoCloseFollowUpQueueService)org.springframework.test.util.ReflectionTestUtils.getField(service,"followUpQueue");
     }
     private LegacyTicketIdJdbcGuard uniqueTicketGuard(String ticketId) {
         LegacyTicketIdJdbcGuard guard = mock(LegacyTicketIdJdbcGuard.class);
