@@ -44,6 +44,10 @@ public class DialogRealtimeEventService {
         this.ticketAccess = ticketAccess;
     }
 
+    public void handleScopedInternalMessagesChanged(UiEventTicketScope scope) {
+        uiEventStreamService.publishScopedInternalMessagesChanged(scope);
+    }
+
     public void handleTicketCreated(String ticketId, Long channelId, String previewText) {
         handleTicketCreated(ticketId, channelId, previewText, null);
     }

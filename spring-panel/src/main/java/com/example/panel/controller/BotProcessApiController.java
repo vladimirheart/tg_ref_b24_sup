@@ -88,6 +88,27 @@ public class BotProcessApiController {
         return ResponseEntity.ok(buildStatusResponse(isSuccessfulStatus(status), statusMessage(status), null));
     }
 
+    /** Same channel-management gate as single status; never serialize channel credentials. */
+    @GetMapping("/sidebar-status")
+    public ResponseEntity<Map<String, Object>> sidebarStatus() {
+        var channels = channelRepository.findAll();
+        var items = channels.stream().limit(8).map(channel -> {
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("id", Long.toString(channel.getId())); row.put("name", channel.getChannelName());
+            boolean active = Boolean.TRUE.equals(channel.getActive());
+            row.put("active", active);
+            String state = "inactive";
+            if (active) {
+                try { state = statusMessage(botProcessService.status(channel.getId())); }
+                catch (RuntimeException failure) { state = "status_unavailable"; }
+            }
+            row.put("status", state);
+            return row;
+        }).toList();
+        return ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore())
+            .body(Map.of("success", true, "items", items, "overflowCount", Math.max(0, channels.size() - 8)));
+    }
+
     @GetMapping("/{channelId}/status")
     public ResponseEntity<Map<String, Object>> status(@PathVariable Long channelId) {
         BotProcessStatus status = botProcessService.status(channelId);

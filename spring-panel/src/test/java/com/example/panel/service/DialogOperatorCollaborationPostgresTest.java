@@ -51,7 +51,7 @@ class DialogOperatorCollaborationPostgresTest {
     }
     Authentication operator(){return auth(1,"Operator");}
     DialogOperatorCollaborationService.Context context(){return service.find(pub,operator()).orElseThrow();}
-    @Test void internalMessageHasExactOwnerAuthorAndNoClientOrOutboxSideEffects() {
+    @Test void internalMessageHasExactOwnerAuthorAndOnlyOneBodyFreeInvalidation() {
         var id=UUID.randomUUID();var state=context();
         assertThat(service.post(state,operator(),id,"<script>internal</script>\nSecond line")).isTrue();
         assertThat(service.post(state,operator(),id,"<script>internal</script>\nSecond line")).isTrue();
@@ -60,7 +60,11 @@ class DialogOperatorCollaborationPostgresTest {
         assertThat(result).hasSize(1);
         assertThat(result.get(0).author()).isEqualTo("Operator");
         assertThat(result.get(0).body()).isEqualTo("<script>internal</script>\nSecond line");
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM ui_event_outbox",Long.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM ui_event_outbox",Long.class)).isEqualTo(1);
+        var invalidation=jdbc.queryForMap("SELECT * FROM ui_event_outbox");
+        assertThat(invalidation).containsEntry("event_type","dialog_internal_changed").containsEntry("ticket_public_id",pub)
+            .containsEntry("ticket_user_id",-42L).containsEntry("ticket_business_id",11L);
+        assertThat(invalidation.toString()).doesNotContain("<script>","Second line");
         assertThat(jdbc.queryForObject("SELECT body FROM chat_history",String.class)).isEqualTo("Customer history untouched");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM ticket_responsibles",Long.class)).isZero();
         assertThatThrownBy(()->jdbc.update("UPDATE dialog_internal_messages SET body='changed'")).hasMessageContaining("append-only");
@@ -108,7 +112,8 @@ class DialogOperatorCollaborationPostgresTest {
         assertThat(jdbc.queryForObject("SELECT business_categories::text FROM tickets",String.class)).isEqualTo("[]");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM ticket_responsibles",Long.class)).isZero();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM dialog_business_transfer_events",Long.class)).isEqualTo(1);
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM ui_event_outbox",Long.class)).isEqualTo(2);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM ui_event_outbox WHERE event_type='business_scope_changed'",Long.class)).isEqualTo(2);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM ui_event_outbox WHERE event_type='dialog_internal_changed'",Long.class)).isEqualTo(1);
         assertThat(service.messages(pub,auth(2,"viewer"),0)).isEmpty();
         assertThat(service.messages(pub,auth(3,"foreign"),0)).hasSize(1);
         assertThat(jdbc.queryForObject("SELECT body FROM chat_history",String.class)).isEqualTo("Customer history untouched");
@@ -184,7 +189,7 @@ class DialogOperatorCollaborationPostgresTest {
         assertThat(service.markRead(viewer,auth(2,"viewer"),first)).isTrue();
         assertThat(service.unread(List.of(pub),auth(2,"viewer")).get(0).unreadCount()).isEqualTo("0");
         assertThat(jdbc.queryForObject("SELECT last_read_id FROM dialog_internal_read_markers",Long.class)).isEqualTo(second);
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM ui_event_outbox",Long.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM ui_event_outbox",Long.class)).isEqualTo(4); // two messages + two advancing read markers; retries do not echo
     }
     @Test void readMarkerCannotUseFutureForeignOwnerOrRevokedRead() {
         assertThat(service.post(context(),operator(),UUID.randomUUID(),"Source")).isTrue();
@@ -197,5 +202,14 @@ class DialogOperatorCollaborationPostgresTest {
         assertThat(service.unread(List.of(pub),auth(2,"viewer"))).isEmpty();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM dialog_internal_read_markers",Long.class)).isZero();
     }
-}
 
+    @Test void internalMessageAndInvalidationRollBackTogether() {
+        jdbc.execute("CREATE FUNCTION reject_internal_event() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.event_type='dialog_internal_changed' THEN RAISE EXCEPTION 'injected outbox failure'; END IF; RETURN NEW; END $$");
+        jdbc.execute("CREATE TRIGGER reject_internal_event BEFORE INSERT ON ui_event_outbox FOR EACH ROW EXECUTE FUNCTION reject_internal_event()");
+        var state=context();
+        assertThatThrownBy(()->service.post(state,operator(),UUID.randomUUID(),"staff only"))
+            .hasMessageContaining("injected outbox failure");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM dialog_internal_messages",Long.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM ui_event_outbox",Long.class)).isZero();
+    }
+}

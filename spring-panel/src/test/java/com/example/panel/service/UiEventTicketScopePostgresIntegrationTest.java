@@ -5,11 +5,15 @@ import static com.example.panel.service.UiEventActorFixture.key;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import com.example.panel.config.MultibusinessFeatureFlags;
@@ -289,4 +293,16 @@ class UiEventTicketScopePostgresIntegrationTest {
         emitters.computeIfAbsent(key(stored(jdbc,"all-reader")), key -> new CopyOnWriteArraySet<>()).add(emitter);
         return emitter;
     }
+    @Test void internalInvalidationIsBodyFreeAndCannotFollowAChangedOwner() {
+        var scope=access.captureScope("T-A").orElseThrow();
+        when(publisher.publish(any(),anyString(),any(),any())).thenReturn(true);
+        stream.publishScopedInternalMessagesChanged(scope);
+        verify(publisher).publish(isNull(),eq("dialog_internal_changed"),argThat(payload ->
+            payload.keySet().equals(java.util.Set.of("reason","ticketId","ticketPublicId","businessId","emittedAt"))
+            && PUBLIC_A.equals(payload.get("ticketPublicId")) && "1".equals(payload.get("businessId"))),eq(scope));
+        mutate("business");
+        stream.publishScopedInternalMessagesChanged(scope);
+        verifyNoMoreInteractions(publisher);
+    }
+
 }

@@ -475,4 +475,35 @@ class BotProcessApiControllerWebMvcTest {
         verify(botRunnerLifecycleClient, never()).start(73L);
         verify(botProcessService, never()).start(channel);
     }
+
+    @Test
+    void sidebarReturnsOnlyEightMinimalStatusesWithExactIdsAndOneOverflowCount() throws Exception {
+        var channels = new java.util.ArrayList<Channel>();
+        for (long i=0;i<9;i++) {
+            Channel c=new Channel();c.setId(9007199254740993L+i);c.setChannelName("Channel "+i);c.setPlatform("telegram");c.setActive(i!=1);
+            channels.add(c);
+            when(botProcessService.status(c.getId())).thenReturn(BotProcessService.BotProcessStatus.running(OffsetDateTime.now()));
+        }
+        when(channelRepository.findAll()).thenReturn(channels);
+        mockMvc.perform(get("/api/bots/sidebar-status")).andExpect(status().isOk())
+            .andExpect(jsonPath("$.items.length()").value(8)).andExpect(jsonPath("$.overflowCount").value(1))
+            .andExpect(jsonPath("$.items[0].id").value("9007199254740993"))
+            .andExpect(jsonPath("$.items[0].status").value("running"))
+            .andExpect(jsonPath("$.items[0].platform").doesNotExist())
+            .andExpect(jsonPath("$.items[1].status").value("inactive"));
+        verify(botProcessService,never()).status(9007199254740994L);
+        verify(botProcessService,never()).status(9007199254741001L);
+    }
+
+    @Test
+    void sidebarStatusFailureDoesNotHideTheOtherChannels() throws Exception {
+        Channel failing=new Channel(); failing.setId(1L); failing.setChannelName("One"); failing.setActive(true);
+        Channel healthy=new Channel(); healthy.setId(2L); healthy.setChannelName("Two"); healthy.setActive(true);
+        when(channelRepository.findAll()).thenReturn(java.util.List.of(failing,healthy));
+        when(botProcessService.status(1L)).thenThrow(new IllegalStateException("Fixture runtime failure"));
+        when(botProcessService.status(2L)).thenReturn(BotProcessService.BotProcessStatus.running(OffsetDateTime.now()));
+        mockMvc.perform(get("/api/bots/sidebar-status")).andExpect(status().isOk())
+            .andExpect(jsonPath("$.items[0].status").value("status_unavailable"))
+            .andExpect(jsonPath("$.items[1].status").value("running"));
+    }
 }

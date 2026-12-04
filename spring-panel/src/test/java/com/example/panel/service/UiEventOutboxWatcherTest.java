@@ -60,11 +60,24 @@ class UiEventOutboxWatcherTest {
     }
 
     @Test
+    void internalInvalidationKeepsExactScopeAndDoesNotUseClientOrNotificationCallbacks() {
+        WatcherFixture fixture = new WatcherFixture();
+        fixture.jdbc.update("INSERT INTO tickets VALUES (1, 'T-VALID'), (2, 'T-DUP'), (3, 'T-DUP')");
+        fixture.event(10L, "dialog_internal_changed", "T-DUP");
+        fixture.event(11L, "dialog_internal_changed", "T-MISSING");
+        fixture.event(12L, "dialog_internal_changed", "T-VALID");
+        fixture.watcher.watch();
+        verify(fixture.events).handleScopedInternalMessagesChanged(fixture.scope("T-VALID"));
+        verifyNoMoreInteractions(fixture.events);
+        assertThat(fixture.checkpoint.readLongCursor("ui-event-outbox-watch")).isEqualTo(Optional.of(12L));
+    }
+
+    @Test
     void generalEventsDoNotReachLegacyDispatchOrBlockLaterEvents() {
         WatcherFixture fixture = new WatcherFixture();
         fixture.jdbc.update("INSERT INTO tickets VALUES (1, 'T-GENERAL', TRUE), (2, 'T-VALID', FALSE)");
         String[] types = {"ticket_created", "client_message_created", "client_message_edited",
-            "operator_message_edited", "feedback_created", "ticket_closed_auto", "ticket_closed", "ticket_reopened", "assignment_changed"};
+            "operator_message_edited", "feedback_created", "ticket_closed_auto", "ticket_closed", "ticket_reopened", "assignment_changed", "dialog_internal_changed"};
         for (int i = 0; i < types.length; i++) {
             fixture.event(i + 1L, types[i], "T-GENERAL");
         }

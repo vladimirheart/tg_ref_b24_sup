@@ -1772,34 +1772,6 @@
     return dot;
   }
 
-  async function resolveSidebarBotRuntimeStatus(channel) {
-    const channelId = Number(channel?.id ?? channel?.channel_id);
-    const name = normalizeSidebarChannelName(channel);
-    if (!Number.isFinite(channelId)) {
-      return { code: 'error', title: `${name}: не найден id` };
-    }
-    if (!(channel?.is_active === true || channel?.is_active === 1)) {
-      return { code: 'inactive', title: `${name}: канал выключен` };
-    }
-    try {
-      const response = await fetch(`/api/bots/${channelId}/status`);
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(payload?.error || `HTTP ${response.status}`);
-      }
-      const status = String(payload?.status || '').trim().toLowerCase();
-      if (status === 'running') {
-        return { code: 'running', title: `${name}: процесс запущен` };
-      }
-      if (status === 'stopped') {
-        return { code: 'stopped', title: `${name}: процесс остановлен` };
-      }
-      return { code: 'error', title: `${name}: ${payload?.status || 'неизвестный статус'}` };
-    } catch (_error) {
-      return { code: 'error', title: `${name}: ошибка проверки` };
-    }
-  }
-
   function renderSidebarBotMiniIndicators(items, overflowCount) {
     if (!botMiniIndicatorsEl) return;
     botMiniIndicatorsEl.innerHTML = '';
@@ -1820,27 +1792,44 @@
     botMiniIndicatorsEl.hidden = false;
   }
 
+  let botMiniRefresh = null, botMiniAgain = false, botMiniTimer = null, botMiniFailures = 0;
+  function scheduleSidebarBotRefresh(delay) {
+    if (!botMiniIndicatorsEl) return;
+    if (botMiniTimer) window.clearTimeout(botMiniTimer);
+    botMiniTimer = window.setTimeout(() => { botMiniTimer = null; void refreshSidebarBotMiniIndicators(); }, delay);
+  }
   async function refreshSidebarBotMiniIndicators() {
     if (!botMiniIndicatorsEl) return;
-    try {
-      const channelsResponse = await fetch('/api/channels');
-      if (!channelsResponse.ok) {
-        throw new Error(`HTTP ${channelsResponse.status}`);
-      }
-      const payload = await channelsResponse.json().catch(() => ({}));
-      const channels = Array.isArray(payload?.channels) ? payload.channels : [];
-      if (!channels.length) {
+    if (document.visibilityState === 'hidden') { scheduleSidebarBotRefresh(30000); return; }
+    if (botMiniRefresh) { botMiniAgain = true; return botMiniRefresh; }
+    if (botMiniTimer) { window.clearTimeout(botMiniTimer); botMiniTimer = null; }
+    botMiniRefresh = (async () => {
+      try {
+        const response = await fetch('/api/bots/sidebar-status', { credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(15000) });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const payload = await response.json();
+        if (!Array.isArray(payload?.items) || payload.items.length > MAX_SIDEBAR_BOT_DOTS
+            || !Number.isSafeInteger(payload.overflowCount) || payload.overflowCount < 0) throw new Error('Invalid bot snapshot');
+        const statuses = payload.items.map(channel => {
+          const name = normalizeSidebarChannelName(channel);
+          const status = String(channel.status || '').trim().toLowerCase();
+          const code = ['running', 'stopped', 'inactive'].includes(status) ? status : 'error';
+          const label = { running: 'процесс запущен', stopped: 'процесс остановлен', inactive: 'канал выключен' }[code]
+            || (status === 'status_unavailable' ? 'ошибка проверки' : channel.status || 'неизвестный статус');
+          return { code, title: `${name}: ${label}` };
+        });
+        renderSidebarBotMiniIndicators(statuses, payload.overflowCount);
+        botMiniFailures = 0;
+      } catch (_error) {
+        botMiniFailures = Math.min(3, botMiniFailures + 1);
         renderSidebarBotMiniIndicators([], 0);
-        return;
       }
-      const visibleChannels = channels.slice(0, MAX_SIDEBAR_BOT_DOTS);
-      const overflowCount = Math.max(0, channels.length - visibleChannels.length);
-      const statuses = await Promise.all(
-        visibleChannels.map((channel) => resolveSidebarBotRuntimeStatus(channel))
-      );
-      renderSidebarBotMiniIndicators(statuses, overflowCount);
-    } catch (_error) {
-      renderSidebarBotMiniIndicators([], 0);
+    })();
+    try { await botMiniRefresh; }
+    finally {
+      botMiniRefresh = null;
+      if (botMiniAgain) { botMiniAgain = false; scheduleSidebarBotRefresh(100); }
+      else scheduleSidebarBotRefresh(Math.min(120000, 30000 * (2 ** botMiniFailures)));
     }
   }
 
@@ -1925,12 +1914,17 @@
         setPanelEventsConnected(true);
         dispatchPanelSseEvent('dialogs_changed', parseSsePayload(event));
       });
+      source.addEventListener('dialog_internal_changed', (event) => {
+        setPanelEventsConnected(true);
+        dispatchPanelSseEvent('dialog_internal_changed', parseSsePayload(event));
+      });
       source.addEventListener('dialog_history_changed', (event) => {
         setPanelEventsConnected(true);
         dispatchPanelSseEvent('dialog_history_changed', parseSsePayload(event));
       });
       source.addEventListener('ping', () => {
         setPanelEventsConnected(true);
+        dispatchPanelSseEvent('ping', {});
       });
       source.onerror = () => {
         setPanelEventsConnected(false);
@@ -1957,7 +1951,7 @@
   }
 
   refreshSidebarBotMiniIndicators();
-  setInterval(refreshSidebarBotMiniIndicators, 30000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'hidden') void refreshSidebarBotMiniIndicators(); });
   connectPanelEvents();
 })();
 

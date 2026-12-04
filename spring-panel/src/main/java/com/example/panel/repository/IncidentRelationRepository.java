@@ -7,6 +7,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface IncidentRelationRepository extends JpaRepository<IncidentRelation, Long> {
 
+    List<IncidentRelation> findByIncidentIdInOrderByIncidentIdAscPrimaryRelationDescCreatedAtAscIdAsc(java.util.Collection<Long> incidentIds);
+
     List<IncidentRelation> findByIncidentIdOrderByPrimaryRelationDescCreatedAtAscIdAsc(Long incidentId);
 
     List<IncidentRelation> findByRelationTypeAndRelationKeyOrderByCreatedAtDescIdDesc(String relationType, String relationKey);

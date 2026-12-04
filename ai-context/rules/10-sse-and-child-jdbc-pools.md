@@ -43,3 +43,24 @@
   не создаёт bell alert и не требует полного list reload.
 - HTTP/Nginx correlation не журналирует query/body/cookies. Длительность SSE —
   время жизни соединения. Sustained pending dump имеет 15 s threshold/5 min cooldown.
+
+## Снижение фоновых чтений — 01-343
+
+- `dialog_internal_changed` — invalidation без текста, автора и вложений. Запись
+  сообщения/продвижение read marker и ui_event_outbox используют одну транзакцию;
+  повтор request_id и повторная отметка прочтения не создают событие снова.
+- Событие фиксирует полный owner tuple/public ID/business и передаётся только
+  после повторной проверки текущего scope и READ. GENERAL не входит в этот
+  поток и сохраняет самостоятельный путь доступа.
+- На странице диалогов BUSINESS-only список при живом SSE/heartbeat сверяется
+  раз в 30 секунд; GENERAL/UNRESOLVED, потеря соединения или отсутствие heartbeat
+  60 секунд сохраняют fallback 5 секунд. Скрытая вкладка не делает эти запросы;
+  возврат и reconnect запускают сверку. Ошибки увеличивают интервал до 120 секунд.
+  События объединяются, запросы не накладываются друг на друга.
+- Sidebar получает до восьми индикаторов одним GET `/api/bots/sidebar-status`,
+  вместе с количеством остальных каналов. Это тот же settings/channel-management
+  gate, что у одиночного status; новый endpoint не даёт прав управления ботами.
+  Проверка раз в 30 секунд, backoff до 120, single-flight и обновление по SSE.
+- RabbitMQ healthcheck сохраняет `rabbitmq-diagnostics -q ping` каждые 5 секунд.
+  `RABBITMQ_CTL_ERL_ARGS='+S 1:1 +sbwt none +sbwtdcpu none +sbwtdio none'`
+  задаётся только процессу диагностики. Не применять эти параметры к broker VM.

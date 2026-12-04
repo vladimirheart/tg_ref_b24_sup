@@ -52,6 +52,8 @@
   const stagedFiles = () => fileDrafts.get(key()) || [];
   let context = null, generation = 0, loading = false, busy = false, active = '', cursor = '0';
   let unreadLoading = false, unreadAgain = false, unreadGeneration = 0, ackId = '0';
+  let unreadFailures = 0, internalSseConnected = false, internalSseSeenAt = 0;
+  let internalRefreshTimer = null, internalRefreshDueAt = Infinity, internalRefreshRunning = false, internalRefreshAgain = false;
   const row = () => document.querySelector('tr.dialog-row-active');
   const key = () => {
     const current = row();
@@ -183,8 +185,9 @@
       for (const item of data.items) if (owners.get(item.ticketPublicId) === currentOwners.get(item.ticketPublicId)) {
         unread.set(item.ticketPublicId, { ...item, ownerKey: owners.get(item.ticketPublicId) });
       }
-      paintUnread();
+      paintUnread(); unreadFailures = 0;
     } catch (error) {
+      unreadFailures = Math.min(5, unreadFailures + 1);
       if (turn !== unreadGeneration) return;
       // Retain known counts on network/5xx failures; an explicit loss of access clears them.
       if (error?.httpStatus === 401 || error?.httpStatus === 403 || error?.code === 'session_expired') {
@@ -364,14 +367,54 @@
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initialize, { once: true });
   else initialize();
-  window.setInterval(() => {
-    syncContext();
-    if (document.visibilityState !== 'hidden') {
-      pollUnread();
-      if (key() && panel.open && !busy) load();
-    }
-  }, 5000);
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'hidden') { pollUnread(); if (panel.open) load(); } });
+  function internalRefreshDelay() {
+    // GENERAL/UNRESOLVED keep their own access path: do not infer their delivery from the BUSINESS stream.
+    const rows = [...document.querySelectorAll('tr[data-ticket-public-id]')];
+    const pushCoversRows = rows.length > 0 && rows.every(item => item.dataset.scopeKind === 'BUSINESS');
+    const healthy = internalSseConnected && Date.now() - internalSseSeenAt < 60000 && pushCoversRows;
+    if (document.visibilityState === 'hidden') return 30000;
+    return Math.min(120000, (healthy ? 30000 : 5000) * (2 ** unreadFailures));
+  }
+  function scheduleInternalRefresh(delay) {
+    if (internalRefreshRunning) { internalRefreshAgain = true; return; }
+    const due = Date.now() + delay;
+    if (internalRefreshTimer && internalRefreshDueAt <= due) return;
+    if (internalRefreshTimer) window.clearTimeout(internalRefreshTimer);
+    internalRefreshDueAt = due;
+    internalRefreshTimer = window.setTimeout(async () => {
+      internalRefreshTimer = null; internalRefreshDueAt = Infinity; internalRefreshRunning = true;
+      try {
+        syncContext();
+        if (document.visibilityState !== 'hidden') {
+          await pollUnread();
+          if (key() && panel.open && !busy) await load();
+        }
+      } finally {
+        internalRefreshRunning = false;
+        const again = internalRefreshAgain; internalRefreshAgain = false;
+        scheduleInternalRefresh(again && !unreadFailures ? 100 : internalRefreshDelay());
+      }
+    }, delay);
+  }
+  window.addEventListener('panel:sse-status', event => {
+    internalSseConnected = event?.detail?.connected === true;
+    internalSseSeenAt = Date.now(); scheduleInternalRefresh(100);
+  });
+  window.addEventListener('panel:sse:ping', () => { internalSseConnected = true; internalSseSeenAt = Date.now(); });
+  window.addEventListener('panel:sse:connected', () => {
+    internalSseConnected = true; internalSseSeenAt = Date.now(); scheduleInternalRefresh(100);
+  });
+  window.addEventListener('panel:sse:dialog_internal_changed', event => {
+    const detail = event?.detail;
+    if (!publicId(detail?.ticketPublicId)) return;
+    const target = document.querySelector('tr[data-ticket-public-id="' + detail.ticketPublicId + '"]');
+    if (!target || target.dataset.ticketId !== detail.ticketId || clean(target.dataset.businessId) !== clean(detail.businessId)) return;
+    scheduleInternalRefresh(100);
+  });
+  scheduleInternalRefresh(5000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'hidden') scheduleInternalRefresh(100);
+  });
 
   // Contain wheel/touch in the visible modal, including short/non-scrollable histories and nested modals.
   function canScrollInside(target, delta) {

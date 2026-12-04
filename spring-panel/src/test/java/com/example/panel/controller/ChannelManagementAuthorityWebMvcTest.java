@@ -58,6 +58,7 @@ class ChannelManagementAuthorityWebMvcTest {
         new Route("GET", "/api/channel-notifications", "notifications"),
         new Route("POST", "/api/bots/" + ID + "/start", "bot-start"),
         new Route("POST", "/api/bots/" + ID + "/stop", "bot-stop"),
+        new Route("GET", "/api/bots/sidebar-status", "bot-sidebar-status"),
         new Route("GET", "/api/bots/" + ID + "/status", "bot-status"),
         new Route("GET", "/api/bots/" + ID + "/runtime-contract", "bot-contract"));
 
@@ -156,6 +157,7 @@ class ChannelManagementAuthorityWebMvcTest {
                 verify(runtime).getRole();verify(runner).stop(ID);verify(events).publishSidebarBotsChanged("bot_stopped",ID);
                 response.andExpect(jsonPath("$.commandId").value("cmd-stop")).andExpect(jsonPath("$.status").value("stopped"));
             }
+            case "bot-sidebar-status" -> {verify(channels).findAll();response.andExpect(jsonPath("$.items").isEmpty());}
             case "bot-status" -> {verify(bots).status(ID);response.andExpect(jsonPath("$.status").value("running"));}
             case "bot-contract" -> {verify(channels).findById(ID);verify(bots).describeRuntimeContract(channel);response.andExpect(jsonPath("$.contract.botModule").value("bot-telegram"));}
             default -> throw new AssertionError(route);

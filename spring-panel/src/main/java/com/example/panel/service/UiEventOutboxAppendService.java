@@ -24,6 +24,22 @@ public class UiEventOutboxAppendService {
         this.nodeId = resolveNodeId();
     }
 
+    /** Body-free durable invalidation, written in the same transaction as the internal message/read marker. */
+    public void publishInternalMessagesChanged(UiEventTicketScope scope) {
+        if (scope == null || !scope.isValid()) return; // GENERAL keeps its existing dedicated path/polling.
+        int inserted = jdbcTemplate.update("""
+            INSERT INTO ui_event_outbox(id,event_type,ticket_id,channel_id,created_at,
+                ticket_user_id,ticket_public_id,ticket_scope_kind,ticket_business_id)
+            SELECT ?,'dialog_internal_changed',owner.ticket_id,owner.channel_id,CURRENT_TIMESTAMP,
+                owner.user_id,owner.ticket_public_id,?,owner.business_id
+            FROM tickets owner WHERE owner.user_id=? AND owner.ticket_id=? AND owner.ticket_public_id=?
+                AND owner.business_id IS NOT DISTINCT FROM CAST(? AS BIGINT) AND owner.is_general=FALSE
+                AND (CASE WHEN owner.business_id IS NULL THEN 'UNRESOLVED' ELSE 'BUSINESS' END)=?
+                AND 1=(SELECT count(*) FROM tickets collision WHERE collision.ticket_id=owner.ticket_id)
+            """, nextEventId(),scope.scopeKind(),scope.ticketUserId(),scope.ticketId(),scope.ticketPublicId(),scope.businessId(),scope.scopeKind());
+        if (inserted != 1) throw new IllegalStateException("Internal message event owner changed");
+    }
+
     public void publishTicketReopened(String ticketId, Long channelId, String text) {
         append("ticket_reopened", ticketId, channelId, text, null, null, null);
     }

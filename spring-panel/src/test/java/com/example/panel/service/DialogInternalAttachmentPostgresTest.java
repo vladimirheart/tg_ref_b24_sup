@@ -44,7 +44,7 @@ class DialogInternalAttachmentPostgresTest extends DialogOperatorCollaborationPo
     MockMultipartFile file(String name,String text){
         return new MockMultipartFile("files",name,"text/html",text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
-    @Test void fileOnlyBatchIsPrivateDurableAndHasNoCustomerOrTransportSideEffects() throws Exception {
+    @Test void fileOnlyBatchIsPrivateDurableAndHasOnlyPrivateInvalidation() throws Exception {
         var id=UUID.randomUUID();
         assertThat(attachments.send(context(),operator(),id,"",List.of(file("Отчёт.txt","Internal secret"),file("data..json","{}")))).isTrue();
         var message=service.messages(pub,auth(2,"viewer"),0).get(0);
@@ -55,7 +55,8 @@ class DialogInternalAttachmentPostgresTest extends DialogOperatorCollaborationPo
         var entry=attachments.open(pub,UUID.fromString(message.attachments().get(0).id()),auth(2,"viewer"));
         try(var binary=entry.binary()){assertThat(new String(binary.inputStream().readAllBytes(),java.nio.charset.StandardCharsets.UTF_8)).isEqualTo("Internal secret");}
         assertThat(jdbc.queryForObject("SELECT count(*) FROM chat_history",Long.class)).isEqualTo(1);
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM ui_event_outbox",Long.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM ui_event_outbox",Long.class)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT event_type FROM ui_event_outbox",String.class)).isEqualTo("dialog_internal_changed");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM ticket_responsibles",Long.class)).isZero();
     }
     @Test void fileAboveFiftyMiBRoundTripsThroughMetadataAndPrivateDownload()throws Exception {
@@ -70,7 +71,8 @@ class DialogInternalAttachmentPostgresTest extends DialogOperatorCollaborationPo
             assertThat(java.util.HexFormat.of().formatHex(digest.digest())).isEqualTo(java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(bytes)));
         }
         assertThat(jdbc.queryForObject("SELECT count(*) FROM chat_history",Long.class)).isEqualTo(1);
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM ui_event_outbox",Long.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM ui_event_outbox",Long.class)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT event_type FROM ui_event_outbox",String.class)).isEqualTo("dialog_internal_changed");
     }
 
     @Test void retryMatchesFileBytesNamesOrderAndBodyAndDiscardsNewCopies() throws Exception {
@@ -84,6 +86,16 @@ class DialogInternalAttachmentPostgresTest extends DialogOperatorCollaborationPo
         assertThat(attachments.send(state,operator(),id,"Caption",List.of(file("different.txt","Same bytes")))).isFalse();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM dialog_internal_messages",Long.class)).isEqualTo(1);
         assertThat(objects).hasSize(1);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM ui_event_outbox",Long.class)).isEqualTo(1);
+    }
+    @Test void failedInvalidationRollsBackMetadataAndDeletesUploadedBinaries() {
+        jdbc.execute("ALTER TABLE ui_event_outbox ADD CONSTRAINT reject_internal_invalidation CHECK(event_type<>'dialog_internal_changed') NOT VALID");
+        assertThatThrownBy(()->attachments.send(context(),operator(),UUID.randomUUID(),"Caption",List.of(file("a.txt","Bytes"))))
+            .isInstanceOf(RuntimeException.class);
+        assertThat(objects).isEmpty();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM dialog_internal_messages",Long.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM dialog_internal_attachments",Long.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM ui_event_outbox",Long.class)).isZero();
     }
     @Test void failedMetadataRollsBackMessageAndDeletesUploadedBinaries() throws Exception {
         jdbc.execute("ALTER TABLE dialog_internal_attachments ADD CONSTRAINT fail_test CHECK(FALSE) NOT VALID");

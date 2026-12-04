@@ -98,6 +98,15 @@ public class UiEventStreamService {
         }
     }
 
+    public void publishScopedInternalMessagesChanged(UiEventTicketScope scope) {
+        if (scope != null && scope.isValid() && ticketAccess.isCurrentScope(scope)) {
+            Map<String, Object> payload = basePayload("internal_messages_changed", scope.ticketId(), null);
+            payload.put("ticketPublicId", scope.ticketPublicId());
+            payload.put("businessId", scope.businessId() == null ? "" : scope.businessId().toString());
+            publishCapturedTicketEvent("dialog_internal_changed", payload, scope);
+        }
+    }
+
     public void publishScopedDialogHistoryChanged(UiEventTicketScope scope, Long channelId, String reason) {
         if (scope != null && scope.isValid() && ticketAccess.isCurrentScope(scope)) {
             publishCapturedTicketEvent("dialog_history_changed", basePayload(reason, scope.ticketId(), channelId), scope);

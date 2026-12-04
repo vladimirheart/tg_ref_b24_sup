@@ -57,6 +57,7 @@ public class IncidentService {
     private static final Set<String> RELATION_TYPES = Set.of("ticket", "task", "object_passport", "external_object");
     private static final Set<String> ROUTE_TYPES = Set.of("webhook", "user", "users", "department", "all_operators");
 
+    private final IncidentSummaryBatchReader summaryReader;
     private final IncidentRepository incidentRepository;
     private final IncidentEventRepository incidentEventRepository;
     private final IncidentRelationRepository incidentRelationRepository;
@@ -94,6 +95,7 @@ public class IncidentService {
         this.notificationRoutingService = notificationRoutingService;
         this.incidentRouteDeliveryOutboxService = incidentRouteDeliveryOutboxService;
         this.relatedObjects = relatedObjects;
+        this.summaryReader = new IncidentSummaryBatchReader(jdbcTemplate, this::parseIncidentEventPayload, this::normalizeNullableText);
 			}
 
 			private Incident saveNewIncidentWithGeneratedKey(
@@ -130,19 +132,10 @@ public class IncidentService {
         String normalizedQuery = normalizeNullableText(query);
         String normalizedSignalType = normalizeNullableText(signalType);
         List<Incident> incidents = loadFilteredIncidents(normalizedStatus, relationType, relationKey, normalizedSignalType);
-        List<Map<String, Object>> items = new ArrayList<>();
-        for (Incident incident : incidents) {
-            if (normalizedSeverity != null && !normalizedSeverity.equals(incident.getSeverity())) {
-                continue;
-            }
-            if (!matchesQuery(incident, normalizedQuery)) {
-                continue;
-            }
-            items.add(buildIncidentSummary(incident));
-            if (items.size() >= safeLimit) {
-                break;
-            }
-        }
+        List<Incident> selected = incidents.stream()
+            .filter(incident -> normalizedSeverity == null || normalizedSeverity.equals(incident.getSeverity()))
+            .filter(incident -> matchesQuery(incident, normalizedQuery)).limit(safeLimit).toList();
+        List<Map<String, Object>> items = buildIncidentSummaries(selected);
         return Map.of(
             "success", true,
             "items", items,
@@ -170,9 +163,7 @@ public class IncidentService {
         if (!StringUtils.hasText(normalized)) {
             return List.of();
         }
-        return incidentRepository.findBySignalTypeOrderByUpdatedAtDescIdDesc(normalized).stream()
-            .map(this::buildIncidentSummary)
-            .toList();
+        return buildIncidentSummaries(incidentRepository.findBySignalTypeOrderByUpdatedAtDescIdDesc(normalized));
     }
 
     public List<Map<String, Object>> listIncidentSummariesForSignal(String signalType, String signalKey) {
@@ -181,9 +172,7 @@ public class IncidentService {
         if (!StringUtils.hasText(normalizedSignalType) || !StringUtils.hasText(normalizedSignalKey)) {
             return List.of();
         }
-        return incidentRepository.findBySignalTypeAndSignalKeyOrderByUpdatedAtDescIdDesc(normalizedSignalType, normalizedSignalKey).stream()
-            .map(this::buildIncidentSummary)
-            .toList();
+        return buildIncidentSummaries(incidentRepository.findBySignalTypeAndSignalKeyOrderByUpdatedAtDescIdDesc(normalizedSignalType, normalizedSignalKey));
     }
 
     public Map<String, Object> getIncident(Long id) {
@@ -810,11 +799,7 @@ public class IncidentService {
                 .distinct()
                 .toList()
         );
-        List<Map<String, Object>> items = new ArrayList<>();
-        for (Incident incident : incidents) {
-            items.add(buildIncidentSummary(incident));
-        }
-        return items;
+        return buildIncidentSummaries(incidents);
     }
 
     private List<Incident> loadFilteredIncidents(String status, String relationType, String relationKey, String signalType) {
@@ -918,12 +903,46 @@ public class IncidentService {
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Incident не найден"));
     }
 
+    private List<Map<String, Object>> buildIncidentSummaries(List<Incident> incidents) {
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (int offset = 0; offset < incidents.size(); offset += IncidentSummaryBatchReader.BATCH_SIZE) {
+            List<Incident> batch = incidents.subList(offset, Math.min(incidents.size(), offset + IncidentSummaryBatchReader.BATCH_SIZE));
+            List<Long> ids = batch.stream().map(Incident::getId).toList();
+            Map<Long, List<IncidentRelation>> relations = new LinkedHashMap<>();
+            for (IncidentRelation relation : incidentRelationRepository.findByIncidentIdInOrderByIncidentIdAscPrimaryRelationDescCreatedAtAscIdAsc(ids)) {
+                relations.computeIfAbsent(relation.getIncident().getId(), ignored -> new ArrayList<>()).add(relation);
+            }
+            Map<Long, List<IncidentRoute>> routes = new LinkedHashMap<>();
+            for (IncidentRoute route : incidentRouteRepository.findByIncidentIdInOrderByIncidentIdAscCreatedAtAscIdAsc(ids)) {
+                routes.computeIfAbsent(route.getIncident().getId(), ignored -> new ArrayList<>()).add(route);
+            }
+            Map<Long, IncidentSummaryBatchReader.Summary> summaries = summaryReader.load(batch);
+            Map<Long, Map<Long, Map<String, Object>>> deliveries = incidentRouteDeliveryOutboxService.loadLatestRouteDeliverySnapshotsForIncidents(ids);
+            for (Incident incident : batch) {
+                var summary = summaries.get(incident.getId());
+                result.add(buildIncidentSummaryPayload(incident, relations.getOrDefault(incident.getId(), List.of()),
+                    summary.watcherCount(), routes.getOrDefault(incident.getId(), List.of()),
+                    manualPriority(summary.priority() == null ? List.of() : List.of(summary.priority())) != null,
+                    buildSignalContext(incident, summary.context() == null ? List.of() : List.of(summary.context())),
+                    summary.eventCount(), deliveries.getOrDefault(incident.getId(), Map.of())));
+            }
+        }
+        return result;
+    }
+
     private Map<String, Object> buildIncidentSummary(Incident incident) {
         List<IncidentRelation> relations = incidentRelationRepository.findByIncidentIdOrderByPrimaryRelationDescCreatedAtAscIdAsc(incident.getId());
         List<IncidentWatcher> watchers = incidentWatcherRepository.findByIncidentIdOrderByWatcherIdentityAsc(incident.getId());
         List<IncidentRoute> routes = incidentRouteRepository.findByIncidentIdOrderByCreatedAtAscIdAsc(incident.getId());
         List<IncidentEvent> events = incidentEventRepository.findByIncidentIdOrderByCreatedAtAscIdAsc(incident.getId());
         Map<Long, Map<String, Object>> routeDeliverySnapshots = incidentRouteDeliveryOutboxService.loadLatestRouteDeliverySnapshots(incident.getId());
+        return buildIncidentSummaryPayload(incident, relations, watchers.size(), routes, manualPriority(events) != null,
+            buildSignalContext(incident, events), events.size(), routeDeliverySnapshots);
+    }
+
+    private Map<String, Object> buildIncidentSummaryPayload(Incident incident, List<IncidentRelation> relations,
+            int watcherCount, List<IncidentRoute> routes, boolean manual, Map<String, Object> signalContext,
+            int eventCount, Map<Long, Map<String, Object>> routeDeliverySnapshots) {
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("id", incident.getId());
         payload.put("incident_key", incident.getIncidentKey());
@@ -931,7 +950,7 @@ public class IncidentService {
         payload.put("summary", incident.getSummary() == null ? "" : incident.getSummary());
         payload.put("status", incident.getStatus());
         payload.put("severity", incident.getSeverity());
-        payload.put("severity_mode", manualPriority(events) == null ? "automatic" : "manual");
+        payload.put("severity_mode", manual ? "manual" : "automatic");
         payload.put("source", incident.getSource() == null ? "" : incident.getSource());
         payload.put("owner", incident.getOwner() == null ? "" : incident.getOwner());
         payload.put("signal_type", incident.getSignalType() == null ? "" : incident.getSignalType());
@@ -941,7 +960,7 @@ public class IncidentService {
         payload.put("acknowledged_at", incident.getAcknowledgedAt() != null ? incident.getAcknowledgedAt().toString() : null);
         payload.put("resolved_at", incident.getResolvedAt() != null ? incident.getResolvedAt().toString() : null);
         payload.put("relation_count", relations.size());
-        payload.put("watcher_count", watchers.size());
+        payload.put("watcher_count", watcherCount);
         payload.put("route_count", routes.size());
         payload.put("failed_route_count", routes.stream()
             .filter(route -> {
@@ -949,8 +968,8 @@ public class IncidentService {
                 return snapshot != null && "failed".equals(String.valueOf(snapshot.get("status")));
             })
             .count());
-        payload.put("event_count", events.size());
-        payload.put("signal_context", buildSignalContext(incident, events));
+        payload.put("event_count", eventCount);
+        payload.put("signal_context", signalContext);
         payload.put("relations", relations.stream().map(this::toRelationPayload).toList());
         payload.put("routes", routes.stream().map(route -> toRoutePayload(route, routeDeliverySnapshots.get(route.getId()))).toList());
         return payload;

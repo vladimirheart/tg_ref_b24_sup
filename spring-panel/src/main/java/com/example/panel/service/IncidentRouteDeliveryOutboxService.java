@@ -237,6 +237,28 @@ public class IncidentRouteDeliveryOutboxService {
         return snapshots;
     }
 
+    public Map<Long, Map<Long, Map<String, Object>>> loadLatestRouteDeliverySnapshotsForIncidents(List<Long> incidentIds) {
+        if (incidentIds.isEmpty()) return Map.of();
+        String placeholders = String.join(",", java.util.Collections.nCopies(incidentIds.size(), "?"));
+        Map<Long, Map<Long, Map<String, Object>>> result = new LinkedHashMap<>();
+        jdbcTemplate.query("""
+            SELECT DISTINCT ON (incident_id,route_id) incident_id,route_id,event_id,status,attempt_count,
+                last_error,updated_at,delivered_at
+            FROM incident_route_delivery_outbox WHERE incident_id IN (
+            """ + placeholders + ") ORDER BY incident_id,route_id,created_at DESC,event_id DESC",
+            (org.springframework.jdbc.core.RowCallbackHandler) rs -> {
+                Map<String, Object> row = new LinkedHashMap<>();
+                long routeId = rs.getLong("route_id");
+                row.put("route_id", routeId); row.put("event_id", rs.getString("event_id"));
+                row.put("status", rs.getString("status")); row.put("attempt_count", rs.getInt("attempt_count"));
+                row.put("last_error", normalize(rs.getString("last_error")));
+                row.put("updated_at", normalize(rs.getString("updated_at")));
+                row.put("delivered_at", normalize(rs.getString("delivered_at")));
+                result.computeIfAbsent(rs.getLong("incident_id"), ignored -> new LinkedHashMap<>()).put(routeId, row);
+            }, incidentIds.toArray());
+        return result;
+    }
+
     private void enqueueRoute(Incident incident,
                               IncidentRoute route,
                               String eventType,

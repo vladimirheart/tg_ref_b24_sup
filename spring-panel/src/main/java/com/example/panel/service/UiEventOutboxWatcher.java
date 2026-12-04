@@ -163,6 +163,7 @@ public class UiEventOutboxWatcher {
         }
         String normalizedEventType = StringUtils.hasText(eventType) ? eventType.trim().toLowerCase(Locale.ROOT) : "";
         switch (normalizedEventType) {
+            case "dialog_internal_changed" -> dialogRealtimeEventService.handleScopedInternalMessagesChanged(scope);
             case "ticket_created" -> dialogRealtimeEventService.handleScopedTicketCreated(scope, channelId, messageText);
             case "client_message_created" -> {
                 boolean initialClientMessage = isInitialClientMessageEvent(eventId, ticketId, scope);

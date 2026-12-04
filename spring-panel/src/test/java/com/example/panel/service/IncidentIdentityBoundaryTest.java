@@ -147,9 +147,10 @@ class IncidentIdentityBoundaryTest {
             when(routeRepo.save(any())).thenAnswer(i -> {IncidentRoute r=i.getArgument(0);if(r.getId()==null){r.setId(11L+(long)routes.size());routes.add(r);}return r;});
         }
         private Incident store(Incident incident) {incident.setId(77L);current=incident;return incident;}
-        void seed() {current=new Incident();current.setId(77L);current.setIncidentKey("INC-77");current.setTitle("Fixture");current.setStatus("open");current.setSeverity("medium");}
+        // R209: exercise recipient identity on an incident eligible for notification.
+        void seed() {current=new Incident();current.setId(77L);current.setIncidentKey("INC-77");current.setTitle("Fixture");current.setStatus("open");current.setSeverity("critical");}
         void storedWatcher(String username) {var w=new IncidentWatcher();w.setId((long)watchers.size()+1);w.setWatcherIdentity(username);w.setIncident(current);watchers.add(w);}
-        void create(Map<String,Object> values,String actor) {var payload=new LinkedHashMap<String,Object>();payload.put("title"," Fixture ");payload.put("task_id",15L);payload.putAll(values);service.createIncident(payload,actor);}
+        void create(Map<String,Object> values,String actor) {var payload=new LinkedHashMap<String,Object>();payload.put("title"," Fixture ");payload.put("task_id",15L);payload.put("severity","critical");payload.putAll(values);service.createIncident(payload,actor);}
         @SuppressWarnings("unchecked") Map<String,Object> details(){return (Map<String,Object>)service.getIncident(77L).get("incident");}
     }
 }

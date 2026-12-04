@@ -137,6 +137,7 @@ public class DialogOperatorCollaborationService {
                         .addValue("sha",file.sha256()).addValue("key",file.key()));
                 if(count!=1)throw new IllegalStateException("Attachment metadata was not written");
             }
+            outbox.publishInternalMessagesChanged(current.scope());
             return new SaveResult(true,true);
         });
         return result==null?new SaveResult(false,false):result;
@@ -263,7 +264,9 @@ public class DialogOperatorCollaborationService {
             lockGrants(args);
             if(current.scope().businessId()!=null)jdbc.query("SELECT id FROM businesses WHERE id=:source FOR SHARE",
                 args.addValue("source",current.scope().businessId()),(rs,row)->rs.getLong(1));
-            return jdbc.update("""
+            var previous=jdbc.query("SELECT last_read_id FROM dialog_internal_read_markers WHERE user_id=:actorId AND ticket_public_id=:public FOR UPDATE",
+                args,(rs,row)->rs.getLong(1));
+            boolean saved=jdbc.update("""
                 INSERT INTO dialog_internal_read_markers AS marker(user_id,ticket_user_id,ticket_id,ticket_public_id,last_read_id)
                 SELECT actor.id,owner.user_id,owner.ticket_id,owner.ticket_public_id,seen.id
                 """+FROM+"""
@@ -275,6 +278,8 @@ public class DialogOperatorCollaborationService {
                   SET last_read_id=GREATEST(marker.last_read_id,EXCLUDED.last_read_id),updated_at=CURRENT_TIMESTAMP
                   WHERE marker.ticket_user_id=EXCLUDED.ticket_user_id AND marker.ticket_id=EXCLUDED.ticket_id
                 """,args.addValue("seen",messageId))==1;
+            if(saved&&(previous.isEmpty()||previous.get(0)<messageId))outbox.publishInternalMessagesChanged(current.scope());
+            return saved;
         }));
     }
     public record Unread(String ticketPublicId,String unreadCount,String latestId){}

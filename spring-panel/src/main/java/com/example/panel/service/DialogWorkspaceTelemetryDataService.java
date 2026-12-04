@@ -202,14 +202,38 @@ public class DialogWorkspaceTelemetryDataService {
     }
 
     public Map<String, Object> loadWorkspaceGapBreakdown(Instant windowStart, Instant windowEnd, String experimentName) {
+        Map<String, String> types = new LinkedHashMap<>();
+        types.put("workspace_context_profile_gap", "profile");
+        types.put("workspace_context_source_gap", "source");
+        types.put("workspace_context_attribute_policy_gap", "attribute_policy");
+        types.put("workspace_context_block_gap", "block");
+        types.put("workspace_context_contract_gap", "contract");
+        types.put("workspace_sla_policy_gap", "sla_policy");
+        types.put("workspace_parity_gap", "parity");
+        Map<String, List<Map<String, Object>>> grouped = new LinkedHashMap<>();
+        types.keySet().forEach(type -> grouped.put(type, new java.util.ArrayList<>()));
+        String filter = StringUtils.hasText(experimentName) ? experimentName.trim() : null;
+        try {
+            jdbcTemplate.query("""
+                SELECT event_type,reason,ticket_id,created_at FROM workspace_telemetry_audit
+                WHERE created_at>=? AND created_at<?
+                  AND (CAST(? AS TEXT) IS NULL OR experiment_name=?)
+                  AND event_type IN ('workspace_context_profile_gap','workspace_context_source_gap',
+                    'workspace_context_attribute_policy_gap','workspace_context_block_gap','workspace_context_contract_gap',
+                    'workspace_sla_policy_gap','workspace_parity_gap')
+                ORDER BY created_at DESC
+                """, (org.springframework.jdbc.core.RowCallbackHandler) rs -> {
+                    Map<String, Object> row = new LinkedHashMap<>();
+                    row.put("reason", rs.getString("reason")); row.put("ticket_id", rs.getString("ticket_id"));
+                    row.put("created_at", parseCreatedAt(rs.getObject("created_at")));
+                    grouped.get(rs.getString("event_type")).add(row);
+                }, Timestamp.from(windowStart), Timestamp.from(windowEnd), filter, filter);
+        } catch (DataAccessException ex) {
+            grouped.values().forEach(List::clear);
+            log.warn("Unable to load workspace gap breakdown: {}", DialogDataAccessSupport.summarizeDataAccessException(ex));
+        }
         Map<String, Object> payload = new LinkedHashMap<>();
-        payload.put("profile", loadWorkspaceGapBreakdownRows(windowStart, windowEnd, experimentName, "workspace_context_profile_gap"));
-        payload.put("source", loadWorkspaceGapBreakdownRows(windowStart, windowEnd, experimentName, "workspace_context_source_gap"));
-        payload.put("attribute_policy", loadWorkspaceGapBreakdownRows(windowStart, windowEnd, experimentName, "workspace_context_attribute_policy_gap"));
-        payload.put("block", loadWorkspaceGapBreakdownRows(windowStart, windowEnd, experimentName, "workspace_context_block_gap"));
-        payload.put("contract", loadWorkspaceGapBreakdownRows(windowStart, windowEnd, experimentName, "workspace_context_contract_gap"));
-        payload.put("sla_policy", loadWorkspaceGapBreakdownRows(windowStart, windowEnd, experimentName, "workspace_sla_policy_gap"));
-        payload.put("parity", loadWorkspaceGapBreakdownRows(windowStart, windowEnd, experimentName, "workspace_parity_gap"));
+        types.forEach((type, key) -> payload.put(key, aggregateWorkspaceGapReasons(grouped.get(type))));
         return payload;
     }
 
@@ -360,35 +384,6 @@ public class DialogWorkspaceTelemetryDataService {
             return null;
         }
         return value.trim();
-    }
-
-    private List<Map<String, Object>> loadWorkspaceGapBreakdownRows(Instant windowStart,
-                                                                    Instant windowEnd,
-                                                                    String experimentName,
-                                                                    String eventType) {
-        String filterExperiment = StringUtils.hasText(experimentName) ? experimentName.trim() : null;
-        String sql = """
-                SELECT reason, ticket_id, created_at
-                  FROM workspace_telemetry_audit
-                 WHERE created_at >= ?
-                   AND created_at < ?
-                   AND event_type = ?
-                   AND (CAST(? AS TEXT) IS NULL OR experiment_name = ?)
-                 ORDER BY created_at DESC
-                """;
-        try {
-            List<Map<String, Object>> rawRows = jdbcTemplate.query(sql, (rs, rowNum) -> {
-                Map<String, Object> item = new LinkedHashMap<>();
-                item.put("reason", rs.getString("reason"));
-                item.put("ticket_id", rs.getString("ticket_id"));
-                item.put("created_at", parseCreatedAt(rs.getObject("created_at")));
-                return item;
-            }, Timestamp.from(windowStart), Timestamp.from(windowEnd), eventType, filterExperiment, filterExperiment);
-            return aggregateWorkspaceGapReasons(rawRows);
-        } catch (DataAccessException ex) {
-            log.warn("Unable to load workspace gap breakdown for {}: {}", eventType, DialogDataAccessSupport.summarizeDataAccessException(ex));
-            return List.of();
-        }
     }
 
     private String normalizeNullString(String value) {
