@@ -38,7 +38,8 @@ public final class PanelAccessPolicy {
     public static final Map<String, String> FEATURE_FIELDS = Map.of(
             "passport.documents", "Изменение документов паспортов объектов",
             "client.unblock", "Разблокировать клиента",
-            "access.recover", "Восстановить доступ");
+            "access.recover", "Восстановить доступ",
+            "knowledge.notion.manage", "Управление подключением и импортом Notion");
     public static final List<String> USER_FIELDS = List.of("user.create", "user.username", "user.password", "user.role",
             "user.delete", "user.block", "role.create", "role.name", "role.description", "role.pages",
             "role.fields.edit", "role.fields.view", "role.delete");

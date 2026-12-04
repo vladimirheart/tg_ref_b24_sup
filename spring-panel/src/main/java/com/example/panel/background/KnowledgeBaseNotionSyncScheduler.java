@@ -40,7 +40,7 @@ public class KnowledgeBaseNotionSyncScheduler {
         }
         runtimeCoordinationService.runWithLease("knowledge-base-notion-sync", Duration.ofMinutes(10), () -> {
             try {
-                var result = knowledgeBaseNotionService.syncLinkedArticlesFromNotion();
+                var result = knowledgeBaseNotionService.syncAllArticlesFromNotion();
                 log.info("Scheduled Notion knowledge sync finished: total={}, changed={}, updated={}, skipped={}",
                     result.totalPages(), result.selectedPages(), result.updated(), result.skipped());
             } catch (Exception ex) {

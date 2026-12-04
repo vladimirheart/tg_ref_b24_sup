@@ -21,14 +21,20 @@ class KnowledgeBaseNotionServiceTest {
         null,
         null,
         null,
-        new ObjectMapper()
+        new ObjectMapper(), null, null, null, null, null
     );
 
     @Test
-    void rejectsRootNotionUrlWithoutUuid() {
+    void acceptsWorkspaceUrlForGlobalDiscovery() {
+        assertDoesNotThrow(() -> service.validateSourceReferenceFormat("https://www.notion.so/blinberry-group"));
+        assertDoesNotThrow(() -> service.validateSourceReferenceFormat(""));
+    }
+
+    @Test
+    void rejectsMalformedSourceReference() {
         IllegalStateException error = assertThrows(
             IllegalStateException.class,
-            () -> service.validateSourceReferenceFormat("https://www.notion.so")
+            () -> service.validateSourceReferenceFormat("not-a-source")
         );
 
         assertTrue(error.getMessage().contains("UUID"));

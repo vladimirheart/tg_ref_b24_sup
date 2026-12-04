@@ -1,4 +1,26 @@
 /* Knowledge base workspace */
+[data-ui-page='knowledge'] .kb-notion-panel {
+  --bs-offcanvas-width: min(720px, 100vw);
+  background: var(--surface-card);
+  color: var(--color-text);
+
+  .kb-notion-status-grid { grid-template-columns: 1fr; }
+  .kb-notion-status-card + .kb-notion-status-card { border-left: 0; border-top: 1px solid var(--color-border); }
+  .kb-notion-header-actions { justify-content: flex-start; }
+  .kb-notion-connection-form { min-width: 0; }
+  .tab-content, .tab-pane { min-width: 0; }
+}
+
+[data-ui-page='knowledge'] .kb-section-help {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  padding: .25rem;
+  background: transparent;
+  color: var(--color-text-muted);
+}
+
 [data-ui-page='knowledge'] .main-content {
   background: var(--color-bg);
 }

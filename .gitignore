@@ -18,6 +18,8 @@ attachments/
 /spring-panel/.m2/
 /spring-panel/target/
 /config/shared/monitoring-credentials.key
+/config/shared/notion-credentials.json
+/config/shared/.notion-credentials-*.tmp
 /config/secrets/
 **/alertmanager-ingestion.token
 /config/shared/backup.properties

@@ -69,6 +69,8 @@ public class MonitoringCredentialsCryptoService {
         return StringUtils.hasText(value) && value.startsWith(PREFIX);
     }
 
+    public boolean hasConfiguredMasterKey() { return StringUtils.hasText(configuredMasterKey); }
+
     public String encryptIfNeeded(String plainText) {
         if (!StringUtils.hasText(plainText)) {
             return plainText;

@@ -19,6 +19,10 @@ public class KnowledgeBaseNotionConfigForm implements Serializable {
     private String directionProperty;
     private String directionSubtypeProperty;
     private String statusProperty;
+    private Long sectionId;
+
+    public Long getSectionId() { return sectionId; }
+    public void setSectionId(Long sectionId) { this.sectionId = sectionId; }
 
     public boolean isEnabled() {
         return enabled;

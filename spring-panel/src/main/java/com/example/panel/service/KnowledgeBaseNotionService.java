@@ -20,14 +20,9 @@ import org.springframework.util.StringUtils;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URLDecoder;
-import java.net.URLEncoder;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -50,7 +45,6 @@ public class KnowledgeBaseNotionService {
 
     private static final String SETTINGS_KEY = "knowledge_base_config";
     private static final String NOTION_VERSION = "2026-03-11";
-    private static final String LEGACY_NOTION_VERSION = "2022-06-28";
     private static final String NOTION_SOURCE = "notion";
     private static final Pattern DOWNLOAD_URL_PATTERN = Pattern.compile("https?://[^\\s)\\]>\"']+");
     private static final Pattern UUID_PATTERN = Pattern.compile(
@@ -73,23 +67,33 @@ public class KnowledgeBaseNotionService {
     private final KnowledgeArticleFileRepository knowledgeArticleFileRepository;
     private final AttachmentService attachmentService;
     private final ObjectMapper objectMapper;
-    private final HttpClient httpClient;
+    private final NotionAttachmentDownloader attachmentDownloader;
+    private final NotionTokenService tokenService;
+    private final NotionCatalogService catalogService;
+    private final NotionApiClient notionApi;
+    private final org.springframework.jdbc.core.JdbcTemplate jdbc;
     private final AtomicReference<KnowledgeNotionSyncStatus> syncStatus = new AtomicReference<>(KnowledgeNotionSyncStatus.idle());
 
     public KnowledgeBaseNotionService(SharedConfigService sharedConfigService,
                                       KnowledgeArticleRepository knowledgeArticleRepository,
                                       KnowledgeArticleFileRepository knowledgeArticleFileRepository,
                                       AttachmentService attachmentService,
-                                      ObjectMapper objectMapper) {
+                                      ObjectMapper objectMapper,
+                                      NotionTokenService tokenService,
+                                      NotionCatalogService catalogService,
+                                      NotionApiClient notionApi,
+                                      org.springframework.jdbc.core.JdbcTemplate jdbc,
+                                      NotionAttachmentDownloader attachmentDownloader) {
         this.sharedConfigService = sharedConfigService;
         this.knowledgeArticleRepository = knowledgeArticleRepository;
         this.knowledgeArticleFileRepository = knowledgeArticleFileRepository;
         this.attachmentService = attachmentService;
         this.objectMapper = objectMapper;
-        this.httpClient = HttpClient.newBuilder()
-            .connectTimeout(Duration.ofSeconds(15))
-            .followRedirects(HttpClient.Redirect.NORMAL)
-            .build();
+        this.tokenService = tokenService;
+        this.catalogService = catalogService;
+        this.notionApi = notionApi;
+        this.jdbc = jdbc;
+        this.attachmentDownloader = attachmentDownloader;
     }
 
     @Transactional(readOnly = true)
@@ -108,20 +112,26 @@ public class KnowledgeBaseNotionService {
         form.setDirectionProperty(config.directionProperty());
         form.setDirectionSubtypeProperty(config.directionSubtypeProperty());
         form.setStatusProperty(config.statusProperty());
+        form.setSectionId(config.sectionId());
         return form;
     }
 
     @Transactional(readOnly = true)
     public boolean hasSavedToken() {
-        return StringUtils.hasText(loadConfig(false).token());
+        return tokenService.hasStoredToken();
     }
+
+    public boolean isTokenExternallyManaged() { return tokenService.externallyManaged(); }
 
     public void saveConfig(KnowledgeBaseNotionConfigForm form) {
         NotionConfig current = loadConfig(false);
         NotionConfig merged = mergeConfig(current, form);
         validateSourceReferenceFormat(merged.sourceUrl());
+        if (normalizeAuthors(form.getAuthors()).isEmpty()) throw new IllegalStateException("Укажите хотя бы одного автора для импорта.");
+        requireImportSection(merged.sectionId());
         Map<String, Object> settings = new LinkedHashMap<>(sharedConfigService.loadSettings());
         settings.put(SETTINGS_KEY, toSettingsMap(merged));
+        tokenService.update(form.getToken(), form.isClearSavedToken());
         sharedConfigService.saveSettings(settings);
     }
 
@@ -129,6 +139,7 @@ public class KnowledgeBaseNotionService {
     public ConnectionCheckResult testConnection() {
         NotionConfig config = loadConfig(true);
         QueryResult result = queryPages(config);
+        if (!result.matchedPages().isEmpty()) fetchPageMarkdown(config.token(), result.matchedPages().get(0).path("id").asText());
         return new ConnectionCheckResult(result.mode(), result.matchedPages().size(), result.totalPages(), config.sourceUrl());
     }
 
@@ -164,6 +175,10 @@ public class KnowledgeBaseNotionService {
 
     public ImportResult syncLinkedArticlesFromNotion() {
         return runTrackedSync("scheduler", this::syncLinkedArticlesInternal);
+    }
+
+    public ImportResult syncAllArticlesFromNotion() {
+        return runTrackedSync("scheduler", this::importChangedArticlesInternal);
     }
 
     public ImportResult syncArticleById(Long articleId) {
@@ -260,6 +275,7 @@ public class KnowledgeBaseNotionService {
                 .findFirstByExternalSourceAndExternalId(NOTION_SOURCE, article.externalId())
                 .orElseGet(KnowledgeArticle::new);
             boolean isNew = entity.getId() == null;
+            if (isNew) entity.setSectionId(requireImportSection(config.sectionId()));
             entity = applyImportedArticle(entity, article, config.token(), page);
             if (isNew) {
                 created++;
@@ -314,7 +330,7 @@ public class KnowledgeBaseNotionService {
         NotionConfig config = new NotionConfig(
             asBoolean(configMap.get("enabled")),
             stringValue(configMap.get("source_url")),
-            stringValue(configMap.get("token")),
+            requireReady ? tokenService.load() : "",
             authors.isEmpty() ? DEFAULT_AUTHORS : authors,
             defaultIfBlank(stringValue(configMap.get("title_property")), "Name"),
             defaultIfBlank(stringValue(configMap.get("author_property")), "Автор"),
@@ -323,7 +339,8 @@ public class KnowledgeBaseNotionService {
             defaultIfBlank(stringValue(configMap.get("article_type_property")), "Тип статьи"),
             defaultIfBlank(stringValue(configMap.get("direction_property")), "Направление"),
             defaultIfBlank(stringValue(configMap.get("direction_subtype_property")), "Поднаправление"),
-            defaultIfBlank(stringValue(configMap.get("status_property")), "Статус")
+            defaultIfBlank(stringValue(configMap.get("status_property")), "Статус"),
+            parseSectionId(configMap.get("section_id"))
         );
         if (requireReady) {
             validateConfig(config);
@@ -345,7 +362,8 @@ public class KnowledgeBaseNotionService {
             defaultIfBlank(trim(form.getArticleTypeProperty()), "Тип статьи"),
             defaultIfBlank(trim(form.getDirectionProperty()), "Направление"),
             defaultIfBlank(trim(form.getDirectionSubtypeProperty()), "Поднаправление"),
-            defaultIfBlank(trim(form.getStatusProperty()), "Статус")
+            defaultIfBlank(trim(form.getStatusProperty()), "Статус"),
+            form.getSectionId()
         );
     }
 
@@ -363,7 +381,7 @@ public class KnowledgeBaseNotionService {
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("enabled", config.enabled());
         result.put("source_url", config.sourceUrl());
-        result.put("token", config.token());
+        result.put("section_id", config.sectionId());
         result.put("authors", config.authors());
         result.put("title_property", config.titleProperty());
         result.put("author_property", config.authorProperty());
@@ -383,71 +401,75 @@ public class KnowledgeBaseNotionService {
         if (!StringUtils.hasText(config.token())) {
             throw new IllegalStateException("Не задан integration token Notion.");
         }
-        if (!StringUtils.hasText(config.sourceUrl())) {
-            throw new IllegalStateException("Не задана ссылка или ID базы Notion.");
-        }
         validateSourceReferenceFormat(config.sourceUrl());
+        requireImportSection(config.sectionId());
     }
+
+    private Long parseSectionId(Object raw) {
+        try { return raw == null ? null : Long.valueOf(raw.toString()); }
+        catch (NumberFormatException ex) { throw new IllegalStateException("Некорректный раздел импорта Notion."); }
+    }
+
+    private Long requireImportSection(Long configured) {
+        List<Long> ids = configured == null
+                ? jdbc.queryForList("SELECT id FROM knowledge_sections WHERE code = 'general'", Long.class)
+                : jdbc.queryForList("SELECT id FROM knowledge_sections WHERE id = ?", Long.class, configured);
+        if (ids.size() != 1) throw new IllegalStateException("Выберите существующий раздел для новых статей Notion.");
+        return ids.get(0);
+    }
+
+    @Transactional(readOnly = true)
+    public Long resolveImportSectionId(Long configured) { return requireImportSection(configured); }
 
     private QueryResult queryPages(NotionConfig config) {
-        String sourceId = extractSourceId(config.sourceUrl());
-        String resolvedDataSourceId = resolveDataSourceId(config.token(), sourceId);
-        ApiResult result = StringUtils.hasText(resolvedDataSourceId)
-            ? queryDataSource(config.token(), resolvedDataSourceId)
-            : queryLegacyDatabase(config.token(), sourceId);
-        if (!result.success()) {
-            throw new IllegalStateException(decorateNotionApiMessage(sourceId, result.message()));
-        }
-
-        List<JsonNode> totalPages = collectResults(result.body());
+        List<JsonNode> totalPages = catalogService.discover(config.token(), config.sourceUrl());
         Set<String> authorFilter = normalizeAuthorSet(config.authors());
         Map<String, String> relationDisplayCache = new HashMap<>();
+        Map<String, JsonNode> users = new HashMap<>();
         List<JsonNode> matchedPages = new ArrayList<>();
         for (JsonNode page : totalPages) {
-            JsonNode authorProperty = findProperty(page.path("properties"), config.authorProperty(), null);
-            if (matchesAuthors(authorProperty, authorFilter, config.token(), relationDisplayCache)) {
-                matchedPages.add(page);
-            }
-        }
-        return new QueryResult(result.mode(), totalPages.size(), matchedPages);
-    }
-
-    private String resolveDataSourceId(String token, String sourceId) {
-        ApiResult directQuery = queryDataSource(token, sourceId);
-        if (directQuery.success()) {
-            return sourceId;
-        }
-        ApiResult databaseInfo = retrieveDatabase(token, sourceId);
-        if (databaseInfo.success()) {
-            JsonNode dataSources = databaseInfo.body().path("data_sources");
-            if (dataSources.isArray() && dataSources.size() > 0) {
-                String resolved = dataSources.get(0).path("id").asText(null);
-                if (StringUtils.hasText(resolved)) {
-                    return resolved;
+            JsonNode author = findProperty(page.path("properties"), config.authorProperty(), null);
+            if (author != null) {
+                String type = author.path("type").asText();
+                if (("people".equals(type) || "relation".equals(type)) && author.hasNonNull("id")
+                        && (author.path("has_more").asBoolean() || author.path(type).size() >= 25)) {
+                    String propertyId = org.springframework.web.util.UriUtils.encodePathSegment(
+                            URLDecoder.decode(author.path("id").asText(), StandardCharsets.UTF_8), StandardCharsets.UTF_8);
+                    JsonNode propertyItems = notionApi.list(config.token(), "/pages/" + page.path("id").asText()
+                            + "/properties/" + propertyId, null);
+                    var expanded = ((com.fasterxml.jackson.databind.node.ObjectNode)author).deepCopy();
+                    var values = expanded.putArray(type);
+                    propertyItems.path("results").forEach(item -> {
+                        JsonNode value = item.path(type);
+                        if (value.isArray()) value.forEach(values::add); else if (!value.isMissingNode()) values.add(value);
+                    });
+                    ((com.fasterxml.jackson.databind.node.ObjectNode)page.path("properties")).set(config.authorProperty(),expanded);
+                    author = expanded;
+                }
+                if ("people".equals(type)) for (JsonNode person : author.path("people")) {
+                    String id = person.path("id").asText("");
+                    if (!id.isBlank() && !person.hasNonNull("name")) {
+                        JsonNode user = users.computeIfAbsent(id, key -> notionApi.get(config.token(), "/users/" + key));
+                        ((com.fasterxml.jackson.databind.node.ObjectNode)person).setAll((com.fasterxml.jackson.databind.node.ObjectNode)user);
+                    }
                 }
             }
-            throw new IllegalStateException(buildMissingDataSourceMessage(sourceId, null));
+            if (author == null || author.isMissingNode() || author.isNull()) {
+                JsonNode creator = page.path("created_by");
+                String userId = creator.path("id").asText("");
+                if (!userId.isBlank() && !creator.hasNonNull("name"))
+                    creator = users.computeIfAbsent(userId, id -> notionApi.get(config.token(), "/users/" + id));
+                var synthetic = objectMapper.createObjectNode().put("type", "created_by");
+                synthetic.set("created_by", creator);
+                ((com.fasterxml.jackson.databind.node.ObjectNode) page).withObject("/properties").set(config.authorProperty(), synthetic);
+                author = synthetic;
+            }
+            if (matchesAuthors(author, authorFilter, config.token(), relationDisplayCache)) matchedPages.add(page);
         }
-        if (containsMissingDataSourceAccessMessage(databaseInfo.message())) {
-            throw new IllegalStateException(buildMissingDataSourceMessage(sourceId, databaseInfo.message()));
-        }
-        return null;
+        return new QueryResult("all_accessible", totalPages.size(), matchedPages);
     }
 
-    private ApiResult queryDataSource(String token, String dataSourceId) {
-        String url = "https://api.notion.com/v1/data_sources/" + dataSourceId + "/query";
-        return executePagedPost(token, NOTION_VERSION, url, "data_source");
-    }
 
-    private ApiResult queryLegacyDatabase(String token, String databaseId) {
-        String url = "https://api.notion.com/v1/databases/" + databaseId + "/query";
-        return executePagedPost(token, LEGACY_NOTION_VERSION, url, "database");
-    }
-
-    private ApiResult retrieveDatabase(String token, String databaseId) {
-        String url = "https://api.notion.com/v1/databases/" + databaseId;
-        return executeGet(token, NOTION_VERSION, url, "database");
-    }
 
     private JsonNode retrievePage(String token, String pageId) {
         ApiResult result = executeGet(token, NOTION_VERSION, "https://api.notion.com/v1/pages/" + pageId, "page");
@@ -457,63 +479,11 @@ public class KnowledgeBaseNotionService {
         return result.body();
     }
 
-    private ApiResult executePagedPost(String token, String notionVersion, String url, String mode) {
-        JsonNode root = null;
-        String nextCursor = null;
-        try {
-            do {
-                Map<String, Object> payload = new LinkedHashMap<>();
-                payload.put("page_size", 100);
-                if (StringUtils.hasText(nextCursor)) {
-                    payload.put("start_cursor", nextCursor);
-                }
-                HttpRequest request = HttpRequest.newBuilder(URI.create(url))
-                    .header("Authorization", "Bearer " + token)
-                    .header("Notion-Version", notionVersion)
-                    .header("Content-Type", "application/json")
-                    .timeout(Duration.ofSeconds(30))
-                    .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(payload)))
-                    .build();
-                HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-                JsonNode body = readJson(response.body());
-                if (response.statusCode() >= 400) {
-                    return new ApiResult(false, mode, body, extractApiError(body, "Не удалось выполнить запрос к Notion."));
-                }
-                if (root == null) {
-                    root = body.deepCopy();
-                } else {
-                    appendResults(root, body.path("results"));
-                }
-                nextCursor = body.path("has_more").asBoolean(false) ? body.path("next_cursor").asText(null) : null;
-            } while (StringUtils.hasText(nextCursor));
-        } catch (IOException ex) {
-            throw new IllegalStateException("Не удалось сериализовать запрос к Notion: " + ex.getMessage(), ex);
-        } catch (InterruptedException ex) {
-            Thread.currentThread().interrupt();
-            throw new IllegalStateException("Запрос к Notion был прерван.", ex);
-        }
-        return new ApiResult(true, mode, root != null ? root : objectMapper.createObjectNode(), null);
-    }
-
     private ApiResult executeGet(String token, String notionVersion, String url, String mode) {
         try {
-            HttpRequest request = HttpRequest.newBuilder(URI.create(url))
-                .header("Authorization", "Bearer " + token)
-                .header("Notion-Version", notionVersion)
-                .timeout(Duration.ofSeconds(30))
-                .GET()
-                .build();
-            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-            JsonNode body = readJson(response.body());
-            if (response.statusCode() >= 400) {
-                return new ApiResult(false, mode, body, extractApiError(body, "Не удалось получить данные из Notion."));
-            }
-            return new ApiResult(true, mode, body, null);
-        } catch (IOException ex) {
-            throw new IllegalStateException("Не удалось прочитать ответ Notion: " + ex.getMessage(), ex);
-        } catch (InterruptedException ex) {
-            Thread.currentThread().interrupt();
-            throw new IllegalStateException("Запрос к Notion был прерван.", ex);
+            return new ApiResult(true, mode, notionApi.get(token, url.substring("https://api.notion.com/v1".length())), null);
+        } catch (NotionApiClient.ApiException ex) {
+            return new ApiResult(false, mode, objectMapper.createObjectNode(), ex.getMessage());
         }
     }
 
@@ -681,16 +651,44 @@ public class KnowledgeBaseNotionService {
     }
 
     private String fetchPageMarkdown(String token, String pageId) {
+        return fetchPageMarkdown(token, pageId, new HashSet<>());
+    }
+
+    private String fetchPageMarkdown(String token, String pageId, Set<String> ancestors) {
+        if (ancestors.size() >= 128 || !ancestors.add(pageId))
+            throw new IllegalStateException("Notion вернул циклическую структуру текста; неполная версия не сохранена.");
+        try {
         String url = "https://api.notion.com/v1/pages/" + pageId + "/markdown";
         ApiResult result = executeGet(token, NOTION_VERSION, url, "page_markdown");
         if (!result.success()) {
             throw new IllegalStateException(result.message());
         }
-        String markdown = result.body().path("markdown").asText(null);
+        String markdown = result.body().path("markdown").asText("");
+        JsonNode missing = result.body().path("unknown_block_ids");
+        if (result.body().path("truncated").asBoolean() && missing.size() == 0) {
+            throw new IllegalStateException("Notion вернул неполный текст статьи " + pageId
+                + ". Проверьте доступ к вложенным блокам; неполная версия не сохранена.");
+        }
+        for (JsonNode block : missing) {
+            String id = block.asText();
+            String content = fetchPageMarkdown(token, id, ancestors);
+            Matcher unknown = Pattern.compile("<unknown\\b[^>]*>").matcher(markdown);
+            StringBuilder completed = new StringBuilder();
+            boolean replaced = false;
+            while (unknown.find()) {
+                if (unknown.group().replace("-", "").toLowerCase(Locale.ROOT).contains(id.replace("-", "").toLowerCase(Locale.ROOT))) {
+                    unknown.appendReplacement(completed, Matcher.quoteReplacement(content)); replaced = true;
+                }
+            }
+            unknown.appendTail(completed);
+            if (!replaced) throw new IllegalStateException("Не удалось восстановить порядок блоков Notion; неполная версия не сохранена.");
+            markdown = completed.toString();
+        }
         if (!StringUtils.hasText(markdown)) {
             log.warn("Notion page {} returned empty markdown payload", pageId);
         }
         return markdown;
+        } finally { ancestors.remove(pageId); }
     }
 
     private void syncImportedAttachments(String token, KnowledgeArticle article, JsonNode page, String markdown) {
@@ -706,6 +704,7 @@ public class KnowledgeBaseNotionService {
                 existingImportedFiles.put(file.getStoredPath(), file);
             }
         }
+        boolean complete = true;
         for (NotionAttachmentRef attachment : remoteAttachments) {
             try {
                 StoredAttachment storedAttachment = downloadAndStoreAttachment(article, attachment);
@@ -725,9 +724,11 @@ public class KnowledgeBaseNotionService {
                 file.setUploadedAt(storedAttachment.uploadedAt());
                 knowledgeArticleFileRepository.save(file);
             } catch (Exception ex) {
-                log.warn("Failed to import Notion attachment {} for article {}: {}", attachment.url(), article.getExternalId(), ex.getMessage());
+                complete = false;
+                log.warn("Failed to import Notion attachment for article {}: {}", article.getExternalId(), ex.getMessage());
             }
         }
+        if (!complete) return;
         for (KnowledgeArticleFile staleFile : existingImportedFiles.values()) {
             try {
                 attachmentService.deleteKnowledgeBaseFile(staleFile.getStoredPath());
@@ -786,8 +787,7 @@ public class KnowledgeBaseNotionService {
         }
         ApiResult result = listBlockChildren(token, blockId);
         if (!result.success()) {
-            log.warn("Notion block children request failed for {}: {}", blockId, result.message());
-            return;
+            throw new IllegalStateException("Не удалось получить вложения Notion: " + result.message());
         }
         for (JsonNode block : collectResults(result.body())) {
             collectAttachmentFromBlock(block, attachments);
@@ -807,39 +807,12 @@ public class KnowledgeBaseNotionService {
     }
 
     private ApiResult executePagedGet(String token, String notionVersion, String baseUrl, String mode) {
-        JsonNode root = null;
-        String nextCursor = null;
         try {
-            do {
-                String url = baseUrl;
-                if (StringUtils.hasText(nextCursor)) {
-                    url += (baseUrl.contains("?") ? "&" : "?") + "start_cursor=" + URLEncoder.encode(nextCursor, StandardCharsets.UTF_8);
-                }
-                HttpRequest request = HttpRequest.newBuilder(URI.create(url))
-                    .header("Authorization", "Bearer " + token)
-                    .header("Notion-Version", notionVersion)
-                    .timeout(Duration.ofSeconds(30))
-                    .GET()
-                    .build();
-                HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-                JsonNode body = readJson(response.body());
-                if (response.statusCode() >= 400) {
-                    return new ApiResult(false, mode, body, extractApiError(body, "Не удалось получить данные из Notion."));
-                }
-                if (root == null) {
-                    root = body.deepCopy();
-                } else {
-                    appendResults(root, body.path("results"));
-                }
-                nextCursor = body.path("has_more").asBoolean(false) ? body.path("next_cursor").asText(null) : null;
-            } while (StringUtils.hasText(nextCursor));
-        } catch (IOException ex) {
-            throw new IllegalStateException("Не удалось прочитать ответ Notion: " + ex.getMessage(), ex);
-        } catch (InterruptedException ex) {
-            Thread.currentThread().interrupt();
-            throw new IllegalStateException("Запрос к Notion был прерван.", ex);
+            String path = baseUrl.substring("https://api.notion.com/v1".length()).replace("?page_size=100", "");
+            return new ApiResult(true, mode, notionApi.list(token, path, null), null);
+        } catch (NotionApiClient.ApiException ex) {
+            return new ApiResult(false, mode, objectMapper.createObjectNode(), ex.getMessage());
         }
-        return new ApiResult(true, mode, root != null ? root : objectMapper.createObjectNode(), null);
     }
 
     private void collectAttachmentFromBlock(JsonNode block, Map<String, NotionAttachmentRef> attachments) {
@@ -898,41 +871,15 @@ public class KnowledgeBaseNotionService {
         if (!StringUtils.hasText(attachment.url())) {
             return null;
         }
-        HttpRequest request = HttpRequest.newBuilder(URI.create(attachment.url()))
-            .timeout(Duration.ofSeconds(60))
-            .GET()
-            .build();
-        HttpResponse<java.io.InputStream> response = httpClient.send(request, HttpResponse.BodyHandlers.ofInputStream());
-        if (response.statusCode() >= 400) {
-            log.warn("Notion attachment download failed for {} with status {}", attachment.url(), response.statusCode());
-            return null;
+        try (var response = attachmentDownloader.download(attachment.url())) {
+            String originalName = firstNonBlank(attachment.originalName(),
+                extractFileNameFromContentDisposition(response.headers().firstValue("Content-Disposition").orElse(null)),
+                extractFileNameFromUrl(attachment.url()), "attachment.bin");
+            String storedName = buildStoredAttachmentName(article.getExternalId(), attachment.url(), originalName);
+            String mimeType = firstNonBlank(response.headers().firstValue("Content-Type").orElse(null), attachment.mimeType(), "application/octet-stream");
+            var metadata = attachmentService.storeImportedKnowledgeBaseFile(storedName, originalName, mimeType, response.body());
+            return new StoredAttachment(metadata.originalName(), metadata.storedName(), metadata.mimeType(), metadata.size(), metadata.uploadedAt());
         }
-        String originalName = resolveAttachmentFileName(attachment, response);
-        String storedName = buildStoredAttachmentName(article.getExternalId(), attachment.url(), originalName);
-        String mimeType = firstNonBlank(
-            response.headers().firstValue("Content-Type").orElse(null),
-            attachment.mimeType(),
-            "application/octet-stream"
-        );
-        try (var body = response.body()) {
-            var metadata = attachmentService.storeImportedKnowledgeBaseFile(storedName, originalName, mimeType, body);
-            return new StoredAttachment(
-                metadata.originalName(),
-                metadata.storedName(),
-                metadata.mimeType(),
-                metadata.size(),
-                metadata.uploadedAt()
-            );
-        }
-    }
-
-    private String resolveAttachmentFileName(NotionAttachmentRef attachment, HttpResponse<?> response) {
-        return firstNonBlank(
-            trim(attachment.originalName()),
-            extractFileNameFromContentDisposition(response.headers().firstValue("Content-Disposition").orElse(null)),
-            extractFileNameFromUrl(attachment.url()),
-            "attachment.bin"
-        );
     }
 
     private String buildStoredAttachmentName(String externalId, String url, String originalName) {
@@ -1271,55 +1218,8 @@ public class KnowledgeBaseNotionService {
         return false;
     }
 
-    private String extractSourceId(String rawSource) {
-        String source = trim(rawSource);
-        if (!StringUtils.hasText(source)) {
-            throw new IllegalStateException("Не задана ссылка или ID базы Notion.");
-        }
-        validateSourceReferenceFormat(source);
-        try {
-            URI uri = URI.create(source);
-            String path = uri.getPath();
-            if (StringUtils.hasText(path)) {
-                for (String segment : path.split("/")) {
-                    String candidate = extractUuid(segment);
-                    if (StringUtils.hasText(candidate)) {
-                        return candidate;
-                    }
-                }
-            }
-        } catch (IllegalArgumentException ignored) {
-        }
-        String direct = extractUuid(source);
-        if (!StringUtils.hasText(direct)) {
-            throw new IllegalStateException("Не удалось извлечь ID базы Notion из ссылки.");
-        }
-        return direct;
-    }
-
     void validateSourceReferenceFormat(String rawSource) {
-        String source = trim(rawSource);
-        if (!StringUtils.hasText(source)) {
-            return;
-        }
-        if (StringUtils.hasText(extractUuid(source))) {
-            return;
-        }
-        try {
-            URI uri = URI.create(source);
-            String host = trim(uri.getHost());
-            String path = trim(uri.getPath());
-            String normalizedPath = path != null ? path.replace("/", "") : "";
-            if (StringUtils.hasText(host) && host.contains("notion.so") && !StringUtils.hasText(normalizedPath)) {
-                throw new IllegalStateException(
-                    "Укажите ссылку на конкретную базу Notion или прямой UUID data source. Главная страница Notion без UUID не подходит."
-                );
-            }
-        } catch (IllegalArgumentException ignored) {
-        }
-        throw new IllegalStateException(
-            "Не удалось извлечь UUID из значения источника Notion. Укажите ссылку на конкретную базу или прямой UUID data source / database."
-        );
+        NotionCatalogService.rootIds(rawSource);
     }
 
     String decorateNotionApiMessage(String sourceIdOrUrl, String message) {
@@ -1366,21 +1266,6 @@ public class KnowledgeBaseNotionService {
         );
     }
 
-    private JsonNode readJson(String body) throws IOException {
-        if (!StringUtils.hasText(body)) {
-            return objectMapper.createObjectNode();
-        }
-        return objectMapper.readTree(body);
-    }
-
-    private String extractApiError(JsonNode body, String fallback) {
-        if (body == null || body.isMissingNode()) {
-            return fallback;
-        }
-        String message = body.path("message").asText(null);
-        return StringUtils.hasText(message) ? message : fallback;
-    }
-
     private List<JsonNode> collectResults(JsonNode root) {
         List<JsonNode> results = new ArrayList<>();
         if (root == null || root.isMissingNode()) {
@@ -1388,17 +1273,6 @@ public class KnowledgeBaseNotionService {
         }
         root.path("results").forEach(results::add);
         return results;
-    }
-
-    private void appendResults(JsonNode root, JsonNode additions) {
-        if (root == null || additions == null || !additions.isArray()) {
-            return;
-        }
-        JsonNode existing = root.path("results");
-        if (!existing.isArray()) {
-            return;
-        }
-        additions.forEach(item -> ((com.fasterxml.jackson.databind.node.ArrayNode) existing).add(item));
     }
 
     private List<String> splitCompositeValue(String value) {
@@ -1530,7 +1404,8 @@ public class KnowledgeBaseNotionService {
                                 String articleTypeProperty,
                                 String directionProperty,
                                 String directionSubtypeProperty,
-                                String statusProperty) {
+                                String statusProperty,
+                                Long sectionId) {
     }
 
     private record QueryResult(String mode, int totalPages, List<JsonNode> matchedPages) {

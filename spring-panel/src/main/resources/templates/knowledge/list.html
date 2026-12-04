@@ -7,8 +7,8 @@
     <title>База знаний — iguana</title>
     <link rel="stylesheet" href="/vendor/bootstrap/5.3.3/bootstrap.min.css" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
     <th:block th:replace="~{fragments/ui-head :: uiHead}"></th:block>
-    <link rel="stylesheet" th:href="@{/css/style.css(v='20261127-modules-330')}">
-	<link rel="stylesheet" th:href="@{/css/app.css(v='20261127-modules-330')}">
+    <link rel="stylesheet" th:href="@{/css/style.css(v='20261204-notion-344')}">
+	<link rel="stylesheet" th:href="@{/css/app.css(v='20261204-notion-344')}">
 	<link rel="stylesheet" th:href="@{/css/sidebar.css(v='20261119-refined-r1')}">
 </head>
 <body class="with-sidebar sidebar-pinned" data-ui-page="knowledge">
@@ -50,12 +50,13 @@
     <nav class="nav nav-tabs mb-4" aria-label="Разделы базы знаний" data-knowledge-tabs>
         <a class="nav-link active" aria-current="page" th:href="@{/knowledge-base}">Статьи</a>
         <a class="nav-link" th:href="@{/knowledge-base/notes}">Заметки</a>
+        <button th:if="${canManageNotion}" type="button" class="btn btn-sm btn-outline-secondary ms-auto mb-1" data-bs-toggle="offcanvas" data-bs-target="#notionPanel" aria-controls="notionPanel"><i class="bi bi-sliders me-1" aria-hidden="true"></i>Notion</button>
     </nav>
 
     <div class="card mb-4 ops-section-card">
         <div class="card-body">
             <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
-                <div><h2 class="h5 mb-0">Разделы</h2><p class="small text-muted mb-0">Доступные вам разделы базы знаний.</p></div>
+                <div class="d-flex align-items-center gap-2"><h2 class="h5 mb-0">Разделы</h2><button type="button" class="kb-section-help" data-bs-toggle="tooltip" data-bs-title="Доступные вам разделы базы знаний." aria-label="О разделах базы знаний"><i class="bi bi-info-circle" aria-hidden="true"></i></button></div>
             </div>
             <p class="text-muted mb-0" th:if="${#lists.isEmpty(sections)}">Нет доступных разделов.</p>
             <div class="d-flex flex-wrap gap-2" th:if="${!#lists.isEmpty(sections)}">
@@ -70,12 +71,25 @@
         </div>
     </div>
 
-    <div class="card mb-4 kb-import-card ops-section-card" id="notion-import">
+    <aside class="offcanvas offcanvas-end kb-notion-panel" tabindex="-1" id="notionPanel" aria-labelledby="notionPanelTitle" th:if="${canManageNotion}">
+        <div class="offcanvas-header"><h2 class="offcanvas-title h5" id="notionPanelTitle">Notion</h2><button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Закрыть панель Notion"></button></div>
+        <div class="offcanvas-body">
+            <div class="alert mb-3"
+                 th:if="${notionMessage}"
+                 th:classappend="${notionMessageType} == 'success' ? ' alert-success' : ' alert-danger'"
+                 th:text="${notionMessage}"></div>
+            <nav class="nav nav-pills gap-2 mb-3" role="tablist" aria-label="Управление Notion">
+                <button class="nav-link active" id="notionOverviewTab" type="button" data-bs-toggle="tab" data-bs-target="#notionOverview" role="tab" aria-selected="true" aria-controls="notionOverview">Обзор</button>
+                <button class="nav-link" id="notionConnectionTab" type="button" data-bs-toggle="tab" data-bs-target="#notionConnection" role="tab" aria-selected="false" aria-controls="notionConnection">Подключение</button>
+                <button class="nav-link" id="notionImportTab" type="button" data-bs-toggle="tab" data-bs-target="#notionImport" role="tab" aria-selected="false" aria-controls="notionImport">Импорт</button>
+            </nav>
+            <div class="tab-content">
+                <section class="tab-pane fade show active" id="notionOverview" role="tabpanel" aria-labelledby="notionOverviewTab">    <div class="card mb-4 kb-import-card ops-section-card" id="notion-import">
         <div class="card-body">
             <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
                 <div class="kb-notion-heading">
                     <h2 class="h5 mb-0">Интеграция Notion</h2>
-                    <p class="text-muted mb-0" data-content-disclosure-help data-disclosure-label="Об интеграции Notion">Подключение по internal integration token и импорт статей выбранных авторов в локальную базу знаний.</p>
+                    <p class="text-muted mb-0" data-content-disclosure-help data-disclosure-label="Об интеграции Notion">Все доступные каталоги и вложенные страницы. Импортируются статьи выбранных авторов.</p>
                 </div>
                 <div class="kb-notion-header-actions" aria-label="Действия интеграции Notion">
                     <span class="badge text-bg-light border kb-notion-token-badge" th:text="${notionHasToken} ? 'Токен сохранён' : 'Токен не сохранён'"></span>
@@ -97,17 +111,14 @@
                             <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
                         </button>
                     </form>
-                    <button class="btn btn-outline-secondary btn-sm kb-settings-action" type="button" data-bs-toggle="modal" data-bs-target="#notionSettingsModal">
+                    <button class="btn btn-outline-secondary btn-sm kb-settings-action" type="button" data-action="notion-open-connection">
                         <i class="bi bi-gear" aria-hidden="true"></i>
                         <span>Настройки интеграции</span>
                     </button>
                 </div>
             </div>
 
-            <div class="alert mb-3"
-                 th:if="${notionMessage}"
-                 th:classappend="${notionMessageType} == 'success' ? ' alert-success' : ' alert-danger'"
-                 th:text="${notionMessage}"></div>
+
 
             <div class="kb-notion-status-grid mb-3">
                 <div class="kb-notion-status-card">
@@ -117,8 +128,8 @@
                 </div>
                 <div class="kb-notion-status-card">
                     <div class="kb-notion-status-label">Источник</div>
-                    <div class="kb-notion-status-value" th:text="${#strings.isEmpty(notionConfig.sourceUrl)} ? 'Не задан' : 'Подключён'"></div>
-                    <div class="kb-notion-status-meta" tabindex="0" th:title="${#strings.isEmpty(notionConfig.sourceUrl)} ? 'URL или UUID базы Notion пока не указан.' : notionConfig.sourceUrl" th:text="${#strings.isEmpty(notionConfig.sourceUrl)} ? 'URL или UUID базы Notion пока не указан.' : notionConfig.sourceUrl"></div>
+                    <div class="kb-notion-status-value" th:text="'Все доступные каталоги'"></div>
+                    <div class="kb-notion-status-meta" tabindex="0" th:title="${#strings.isEmpty(notionConfig.sourceUrl)} ? 'Обход доступных интеграции страниц и источников данных.' : notionConfig.sourceUrl" th:text="${#strings.isEmpty(notionConfig.sourceUrl)} ? 'Обход доступных интеграции страниц и источников данных.' : notionConfig.sourceUrl"></div>
                 </div>
                 <div class="kb-notion-status-card">
                     <div class="kb-notion-status-label">Фильтр авторов</div>
@@ -172,10 +183,99 @@
                     </div>
                     <p class="small text-success mb-0 mt-3" th:if="${notionSyncStatus.message != null}" th:text="${notionSyncStatus.message}"></p>
                     <p class="small text-danger mb-0 mt-3" th:if="${notionSyncStatus.error != null}" th:text="${notionSyncStatus.error}"></p>
-                    <p class="small text-muted mb-0 mt-2">Фоновая синхронизация уже импортированных статей из Notion запускается автоматически по расписанию сервера.</p>
+                    <p class="small text-muted mb-0 mt-2">Новые и изменённые статьи выбранных авторов синхронизируются по расписанию сервера.</p>
                 </div>
             </div>
 
+        </div>
+    </div>
+</section>
+                <section class="tab-pane fade" id="notionConnection" role="tabpanel" aria-labelledby="notionConnectionTab">    <div>
+        <div class="kb-notion-connection">
+            <form th:action="@{/knowledge-base/notion/settings}" method="post" class="kb-notion-connection-form">
+                <div class="mb-3">
+                    <div>
+                        <h5 class="modal-title">Настройки интеграции Notion</h5>
+                        <div class="small text-muted">Подключение ко всем доступным интеграции каталогам Notion.</div>
+                    </div>
+
+                </div>
+                <div class="mb-3">
+                    <input type="hidden" name="_csrf" th:value="${_csrf.token}">
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="notionEnabled" name="enabled" th:checked="${notionConfig.enabled}">
+                                <label class="form-check-label" for="notionEnabled">Включить интеграцию Notion для базы знаний</label>
+                            </div>
+                        </div>
+                        <div class="col-12 col-xl-7">
+                            <label class="form-label">Корневые страницы и базы (необязательно)</label>
+                            <textarea class="form-control" name="sourceUrl" rows="3" th:text="${notionConfig.sourceUrl}" placeholder="URL или UUID, по одному на строку"></textarea><div class="form-text">Обходим все доступные каталоги. Указанные корни дополнительно обходятся напрямую, независимо от поискового индекса Notion.</div>
+                        </div>
+                        <div class="col-12 col-xl-5">
+                            <label class="form-label">Integration token</label>
+                            <input class="form-control" type="password" name="token" value="" placeholder="ntn_..." autocomplete="new-password" th:disabled="${notionTokenExternal}">
+                            <div class="form-text" th:text="${notionTokenExternal} ? 'Токен задан на сервере через NOTION_TOKEN.' : 'Токен хранится отдельно в зашифрованном виде. Пустое поле сохраняет текущий секрет.'"></div>
+                        </div>
+                        <div class="col-12">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="notionClearSavedToken" name="clearSavedToken" th:checked="${notionConfig.clearSavedToken}" th:disabled="${notionTokenExternal}">
+                                <label class="form-check-label" for="notionClearSavedToken">Удалить сохранённый token Notion</label>
+                            </div>
+                            <div class="form-text">Опция удаляет сохранённый токен. Токен из окружения меняется на сервере.</div>
+                        </div>
+                        <div class="col-12"><label class="form-label" for="notionImportSection">Раздел для новых статей</label><select class="form-select" id="notionImportSection" name="sectionId"><option value="">Общее</option><option th:each="section : ${sections}" th:value="${section.id}" th:text="${#strings.repeat('— ', section.depth) + section.title}" th:selected="${notionConfig.sectionId != null and notionConfig.sectionId == section.id}"></option></select><div class="form-text">Новые статьи наследуют права выбранного раздела. Раздел существующих статей сохраняется.</div></div>
+                        <div class="col-12 col-xl-4">
+                            <label class="form-label">Поле заголовка</label>
+                            <input class="form-control" type="text" name="titleProperty" th:value="${notionConfig.titleProperty}">
+                        </div>
+                        <div class="col-12 col-xl-4">
+                            <label class="form-label">Поле автора</label>
+                            <input class="form-control" type="text" name="authorProperty" th:value="${notionConfig.authorProperty}">
+                        </div>
+                        <div class="col-12 col-xl-4">
+                            <label class="form-label">Поле краткого описания</label>
+                            <input class="form-control" type="text" name="summaryProperty" th:value="${notionConfig.summaryProperty}">
+                        </div>
+                        <div class="col-12 col-md-6 col-xl-3">
+                            <label class="form-label">Поле подразделения</label>
+                            <input class="form-control" type="text" name="departmentProperty" th:value="${notionConfig.departmentProperty}">
+                        </div>
+                        <div class="col-12 col-md-6 col-xl-3">
+                            <label class="form-label">Поле типа статьи</label>
+                            <input class="form-control" type="text" name="articleTypeProperty" th:value="${notionConfig.articleTypeProperty}">
+                        </div>
+                        <div class="col-12 col-md-6 col-xl-3">
+                            <label class="form-label">Поле направления</label>
+                            <input class="form-control" type="text" name="directionProperty" th:value="${notionConfig.directionProperty}">
+                        </div>
+                        <div class="col-12 col-md-6 col-xl-3">
+                            <label class="form-label">Поле поднаправления</label>
+                            <input class="form-control" type="text" name="directionSubtypeProperty" th:value="${notionConfig.directionSubtypeProperty}">
+                        </div>
+                        <div class="col-12 col-xl-4">
+                            <label class="form-label">Поле статуса</label>
+                            <input class="form-control" type="text" name="statusProperty" th:value="${notionConfig.statusProperty}">
+                        </div>
+                        <div class="col-12 col-xl-8">
+                            <label class="form-label">Авторы для импорта</label>
+                            <textarea class="form-control" name="authors" rows="5" required th:text="${notionConfig.authors}"></textarea>
+                            <div class="form-text">По одному имени на строку. Импортируются только статьи, где поле автора содержит одно из этих значений.</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="d-flex justify-content-end gap-2 border-top pt-3">
+                    <button class="btn btn-outline-secondary" type="button" data-bs-dismiss="offcanvas">Отмена</button>
+                    <button class="btn btn-primary" type="submit">Сохранить подключение</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+</section>
+                <section class="tab-pane fade" id="notionImport" role="tabpanel" aria-labelledby="notionImportTab">
+                    <form th:if="${notionImportPreview == null}" th:action="@{/knowledge-base/notion/import/preview}" method="post"><input type="hidden" name="_csrf" th:value="${_csrf.token}"><p class="small text-muted mb-3">Получить статьи выбранных авторов из всех доступных каталогов и вложенных страниц Notion.</p><button class="btn btn-primary" type="submit">Найти статьи для импорта</button></form>
             <div class="card mt-4 kb-notion-preview" th:if="${notionImportPreview != null}">
                 <div class="card-body">
                     <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-3">
@@ -185,7 +285,7 @@
                                 Найдено <span class="fw-semibold" th:text="${notionImportPreview.matchedPages}"></span>
                                 статей по текущему фильтру авторов из
                                 <span class="fw-semibold" th:text="${notionImportPreview.totalPages}"></span>
-                                записей источника.
+                                страниц во всех доступных каталогах.
                             </p>
                         </div>
                         <span class="badge text-bg-light border" th:text="'Режим: ' + ${notionImportPreview.mode}"></span>
@@ -269,91 +369,10 @@
                     </form>
                 </div>
             </div>
+</section>
+            </div>
         </div>
-    </div>
-
-    <div class="modal fade" id="notionSettingsModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-            <form th:action="@{/knowledge-base/notion/settings}" method="post" class="modal-content">
-                <div class="modal-header">
-                    <div>
-                        <h5 class="modal-title">Настройки интеграции Notion</h5>
-                        <div class="small text-muted">Параметры подключения и маппинга полей вынесены в отдельное окно, чтобы не шуметь в списке статей.</div>
-                    </div>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
-                </div>
-                <div class="modal-body">
-                    <input type="hidden" name="_csrf" th:value="${_csrf.token}">
-                    <div class="row g-3">
-                        <div class="col-12">
-                            <div class="form-check form-switch">
-                                <input class="form-check-input" type="checkbox" id="notionEnabled" name="enabled" th:checked="${notionConfig.enabled}">
-                                <label class="form-check-label" for="notionEnabled">Включить интеграцию Notion для базы знаний</label>
-                            </div>
-                        </div>
-                        <div class="col-12 col-xl-7">
-                            <label class="form-label">Ссылка или ID базы / data source</label>
-                            <input class="form-control" type="text" name="sourceUrl" th:value="${notionConfig.sourceUrl}" placeholder="https://www.notion.so/... или UUID">
-                            <div class="form-text">Поддерживается ссылка на базу Notion или прямой UUID. Если передана ссылка базы, сервис сам попытается найти data source.</div>
-                        </div>
-                        <div class="col-12 col-xl-5">
-                            <label class="form-label">Integration token</label>
-                            <input class="form-control" type="password" name="token" value="" placeholder="secret_...">
-                            <div class="form-text" th:text="${notionHasToken} ? 'Оставьте поле пустым, чтобы сохранить текущий токен.' : 'Токен сохраняется внутри settings.json и не выводится обратно в UI.'"></div>
-                        </div>
-                        <div class="col-12">
-                            <div class="form-check form-switch">
-                                <input class="form-check-input" type="checkbox" id="notionClearSavedToken" name="clearSavedToken" th:checked="${notionConfig.clearSavedToken}">
-                                <label class="form-check-label" for="notionClearSavedToken">Удалить сохранённый token Notion</label>
-                            </div>
-                            <div class="form-text">Пустое поле token ничего не меняет. Эта опция явно очищает секрет из settings.json.</div>
-                        </div>
-                        <div class="col-12 col-xl-4">
-                            <label class="form-label">Поле заголовка</label>
-                            <input class="form-control" type="text" name="titleProperty" th:value="${notionConfig.titleProperty}">
-                        </div>
-                        <div class="col-12 col-xl-4">
-                            <label class="form-label">Поле автора</label>
-                            <input class="form-control" type="text" name="authorProperty" th:value="${notionConfig.authorProperty}">
-                        </div>
-                        <div class="col-12 col-xl-4">
-                            <label class="form-label">Поле краткого описания</label>
-                            <input class="form-control" type="text" name="summaryProperty" th:value="${notionConfig.summaryProperty}">
-                        </div>
-                        <div class="col-12 col-md-6 col-xl-3">
-                            <label class="form-label">Поле подразделения</label>
-                            <input class="form-control" type="text" name="departmentProperty" th:value="${notionConfig.departmentProperty}">
-                        </div>
-                        <div class="col-12 col-md-6 col-xl-3">
-                            <label class="form-label">Поле типа статьи</label>
-                            <input class="form-control" type="text" name="articleTypeProperty" th:value="${notionConfig.articleTypeProperty}">
-                        </div>
-                        <div class="col-12 col-md-6 col-xl-3">
-                            <label class="form-label">Поле направления</label>
-                            <input class="form-control" type="text" name="directionProperty" th:value="${notionConfig.directionProperty}">
-                        </div>
-                        <div class="col-12 col-md-6 col-xl-3">
-                            <label class="form-label">Поле поднаправления</label>
-                            <input class="form-control" type="text" name="directionSubtypeProperty" th:value="${notionConfig.directionSubtypeProperty}">
-                        </div>
-                        <div class="col-12 col-xl-4">
-                            <label class="form-label">Поле статуса</label>
-                            <input class="form-control" type="text" name="statusProperty" th:value="${notionConfig.statusProperty}">
-                        </div>
-                        <div class="col-12 col-xl-8">
-                            <label class="form-label">Авторы для импорта</label>
-                            <textarea class="form-control" name="authors" rows="4" th:text="${notionConfig.authors}"></textarea>
-                            <div class="form-text">По одному имени на строку. Импортируются только статьи, где поле автора содержит одно из этих значений.</div>
-                        </div>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">Отмена</button>
-                    <button class="btn btn-primary" type="submit">Сохранить подключение</button>
-                </div>
-            </form>
-        </div>
-    </div>
+    </aside>
 
     <div class="card kb-index-card ops-section-card">
         <div class="card-body">
@@ -477,10 +496,20 @@
     })();
 
     (function () {
-        const shouldOpenSettings = [[${notionMessage != null and notionMessageType != 'success'}]];
-        const modalElement = document.getElementById('notionSettingsModal');
-        if (!shouldOpenSettings || !modalElement || typeof bootstrap === 'undefined') return;
-        bootstrap.Modal.getOrCreateInstance(modalElement).show();
+        document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(el => bootstrap.Tooltip.getOrCreateInstance(el));
+        const panel = document.getElementById('notionPanel');
+        if (!panel) return;
+        panel.querySelector('[data-action="notion-open-connection"]').addEventListener('click', () => {
+            bootstrap.Tab.getOrCreateInstance(document.getElementById('notionConnectionTab')).show();
+        });
+        const hasPreview = [[${notionImportPreview != null}]];
+        const hasMessage = [[${notionMessage != null}]];
+        const settingsError = [[${notionMessage != null and notionMessageType != 'success'}]];
+        if (hasPreview || hasMessage) {
+            const tab = document.getElementById(hasPreview ? 'notionImportTab' : (settingsError ? 'notionConnectionTab' : 'notionOverviewTab'));
+            bootstrap.Tab.getOrCreateInstance(tab).show();
+            bootstrap.Offcanvas.getOrCreateInstance(panel).show();
+        }
     })();
 </script>
 </body>

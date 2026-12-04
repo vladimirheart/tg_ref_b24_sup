@@ -36,6 +36,8 @@ import java.util.Set;
 @RequestMapping("/knowledge-base")
 @Validated
 public class KnowledgeBaseController {
+    private static final String MANAGE_NOTION = "hasAuthority('PAGE_KNOWLEDGE_BASE') and "
+            + "T(com.example.panel.security.PanelAccessPolicy).has(authentication, 'EDIT_KNOWLEDGE_NOTION_MANAGE')";
 
     private static final Logger log = LoggerFactory.getLogger(KnowledgeBaseController.class);
 
@@ -98,7 +100,7 @@ public class KnowledgeBaseController {
     }
 
     @PostMapping("/{id}/sync-notion")
-    @PreAuthorize("hasAuthority('PAGE_KNOWLEDGE_BASE')")
+    @PreAuthorize(MANAGE_NOTION)
     public String syncArticleFromNotion(@PathVariable Long id,
                                         Authentication authentication,
                                         RedirectAttributes redirectAttributes) {
@@ -232,22 +234,29 @@ public class KnowledgeBaseController {
     }
 
     @PostMapping("/notion/settings")
-    @PreAuthorize("hasAuthority('PAGE_KNOWLEDGE_BASE')")
-    public String saveNotionSettings(KnowledgeBaseNotionConfigForm form, RedirectAttributes redirectAttributes) {
+    @PreAuthorize(MANAGE_NOTION)
+    public String saveNotionSettings(KnowledgeBaseNotionConfigForm form, Authentication authentication, RedirectAttributes redirectAttributes) {
         try {
+            Long destination = knowledgeBaseNotionService.resolveImportSectionId(form.getSectionId());
+            if (!knowledgeAccessService.canEditSection(authentication, destination))
+                throw new org.springframework.security.access.AccessDeniedException("Нет доступа к разделу импорта.");
             knowledgeBaseNotionService.saveConfig(form);
             redirectAttributes.addFlashAttribute("notionMessageType", "success");
             redirectAttributes.addFlashAttribute("notionMessage", "Подключение к Notion сохранено.");
+        } catch (org.springframework.security.access.AccessDeniedException ex) {
+            form.setToken(null);
+            throw ex;
         } catch (Exception ex) {
             redirectAttributes.addFlashAttribute("notionMessageType", "danger");
             redirectAttributes.addFlashAttribute("notionMessage", ex.getMessage());
+            form.setToken(null);
             redirectAttributes.addFlashAttribute("notionConfig", form);
         }
         return "redirect:/knowledge-base#notion-import";
     }
 
     @PostMapping("/notion/test")
-    @PreAuthorize("hasAuthority('PAGE_KNOWLEDGE_BASE')")
+    @PreAuthorize(MANAGE_NOTION)
     public String testNotionConnection(RedirectAttributes redirectAttributes) {
         try {
             var result = knowledgeBaseNotionService.testConnection();
@@ -265,7 +274,7 @@ public class KnowledgeBaseController {
     }
 
     @PostMapping("/notion/import/preview")
-    @PreAuthorize("hasAuthority('PAGE_KNOWLEDGE_BASE')")
+    @PreAuthorize(MANAGE_NOTION)
     public String previewImportFromNotion(Authentication authentication, Model model) {
         populateListModel(authentication, model);
         try {
@@ -284,7 +293,7 @@ public class KnowledgeBaseController {
     }
 
     @PostMapping("/notion/import")
-    @PreAuthorize("hasAuthority('PAGE_KNOWLEDGE_BASE')")
+    @PreAuthorize(MANAGE_NOTION)
     public String importFromNotion(Authentication authentication,
                                   @RequestParam(name = "selectedExternalIds", required = false) List<String> selectedExternalIds,
                                   RedirectAttributes redirectAttributes) {
@@ -310,7 +319,7 @@ public class KnowledgeBaseController {
     }
 
     @PostMapping("/notion/sync-changed")
-    @PreAuthorize("hasAuthority('PAGE_KNOWLEDGE_BASE')")
+    @PreAuthorize(MANAGE_NOTION)
     public String syncChangedFromNotion(Authentication authentication, RedirectAttributes redirectAttributes) {
         try {
             var result = knowledgeBaseNotionService.importChangedArticles();
@@ -338,10 +347,14 @@ public class KnowledgeBaseController {
         model.addAttribute("sections", knowledgeSectionService.listVisible(authentication));
         model.addAttribute("canCreate", canCreate);
         model.addAttribute("canManageKnowledge", knowledgeAccessService.canCreateSection(authentication));
+        boolean canManageNotion = com.example.panel.security.PanelAccessPolicy.has(authentication, "EDIT_KNOWLEDGE_NOTION_MANAGE");
+        model.addAttribute("canManageNotion", canManageNotion);
+        if (!canManageNotion) return;
         if (!model.containsAttribute("notionConfig")) {
             model.addAttribute("notionConfig", knowledgeBaseNotionService.buildForm());
         }
         model.addAttribute("notionHasToken", knowledgeBaseNotionService.hasSavedToken());
+        model.addAttribute("notionTokenExternal", knowledgeBaseNotionService.isTokenExternallyManaged());
         model.addAttribute("notionSyncStatus", knowledgeBaseNotionService.getSyncStatus());
     }
 
