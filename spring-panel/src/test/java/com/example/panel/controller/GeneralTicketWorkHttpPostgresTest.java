@@ -27,9 +27,9 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.*;
+import org.springframework.test.context.bean.override.mockito.*;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -43,10 +43,10 @@ import org.springframework.web.util.HtmlUtils;
 @SpringBootTest @AutoConfigureMockMvc
 class GeneralTicketWorkHttpPostgresTest {
     private static final AtomicLong IDS=new AtomicLong(9550000);
-    @MockBean BotProcessService botProcessService;
-    @MockBean(name="taskScheduler") TaskScheduler scheduler;
-    @MockBean DialogReplyTransportService replyTransport;
-    @MockBean com.example.panel.storage.AttachmentObjectStorageService documentStorage;
+    @MockitoBean BotProcessService botProcessService;
+    @MockitoBean(name="taskScheduler") TaskScheduler scheduler;
+    @MockitoBean DialogReplyTransportService replyTransport;
+    @MockitoBean com.example.panel.storage.AttachmentObjectStorageService documentStorage;
     private final Map<String,byte[]> documentObjects=new java.util.concurrent.ConcurrentHashMap<>();
     @DynamicPropertySource static void isolatedDatabase(DynamicPropertyRegistry registry) throws Exception {
         var source=(DriverManagerDataSource)PostgresqlJdbcTestSupport.freshJdbcTemplateDefaultStringType("general_work_http").getDataSource();
@@ -62,14 +62,14 @@ class GeneralTicketWorkHttpPostgresTest {
         registry.add("app.bots.auto-start-enabled",()->"false");registry.add("monitoring.credentials.master-key",()->"r135-test-monitoring-key");
     }
     @Autowired MockMvc mvc;@Autowired JdbcTemplate jdbc;@Autowired MultibusinessFeatureFlags flags;
-    @Autowired GeneralTicketAccessService access;@SpyBean GeneralTicketWorkService work;
-    @SpyBean GeneralTicketReplyService replies;
-    @SpyBean GeneralTicketReplyChangeService changes;
-    @SpyBean GeneralTicketDocumentReplyService documents;
-    @SpyBean GeneralTicketAssignmentService assignments;
-    @SpyBean GeneralTicketParticipantService participants;
+    @Autowired GeneralTicketAccessService access;@MockitoSpyBean GeneralTicketWorkService work;
+    @MockitoSpyBean GeneralTicketReplyService replies;
+    @MockitoSpyBean GeneralTicketReplyChangeService changes;
+    @MockitoSpyBean GeneralTicketDocumentReplyService documents;
+    @MockitoSpyBean GeneralTicketAssignmentService assignments;
+    @MockitoSpyBean GeneralTicketParticipantService participants;
     @Autowired UiEventOutboxAppendService participantOutboxIds;
-    @SpyBean GeneralManualTicketCreationService manual;
+    @MockitoSpyBean GeneralManualTicketCreationService manual;
     private String worker,reader,admin,publicId,root,raw;
     private long workerId,readerId,owner;
     @BeforeEach void setup() throws Exception {
@@ -289,7 +289,7 @@ class GeneralTicketWorkHttpPostgresTest {
             .isEqualTo(mutation.equals("assignment")?1:0);
         verifyNoInteractions(replyTransport);
     }
-    private MockHttpServletRequestBuilder assignPost(String version,String assignmentVersion,String target) {
+    private AbstractMockHttpServletRequestBuilder<?> assignPost(String version,String assignmentVersion,String target) {
         return post(root+"/assignment").param("revision",version).param("assignmentRevision",assignmentVersion).param("assigneeId",target);
     }
     @Test void renderedGeneralCreationFormIsIdempotentAndCreatesOnlyALocalPendingTicket() throws Exception {
@@ -353,7 +353,7 @@ class GeneralTicketWorkHttpPostgresTest {
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM general_manual_ticket_requests WHERE request_key=?",Integer.class,key)).isZero();
         verifyNoInteractions(replyTransport);
     }
-    private MockHttpServletRequestBuilder manualPost(String key,String name,String problem) {
+    private AbstractMockHttpServletRequestBuilder<?> manualPost(String key,String name,String problem) {
         return post("/general-dialogs/new").param("requestKey",key).param("clientName",name).param("problem",problem);
     }
     private String form(String html,String marker) {
@@ -421,10 +421,10 @@ class GeneralTicketWorkHttpPostgresTest {
             .andExpect(content().string(not(containsString("Провайдер подтвердил отправку"))));
         verify(replyTransport,times(1)).sendTextGuarded(any(),anyLong(),anyString(),isNull(),any());
     }
-    private MockHttpServletRequestBuilder replyPost() {
+    private AbstractMockHttpServletRequestBuilder<?> replyPost() {
         return replyPost(UUID.randomUUID().toString().replace("-",""),"Ответ");
     }
-    private MockHttpServletRequestBuilder replyPost(String key,String message) {
+    private AbstractMockHttpServletRequestBuilder<?> replyPost(String key,String message) {
         return post(root+"/reply").param("revision","0").param("requestKey",key).param("message",message)
             .param("destination",replies.destinationFingerprint(new GeneralTicketEventScope(owner,raw,publicId),auth(jdbc,worker),0).orElse("0".repeat(64)));
     }
@@ -448,7 +448,7 @@ class GeneralTicketWorkHttpPostgresTest {
         });
     }
     private GeneralTicketEventScope participantScope(){return new GeneralTicketEventScope(owner,raw,publicId);}
-    private MockHttpServletRequestBuilder participantCommand(String action,String revision,String listRevision,String memberId) {
+    private AbstractMockHttpServletRequestBuilder<?> participantCommand(String action,String revision,String listRevision,String memberId) {
         return post(root+"/participants/"+action).param("revision",revision).param("participantRevision",listRevision).param("memberId",memberId);
     }
     private long participantEvents(){return jdbc.queryForObject("SELECT count(*) FROM general_ticket_participant_events WHERE ticket_public_id=?",Long.class,publicId);}
@@ -709,7 +709,7 @@ class GeneralTicketWorkHttpPostgresTest {
             assertThat(old.queryForObject("SELECT count(*) FROM "+table,Long.class)).isZero();
     }
     private long account(String name) {return jdbc.queryForObject("INSERT INTO users(username,password,enabled) VALUES(?,'unused',TRUE) RETURNING id",Long.class,name);}
-    private MockHttpServletRequestBuilder actor(MockHttpServletRequestBuilder request,String name,String...authorities) {
+    private AbstractMockHttpServletRequestBuilder<?> actor(AbstractMockHttpServletRequestBuilder<?> request,String name,String...authorities) {
         long id=jdbc.queryForObject("SELECT id FROM users WHERE username=?",Long.class,name);
         jdbc.update("DELETE FROM user_authorities WHERE user_id=?",id);
         for(String authority:authorities)jdbc.update("INSERT INTO user_authorities(user_id,authority) VALUES(?,?)",id,authority);
@@ -736,7 +736,7 @@ class GeneralTicketWorkHttpPostgresTest {
         }
         mvc.perform(request).andExpect(redirectedUrl("http://localhost/login"));
     }
-    private MockHttpServletRequestBuilder change(String version,String from,String to) {return post(root+"/status").param("revision",version).param("expectedStatus",from).param("nextStatus",to);}
+    private AbstractMockHttpServletRequestBuilder<?> change(String version,String from,String to) {return post(root+"/status").param("revision",version).param("expectedStatus",from).param("nextStatus",to);}
     private RequestPostProcessor csrf() {return request->{
         CsrfToken token=CookieCsrfTokenRepository.withHttpOnlyFalse().generateToken(request);request.setCookies(new Cookie("XSRF-TOKEN",token.getToken()));
         new XorCsrfTokenRequestAttributeHandler().handle(request,new MockHttpServletResponse(),()->token);
@@ -778,7 +778,7 @@ class GeneralTicketWorkHttpPostgresTest {
         var history=mvc.perform(actor(get("/api/general-tickets/"+publicId+"/history"),reader,"PAGE_DIALOGS")).andExpect(status().isOk());
         if("EDIT".equals(action))history.andExpect(jsonPath("$.entries[0].message").value(message));else history.andExpect(jsonPath("$.entries").isEmpty());
     }
-    private MockHttpServletRequestBuilder changeReplyPost(String sourceKey) {
+    private AbstractMockHttpServletRequestBuilder<?> changeReplyPost(String sourceKey) {
         var target=changes.targets(new GeneralTicketEventScope(owner,raw,publicId),auth(jdbc,worker),0).get(0);
         return post(root+"/reply-change").param("revision","0").param("requestKey",UUID.randomUUID().toString().replace("-",""))
             .param("sourceKey",sourceKey).param("expected",target.fingerprint()).param("action","EDIT").param("message","Changed");
@@ -826,7 +826,7 @@ class GeneralTicketWorkHttpPostgresTest {
         }).when(replyTransport).sendTelegramDocumentGuarded(any(),anyLong(),any(),anyString(),any());
         return documents.destinationFingerprint(new GeneralTicketEventScope(owner,raw,publicId),auth(jdbc,worker),0).orElseThrow();
     }
-    private MockHttpServletRequestBuilder documentPost(String key,String fingerprint){
+    private AbstractMockHttpServletRequestBuilder<?> documentPost(String key,String fingerprint){
         return multipart(root+"/document").file(new org.springframework.mock.web.MockMultipartFile("file","Отчёт.pdf","text/html",new byte[]{0,1,2,-1,10}))
             .param("revision","0").param("requestKey",key).param("caption","<script>caption</script>").param("destination",fingerprint);
     }

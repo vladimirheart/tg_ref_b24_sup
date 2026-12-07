@@ -23,15 +23,20 @@ class VkQuestionnaireMediaTest {
         assertThat(item.slot()).isEqualTo(1);assertThat(item.type()).isEqualTo("document");assertThat(item.extension()).isEqualTo("html");assertThat(item.name()).isEqualTo("proof.HTML");
         assertThat(item.url().getRawQuery()).isEqualTo("token=opaque");
     }
-    @ParameterizedTest @ValueSource(strings={"missing-time","missing-provider","oversize","unsafe-extension","long-name"})
+    @ParameterizedTest @ValueSource(strings={"missing-time","missing-provider","unsafe-extension","long-name"})
     void validatesProviderIdentitySizeAndUntrustedFileHintsBeforeDownload(String mutation) {
         var message=document();var doc=message.getAttachments().get(0).getDoc();
         switch(mutation) {
             case "missing-time"->message.setDate(null);case "missing-provider"->message.setConversationMessageId(null);
-            case "oversize"->doc.setSize(10485761);case "unsafe-extension"->doc.setExt("../bin");case "long-name"->doc.setTitle("a".repeat(300));
+            case "unsafe-extension"->doc.setExt("../bin");case "long-name"->doc.setTitle("a".repeat(300));
         }
         if(mutation.equals("unsafe-extension"))assertThat(VkQuestionnaireMedia.describe(message).get(0).extension()).isEqualTo("bin");
         else if(mutation.equals("long-name"))assertThat(VkQuestionnaireMedia.describe(message).get(0).name()).hasSize(255);
         else assertThatThrownBy(()->VkQuestionnaireMedia.describe(message)).isInstanceOfAny(IllegalArgumentException.class,IllegalStateException.class);
+    }
+    @ParameterizedTest @ValueSource(ints={10485761,2147483647})
+    void providerReportedSizeDoesNotReinstateTheRemovedTenMiBLimit(int size) {
+        var message=document();message.getAttachments().get(0).getDoc().setSize(size);
+        assertThat(VkQuestionnaireMedia.describe(message)).containsExactlyElementsOf(VkQuestionnaireMedia.describe(document()));
     }
 }

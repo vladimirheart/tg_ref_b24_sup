@@ -30,9 +30,9 @@ import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -55,19 +55,19 @@ class AuthManagementApiControllerWebMvcTest {
     @Autowired
     private AuthManagementApiController controller;
 
-    @MockBean(name = "usersJdbcTemplate")
+    @MockitoBean(name = "usersJdbcTemplate")
     private JdbcTemplate usersJdbcTemplate;
 
-    @MockBean
+    @MockitoBean
     private SharedConfigService sharedConfigService;
 
-    @MockBean
+    @MockitoBean
     private PermissionService permissionService;
 
-    @MockBean
+    @MockitoBean
     private PasswordEncoder passwordEncoder;
 
-    @MockBean
+    @MockitoBean
     private PanelUserPhotoService panelUserPhotoService;
 
     @Test

@@ -10,9 +10,9 @@ import com.example.panel.service.SharedConfigService;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.hamcrest.Matchers.containsString;
@@ -32,13 +32,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc(addFilters = false)
 class HomeControllerWebMvcTest {
     @Autowired MockMvc mvc;
-    @MockBean NavigationService navigation;
-    @MockBean PermissionService permissions;
-    @MockBean DialogLookupReadService dialogs;
-    @MockBean DashboardAnalyticsService analytics;
-    @MockBean IncidentOpsMetricsService incidents;
-    @MockBean ChannelRepository channels;
-    @MockBean SharedConfigService sharedConfig;
+    @MockitoBean NavigationService navigation;
+    @MockitoBean PermissionService permissions;
+    @MockitoBean DialogLookupReadService dialogs;
+    @MockitoBean DashboardAnalyticsService analytics;
+    @MockitoBean IncidentOpsMetricsService incidents;
+    @MockitoBean ChannelRepository channels;
+    @MockitoBean SharedConfigService sharedConfig;
 
     @Test void rootRendersPulseAndSectionLinksWithoutLoadingCustomerRows() throws Exception {
         navigationFlags(true);

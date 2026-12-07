@@ -8,7 +8,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractAuthenticationFilterConfigurer;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
-import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcher;
 
 /** Normalization belongs to explicit account writes; login must retain existing account keys. */
@@ -26,7 +26,7 @@ final class ExactFormLoginConfigurer extends AbstractAuthenticationFilterConfigu
 
     @Override
     protected RequestMatcher createLoginProcessingUrlMatcher(String loginProcessingUrl) {
-        return new AntPathRequestMatcher(loginProcessingUrl, "POST");
+        return PathPatternRequestMatcher.withDefaults().matcher(org.springframework.http.HttpMethod.POST, loginProcessingUrl);
     }
 
     private static final class ExactUsernamePasswordAuthenticationFilter extends UsernamePasswordAuthenticationFilter {

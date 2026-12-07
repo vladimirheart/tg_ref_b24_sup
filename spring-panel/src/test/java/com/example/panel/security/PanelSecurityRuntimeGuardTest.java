@@ -10,7 +10,7 @@ class PanelSecurityRuntimeGuardTest {
     @Test
     void externalRuntimeRejectsDefaultInternalBotApiToken() {
         PanelSecurityProperties properties = new PanelSecurityProperties();
-        properties.setRememberMeKey("custom-remember-key");
+        properties.setRememberMeKey("custom-remember-key-at-least-32-bytes-long");
 
         PanelSecurityRuntimeGuard guard = new PanelSecurityRuntimeGuard(
             properties,
@@ -28,7 +28,7 @@ class PanelSecurityRuntimeGuardTest {
 
         PanelSecurityRuntimeGuard guard = new PanelSecurityRuntimeGuard(
             properties,
-            "custom-internal-token"
+            "custom-internal-token-at-least-32-bytes-long"
         );
 
         assertThatThrownBy(guard::validate)
@@ -39,13 +39,26 @@ class PanelSecurityRuntimeGuardTest {
     @Test
     void externalRuntimeAcceptsExplicitSecrets() {
         PanelSecurityProperties properties = new PanelSecurityProperties();
-        properties.setRememberMeKey("custom-remember-key");
+        properties.setRememberMeKey("custom-remember-key-at-least-32-bytes-long");
 
         PanelSecurityRuntimeGuard guard = new PanelSecurityRuntimeGuard(
             properties,
-            "custom-internal-token"
+            "custom-internal-token-at-least-32-bytes-long"
         );
 
         assertThatCode(guard::validate).doesNotThrowAnyException();
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.NullAndEmptySource
+    @org.junit.jupiter.params.provider.ValueSource(strings={"change-me", " Change-Me ", "secret", "short-custom-key"})
+    void rejectsInsecureSecretsInEitherSlot(String value) {
+        var properties = new PanelSecurityProperties();
+        properties.setRememberMeKey("custom-remember-key-at-least-32-bytes-long");
+        assertThatThrownBy(() -> new PanelSecurityRuntimeGuard(properties, value).validate())
+            .isInstanceOf(IllegalStateException.class).hasMessageContaining("APP_INTERNAL_BOT_API_TOKEN");
+        properties.setRememberMeKey(value);
+        assertThatThrownBy(() -> new PanelSecurityRuntimeGuard(properties, "custom-internal-token-at-least-32-bytes-long").validate())
+            .isInstanceOf(IllegalStateException.class).hasMessageContaining("APP_SECURITY_REMEMBER_ME_KEY");
     }
 }

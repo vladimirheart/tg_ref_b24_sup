@@ -33,7 +33,7 @@ function Assert-Container([string]$Id,[string]$Name,[string]$Image) {
 if(Test-Path -LiteralPath $OutputDirectory){throw 'Use a fresh output directory; prior evidence is never overwritten'}
 $wrapper=(Resolve-Path -LiteralPath $WrapperDirectory).Path
 $repository=(Resolve-Path -LiteralPath $MavenRepository).Path
-if(-not (Test-Path -LiteralPath (Join-Path $wrapper 'apache-maven-3.9.6/bin/mvn'))){throw 'Prepared repository Maven wrapper 3.9.6 is required'}
+if(-not (Test-Path -LiteralPath (Join-Path $wrapper 'apache-maven-3.9.16/bin/mvn'))){throw 'Prepared repository Maven wrapper 3.9.16 is required'}
 $null=New-Item -ItemType Directory -Path $OutputDirectory
 $output=(Resolve-Path -LiteralPath $OutputDirectory).Path
 $beforeIds=@((Invoke-OwnedDocker -Arguments @('ps','-aq','--no-trunc')) -split "`n" | Where-Object {$_})
@@ -59,6 +59,7 @@ try {
  $builderId=(Invoke-OwnedDocker -Arguments (@('create','--pull','never','--name',$builderName)+$labels+@(
   '--network',$network,'--memory','768m','--memory-swap','768m','--cpus','1','--cap-drop','ALL','--security-opt','no-new-privileges',
   '--mount',"type=bind,source=$javaRoot,target=/input,readonly",
+  '--mount',"type=bind,source=$(Join-Path (Split-Path $javaRoot -Parent) 'scripts/lib/java-home.sh'),target=/java-home.sh,readonly",
   '--mount',"type=bind,source=$wrapper,target=/wrapper-cache,readonly",
   '--mount',"type=bind,source=$repository,target=/maven-cache",
   '-e',"QUESTIONNAIRE_REDIS_OWNER=$nonce",'-e','QUESTIONNAIRE_REDIS_HOST=r282-redis','-e','QUESTIONNAIRE_REDIS_PORT=6379',

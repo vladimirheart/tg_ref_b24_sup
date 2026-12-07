@@ -1,5 +1,7 @@
 package com.example.panel.controller;
 
+import org.springframework.http.MediaType;
+
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -52,7 +54,7 @@ class RetiredOperatorApiTest {
         if(change.equals("old-success-cache")) {
             var raw=new MockHttpServletRequest(method,path);raw.setContent("{}".getBytes(java.nio.charset.StandardCharsets.UTF_8));
             raw.addHeader(InternalBotApiRequestGuardService.IDEMPOTENCY_HEADER,"original");
-            var wrapped=new ContentCachingRequestWrapper(raw);wrapped.getInputStream().readAllBytes();
+            var wrapped=new ContentCachingRequestWrapper(raw, 0);wrapped.getInputStream().readAllBytes();
             var execution=guard.prepareWrite(wrapped,"r295-fake-master");guard.successResponse(execution,Map.of("updated",true));
             assertThat(guard.prepareWrite(wrapped,"r295-fake-master").replayResponse()).isNotNull();
         }

@@ -13,9 +13,9 @@ import org.junit.jupiter.params.provider.*;
 import org.mockito.stubbing.Answer;
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.*;
+import org.springframework.test.context.bean.override.mockito.*;
 import org.springframework.context.annotation.*;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
@@ -37,8 +37,8 @@ class BusinessWorkbenchReaderIdentityWebMvcTest {
     private static final String URL="/business-dialog-assignment/"+PUBLIC,PASSWORD="fixture workbench R206";
     private static final String HASH=new LegacyCompatiblePasswordEncoder().encode(PASSWORD);
     @Autowired MockMvc mvc;@Autowired JdbcTemplate jdbc;@Autowired SharedConfigService shared;@Autowired MultibusinessFeatureFlags flags;
-    @SpyBean BusinessTicketAssignmentService assignments;@SpyBean BusinessTicketParticipantService participants;@SpyBean BusinessTicketWorkService work;
-    @MockBean NavigationService navigation;
+    @MockitoSpyBean BusinessTicketAssignmentService assignments;@MockitoSpyBean BusinessTicketParticipantService participants;@MockitoSpyBean BusinessTicketWorkService work;
+    @MockitoBean NavigationService navigation;
     @Configuration(proxyBeanMethods=false)
     @Import({PreferenceIdentityWebMvcTest.Application.class,BusinessTicketAssignmentController.class,BusinessTicketAssignmentService.class,BusinessTicketParticipantService.class,BusinessTicketWorkService.class,UiEventOutboxAppendService.class,LegacyTicketIdJdbcGuard.class})
     static class Application {

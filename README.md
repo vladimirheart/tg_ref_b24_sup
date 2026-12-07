@@ -122,7 +122,7 @@ Maven multi-module проект с ботами и общим ядром:
 
 ### Windows
 
-1. Установите `JDK 17`.
+1. Установите `JDK 25`.
 2. Перейдите в каталог `spring-panel`.
 3. Запустите `.\run-windows.bat`.
 4. Дождитесь старта Spring Boot.
@@ -205,7 +205,7 @@ export SPRING_OPTS="--server.port=8080"
 
 Минимальный набор:
 
-1. `JDK 17`.
+1. `JDK 25`.
 2. Исходники этого репозитория.
 3. Docker Desktop для локального PostgreSQL-first bootstrap либо доступные PostgreSQL, RabbitMQ, Redis и S3-совместимое object storage для внешнего окружения.
 4. Корректные токены/секреты окружения для нужных каналов.
@@ -331,3 +331,5 @@ Legacy `APP_DB_*` path keys и `APP_BOT_DATABASE_DIR` сохраняются т�
 ## Практический смысл этого репозитория
 
 Iguana - не просто кодовая база, а рабочий support-контур с PostgreSQL-данными, ботами, объектным хранилищем, вложениями и служебными настройками. Поэтому для корректного переноса важно относиться к репозиторию как к приложению вместе с данными и persistent infrastructure, а не только как к исходникам.
+
+Existing installations: [Java 25 / Spring Boot 4.2 upgrade and rollback](docs/java25-upgrade.md). Preserve local configuration before pulling the change that removes it from Git.

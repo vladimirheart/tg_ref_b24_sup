@@ -37,9 +37,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.SpyBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -55,9 +55,9 @@ import org.springframework.web.util.HtmlUtils;
 @SpringBootTest
 @AutoConfigureMockMvc
 class ScopedAiSourceHttpPostgresTest {
-    @org.springframework.boot.test.mock.mockito.MockBean
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
     private com.example.panel.service.BotProcessService botProcessService;
-    @org.springframework.boot.test.mock.mockito.MockBean(name="taskScheduler")
+    @org.springframework.test.context.bean.override.mockito.MockitoBean(name="taskScheduler")
     private org.springframework.scheduling.TaskScheduler taskScheduler;
     @org.springframework.test.context.DynamicPropertySource
     static void isolatedPostgresql(org.springframework.test.context.DynamicPropertyRegistry registry)throws Exception {
@@ -115,8 +115,8 @@ class ScopedAiSourceHttpPostgresTest {
     @Autowired private MockMvc mvc;
     @Autowired private JdbcTemplate jdbc;
     @Autowired private MultibusinessFeatureFlags flags;
-    @SpyBean private ScopedAiSourceService sources;
-    @SpyBean private com.example.panel.service.ScopedAiReplyRuleService replyRules;
+    @MockitoSpyBean private ScopedAiSourceService sources;
+    @MockitoSpyBean private com.example.panel.service.ScopedAiReplyRuleService replyRules;
     @Autowired private com.example.panel.service.integration.InboundClientMessageIngestionService incoming;
     @Autowired private com.example.panel.service.integration.IntegrationInboundEventInboxService incomingInbox;
     @Autowired private org.springframework.transaction.PlatformTransactionManager incomingTransactions;

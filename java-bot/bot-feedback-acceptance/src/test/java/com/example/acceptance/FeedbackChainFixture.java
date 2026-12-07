@@ -147,7 +147,7 @@ final class FeedbackChainFixture implements AutoCloseable {
         MockMvc mvc = MockMvcBuilders.standaloneSetup(
             new FeedbackPromptDeliveryAuthorizationController(guard, recipientService),
             new BotOutboundSenderAuthorizationController(guard, new BotOutboundSenderAuthorizationService(channels, config)))
-            .addFilter((request,response,chain) -> chain.doFilter(new ContentCachingRequestWrapper((HttpServletRequest)request), response)).build();
+            .addFilter((request,response,chain) -> chain.doFilter(new ContentCachingRequestWrapper((HttpServletRequest)request, 0), response)).build();
         http = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         httpThreads = Executors.newFixedThreadPool(2, task -> { var thread = new Thread(task, "r259-loopback-http"); thread.setDaemon(true); return thread; });
         http.setExecutor(httpThreads);

@@ -36,10 +36,10 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
-import org.springframework.boot.autoconfigure.flyway.FlywayAutoConfiguration;
-import org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration;
+import org.springframework.boot.flyway.autoconfigure.FlywayAutoConfiguration;
+import org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -95,28 +95,28 @@ class DialogTicketQueryHttpIntegrationTest {
     @Autowired
     private ObjectMapper objectMapper;
 
-    @MockBean
+    @MockitoBean
     private DialogReadService dialogReadService;
 
-    @MockBean
+    @MockitoBean
     private DialogWorkspaceService dialogWorkspaceService;
 
-    @MockBean
+    @MockitoBean
     private KnowledgeNoteLocationService knowledgeNoteLocationService;
 
-    @MockBean
+    @MockitoBean
     private DialogAiOpsService dialogAiOpsService;
 
-    @MockBean
+    @MockitoBean
     private DialogAuthorizationService dialogAuthorizationService;
 
-    @MockBean
+    @MockitoBean
     private DialogQuickActionService dialogQuickActionService;
 
-    @MockBean
+    @MockitoBean
     private JdbcTemplate jdbcTemplate;
 
-    @MockBean
+    @MockitoBean
     private IikoDepartmentLocationCatalogService locationCatalogService;
 
     @Test

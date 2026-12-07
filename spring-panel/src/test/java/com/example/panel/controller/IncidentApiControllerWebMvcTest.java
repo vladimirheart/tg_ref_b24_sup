@@ -19,9 +19,9 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(IncidentApiController.class)
@@ -32,7 +32,7 @@ class IncidentApiControllerWebMvcTest {
     @org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity
     static class MethodSecurity {}
     // Routing slices mock only account eligibility; the PostgreSQL/HTTP suite uses the real guard.
-    @MockBean(name="sharedSystemAccessService") com.example.panel.service.SharedSystemAccessService sharedSystemAccessService;
+    @MockitoBean(name="sharedSystemAccessService") com.example.panel.service.SharedSystemAccessService sharedSystemAccessService;
     @org.junit.jupiter.api.BeforeEach void currentAccount() {
         org.mockito.Mockito.when(sharedSystemAccessService.canAccess(org.mockito.ArgumentMatchers.nullable(org.springframework.security.core.Authentication.class))).thenReturn(true);
     }
@@ -41,16 +41,16 @@ class IncidentApiControllerWebMvcTest {
     @Autowired
     private MockMvc mockMvc;
 
-    @MockBean
+    @MockitoBean
     private IncidentService incidentService;
 
-    @MockBean
+    @MockitoBean
     private IncidentOpsMetricsService incidentOpsMetricsService;
 
-    @MockBean
+    @MockitoBean
     private IncidentOpsEscalationService incidentOpsEscalationService;
 
-    @MockBean
+    @MockitoBean
     private IncidentRouteDeliveryDiagnosticsService incidentRouteDeliveryDiagnosticsService;
 
     @Test

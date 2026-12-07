@@ -9,9 +9,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
-import org.springframework.boot.autoconfigure.flyway.FlywayAutoConfiguration;
-import org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.flyway.autoconfigure.FlywayAutoConfiguration;
+import org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.*;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -60,7 +60,7 @@ class AccessRecoveryWebMvcTest {
     @Autowired org.springframework.security.web.FilterChainProxy filters;
     @Autowired ClientBlacklistService blacklist;
     @Autowired UnblockRequestService unblocks;
-    @org.springframework.boot.test.mock.mockito.MockBean UiEventStreamService events;
+    @org.springframework.test.context.bean.override.mockito.MockitoBean UiEventStreamService events;
     @BeforeEach void fixtures() {
         // SecurityMockMvc csrf() substitutes its repository; restore production cookies between methods.
         filters.getFilters("/login").stream().filter(org.springframework.security.web.csrf.CsrfFilter.class::isInstance)

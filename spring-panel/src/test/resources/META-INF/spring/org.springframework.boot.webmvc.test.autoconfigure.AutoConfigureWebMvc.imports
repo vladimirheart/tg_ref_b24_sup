@@ -1,0 +1,3 @@
+# Match the application JSON wire format in MVC slices.
+optional:org.springframework.boot.jackson2.autoconfigure.Jackson2AutoConfiguration
+optional:org.springframework.boot.cache.autoconfigure.CacheAutoConfiguration

@@ -6,8 +6,8 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
@@ -20,12 +20,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import(SecurityConfig.class)
 class SettingsReadAccessWebMvcTest {
     @Autowired MockMvc mvc;
-    @MockBean(name="usersJdbcTemplate") JdbcTemplate users;
-    @MockBean SettingsPageDataService data;
-    @MockBean SettingsClientStatusService statuses;
-    @MockBean SettingsItConnectionCategoryService categories;
-    @MockBean SettingsIntegrationNetworkProbeService network;
-    @MockBean SettingsParameterService parameters;
+    @MockitoBean(name="usersJdbcTemplate") JdbcTemplate users;
+    @MockitoBean SettingsPageDataService data;
+    @MockitoBean SettingsClientStatusService statuses;
+    @MockitoBean SettingsItConnectionCategoryService categories;
+    @MockitoBean SettingsIntegrationNetworkProbeService network;
+    @MockitoBean SettingsParameterService parameters;
 
     @Test void aPageViewerCannotReadAnyGroupedSettings() throws Exception {
         for(String section:List.of("admin","channels","locations","parameters"))

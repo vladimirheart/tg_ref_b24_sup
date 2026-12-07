@@ -43,9 +43,9 @@ import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
@@ -54,9 +54,9 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 @AutoConfigureMockMvc
 @Import({com.example.panel.security.SecurityConfig.class, NavigationService.class, BotSettingsPayloadNormalizer.class, AutoCloseConfigNormalizer.class, ObjectPassportPageModelAssembler.class})
 class ManagementControllerWebMvcTest {
-    @MockBean(name = "usersJdbcTemplate")
+    @MockitoBean(name = "usersJdbcTemplate")
     private org.springframework.jdbc.core.JdbcTemplate usersJdbc;
-    @MockBean
+    @MockitoBean
     private com.example.panel.service.SharedWorkAccessService sharedWorkAccessService;
 
     @Autowired
@@ -65,58 +65,58 @@ class ManagementControllerWebMvcTest {
     @Autowired
     private RequestMappingHandlerMapping requestMappingHandlerMapping;
 
-    @MockBean
+    @MockitoBean
     private TaskRepository taskRepository;
 
-    @MockBean
+    @MockitoBean
     private ChannelRepository channelRepository;
 
-    @MockBean
+    @MockitoBean
     private PanelUserRepository panelUserRepository;
 
-    @MockBean
+    @MockitoBean
     private ProjectRepository projectRepository;
 
-    @MockBean
+    @MockitoBean
     private AppSettingRepository appSettingRepository;
 
-    @MockBean
+    @MockitoBean
     private SettingsParameterRepository settingsParameterRepository;
 
-    @MockBean
+    @MockitoBean
     private ItEquipmentCatalogRepository equipmentRepository;
 
-    @MockBean
+    @MockitoBean
     private ObjectPassportService objectPassportService;
 
-    @MockBean
+    @MockitoBean
     private SharedConfigService sharedConfigService;
 
-    @MockBean
+    @MockitoBean
     private SettingsCatalogService settingsCatalogService;
 
-    @MockBean
+    @MockitoBean
     private SettingsParameterService settingsParameterService;
 
-    @MockBean
+    @MockitoBean
     private LocationsIikoServerSourceSettingsService locationsIikoServerSourceSettingsService;
 
-    @MockBean
+    @MockitoBean
     private LocationsIikoSyncSettingsService locationsIikoSyncSettingsService;
 
-    @MockBean
+    @MockitoBean
     private IikoDepartmentLocationCatalogService locationCatalogService;
 
-    @MockBean
+    @MockitoBean
     private PermissionService permissionService;
 
-    @MockBean
+    @MockitoBean
     private UnblockRequestService unblockRequestService;
 
-    @MockBean
+    @MockitoBean
     private PanelUserPhotoService panelUserPhotoService;
 
-    @MockBean
+    @MockitoBean
     private MultibusinessFeatureFlags multibusinessFlags;
 
     @Test

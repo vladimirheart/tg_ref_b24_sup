@@ -18,9 +18,9 @@ import org.junit.jupiter.api.*;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.*;
+import org.springframework.test.context.bean.override.mockito.*;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.scheduling.TaskScheduler;
@@ -251,7 +251,7 @@ class BusinessTicketAssignmentHttpPostgresTest {
             mvc.perform(auth(get("/api/business-scope/tickets"+suffix).param("business_id",Long.toString(business))
                 .param("category",invalid),viewer,"PAGE_DIALOGS")).andExpect(status().isBadRequest());
     }
-    @SpyBean BusinessTicketWorkService work;
+    @MockitoSpyBean BusinessTicketWorkService work;
     private MockHttpServletRequestBuilder workCommand(String action,long revision,String status,String categories) {
         return post(url+"/lifecycle/"+action).param("ownerId","901").param("rawId",raw).param("businessId",Long.toString(business))
             .param("workRevision",Long.toString(revision)).param("expectedStatus",status).param("categoryText",categories);
@@ -379,8 +379,8 @@ class BusinessTicketAssignmentHttpPostgresTest {
         assertThat(work.recent(new UiEventTicketScope(901L,raw,recreated,"BUSINESS",business),reader(actor))).isEmpty();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM business_ticket_work_events WHERE ticket_id=?",Long.class,raw)).isEqualTo(1);
     }
-    @MockBean BotProcessService botProcessService;
-    @MockBean(name="taskScheduler") TaskScheduler taskScheduler;
+    @MockitoBean BotProcessService botProcessService;
+    @MockitoBean(name="taskScheduler") TaskScheduler taskScheduler;
     @DynamicPropertySource static void postgres(DynamicPropertyRegistry registry) throws Exception {
         var ds=(DriverManagerDataSource)PostgresqlJdbcTestSupport.freshJdbcTemplateDefaultStringType("business_assignment_http").getDataSource();
         var config=Files.createTempDirectory("r159-config-");var storage=Files.createTempDirectory("r159-storage-");
@@ -403,10 +403,10 @@ class BusinessTicketAssignmentHttpPostgresTest {
     @Autowired MockMvc mvc;
     @Autowired JdbcTemplate jdbc;
     @Autowired MultibusinessFeatureFlags flags;
-    @SpyBean BusinessTicketAssignmentService service;
+    @MockitoSpyBean BusinessTicketAssignmentService service;
     @Autowired ScopedSlaAssignmentService sla;
-    @SpyBean DialogResponsibilityService legacyAssignments;
-    @SpyBean BusinessTicketParticipantService participants;
+    @MockitoSpyBean DialogResponsibilityService legacyAssignments;
+    @MockitoSpyBean BusinessTicketParticipantService participants;
     @Autowired NotificationService notices;
     @Autowired UiEventOutboxAppendService outboxIds;
     private long business,other,actorId,targetId,viewerId,foreignId;

@@ -4,12 +4,14 @@ This guide describes how to run the Spring Boot replacement for the support pane
 
 > ℹ️  Instructions for setting `.env` and environment variables on Windows and Linux are collected in [docs/environment_variables.md](environment_variables.md).
 
+For an existing installation on another machine, follow [the Java 25 upgrade procedure](java25-upgrade.md) before updating the checkout.
+
 ## 1. Install prerequisites
-1. Download and install [Microsoft Build of OpenJDK 17](https://learn.microsoft.com/java/openjdk/download#openjdk-17). During installation enable the option to set `JAVA_HOME`.
-2. (Optional) If you already have Maven installed globally you can keep using it. Otherwise the repository now ships with cross-platform Maven Wrapper scripts that will download Maven 3.9.6 on first run.
+1. Download and install [Eclipse Temurin 25 LTS](https://adoptium.net/temurin/releases/?version=25). During installation enable the option to set `JAVA_HOME`.
+2. (Optional) If you already have Maven installed globally you can keep using it. Otherwise the repository now ships with cross-platform Maven Wrapper scripts that will download Maven 3.9.16 on first run.
 3. Docker Desktop can now be installed automatically by the first-run bootstrap via `winget`, so you do not have to install it manually in advance on a clean Windows machine.
 
-> ℹ️  If you already use a JDK manager (SDKMAN!, IntelliJ, etc.) simply ensure `java -version` prints 17.x. The helper scripts prefer the local `mvnw`/`mvnw.cmd` and fall back to a global Maven installation if present.
+> ℹ️  If you already use a JDK manager (SDKMAN!, IntelliJ, etc.) simply ensure `java -version` prints 25.x or newer. The helper scripts prefer the local `mvnw`/`mvnw.cmd` and fall back to a global Maven installation if present.
 
 ## 2. Clone the repository
 ```powershell
@@ -18,7 +20,7 @@ PS> cd tg_ref_b24_sup\spring-panel
 ```
 
 ## 3. Start the application
-The repository ships with a helper script that works in *cmd.exe* and PowerShell. It checks for JDK 17, prefers the bundled Maven Wrapper and falls back to a global Maven installation if present:
+The repository ships with a helper script that works in *cmd.exe* and PowerShell. It checks for JDK 25, prefers the bundled Maven Wrapper and falls back to a global Maven installation if present:
 ```powershell
 PS> .\run-windows.bat
 ```
@@ -106,4 +108,4 @@ export SPRING_OPTS="--server.port=9090"
 ./run-linux.sh --debug
 ```
 
-The script validates that Java 17 is present, uses the Maven Wrapper if available and exits cleanly on `Ctrl+C`. Storage directories can be overridden with the same `APP_STORAGE_*` variables as on Windows.
+The script validates that Java 25 is present, uses the Maven Wrapper if available and exits cleanly on `Ctrl+C`. Storage directories can be overridden with the same `APP_STORAGE_*` variables as on Windows.

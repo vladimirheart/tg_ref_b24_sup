@@ -44,7 +44,7 @@ class FeedbackPromptDeliveryAuthorizationControllerTest {
         @SuppressWarnings("unchecked") ObjectProvider<StringRedisTemplate> redis=mock(ObjectProvider.class);
         var guard=new InternalBotApiRequestGuardService(properties,new RuntimeCoordinationProperties(),new ObjectMapper(),redis);
         mvc=MockMvcBuilders.standaloneSetup(new FeedbackPromptDeliveryAuthorizationController(guard,authorization))
-            .addFilter((request,response,chain)->chain.doFilter(new ContentCachingRequestWrapper((HttpServletRequest)request),response)).build();
+            .addFilter((request,response,chain)->chain.doFilter(new ContentCachingRequestWrapper((HttpServletRequest)request, 0),response)).build();
     }
     @Test void decisionIsNotReplayedFromWriteIdempotencyCache()throws Exception{
         when(authorization.authorize(any(),eq("isolated.route"))).thenReturn(true,false);

@@ -290,6 +290,9 @@ mkdir -p \
   "${REPO_ROOT}/logs" \
   "${REPO_ROOT}/bot_databases"
 
+. "${REPO_ROOT}/scripts/lib/shared-settings.sh"
+initialize_iguana_shared_settings
+
 if [[ ! -f "${ENV_FILE}" || "${FORCE}" == "1" ]]; then
   if [[ "${DOCKER_AVAILABLE}" == "1" ]]; then
     existing_volumes="$(existing_persistent_infrastructure_volumes)"

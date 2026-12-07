@@ -10,8 +10,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
@@ -28,18 +28,18 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import({SecurityConfig.class, PermissionService.class, NavigationService.class, DialogAuthorizationService.class})
 class PagePermissionBoundaryWebMvcTest {
     @Autowired MockMvc mvc;
-    @MockBean(name = "usersJdbcTemplate") JdbcTemplate users;
-    @MockBean SharedConfigService config;
-    @MockBean MultibusinessFeatureFlags flags;
-    @MockBean DialogListReadService dialogs;
-    @MockBean DialogTriagePreferenceService triagePreferences;
-    @MockBean DialogAiOpsService aiOps;
-    @MockBean DialogAuditService audit;
-    @MockBean DialogResponsibilityService responsibility;
-    @MockBean LegacyTicketIdJdbcGuard tickets;
-    @MockBean PanelUserRepository accounts;
-    @MockBean PanelUserPhotoService photos;
-    @MockBean UnblockRequestService unblock;
+    @MockitoBean(name = "usersJdbcTemplate") JdbcTemplate users;
+    @MockitoBean SharedConfigService config;
+    @MockitoBean MultibusinessFeatureFlags flags;
+    @MockitoBean DialogListReadService dialogs;
+    @MockitoBean DialogTriagePreferenceService triagePreferences;
+    @MockitoBean DialogAiOpsService aiOps;
+    @MockitoBean DialogAuditService audit;
+    @MockitoBean DialogResponsibilityService responsibility;
+    @MockitoBean LegacyTicketIdJdbcGuard tickets;
+    @MockitoBean PanelUserRepository accounts;
+    @MockitoBean PanelUserPhotoService photos;
+    @MockitoBean UnblockRequestService unblock;
 
     @Test void aiOpsGrantOpensOnlyItsPageAndOnlyItsSidebarLink() throws Exception {
         when(accounts.findByUsernameIgnoreCase("operator")).thenReturn(Optional.empty());

@@ -14,8 +14,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -30,20 +30,20 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import({SecurityConfig.class, NavigationService.class, PermissionService.class, BotSettingsPayloadNormalizer.class, AutoCloseConfigNormalizer.class})
 class ChannelManagementPageSecurityWebMvcTest {
     @Autowired private MockMvc mvc;
-    @MockBean(name = "usersJdbcTemplate") private org.springframework.jdbc.core.JdbcTemplate usersJdbc;
-    @MockBean private TaskRepository tasks;
-    @MockBean private SharedWorkAccessService sharedWorkAccess;
-    @MockBean private ChannelRepository channels;
-    @MockBean private PanelUserRepository users;
-    @MockBean private ProjectRepository projects;
-    @MockBean private AppSettingRepository appSettings;
-    @MockBean private SettingsParameterRepository parameters;
-    @MockBean private SharedConfigService config;
-    @MockBean private SettingsCatalogService catalog;
-    @MockBean private IikoDepartmentLocationCatalogService locations;
-    @MockBean private UnblockRequestService unblock;
-    @MockBean private PanelUserPhotoService photos;
-    @MockBean private MultibusinessFeatureFlags flags;
+    @MockitoBean(name = "usersJdbcTemplate") private org.springframework.jdbc.core.JdbcTemplate usersJdbc;
+    @MockitoBean private TaskRepository tasks;
+    @MockitoBean private SharedWorkAccessService sharedWorkAccess;
+    @MockitoBean private ChannelRepository channels;
+    @MockitoBean private PanelUserRepository users;
+    @MockitoBean private ProjectRepository projects;
+    @MockitoBean private AppSettingRepository appSettings;
+    @MockitoBean private SettingsParameterRepository parameters;
+    @MockitoBean private SharedConfigService config;
+    @MockitoBean private SettingsCatalogService catalog;
+    @MockitoBean private IikoDepartmentLocationCatalogService locations;
+    @MockitoBean private UnblockRequestService unblock;
+    @MockitoBean private PanelUserPhotoService photos;
+    @MockitoBean private MultibusinessFeatureFlags flags;
 
     @BeforeEach void settings() {
         when(config.loadSettings()).thenReturn(Map.of());

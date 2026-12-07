@@ -139,7 +139,7 @@ class ProductionReadinessServiceTest {
 
     private static QueueInformation queueInfo(int messages) {
         QueueInformation info = mock(QueueInformation.class);
-        when(info.getMessageCount()).thenReturn(messages);
+        when(info.getMessageCount()).thenReturn((long) messages);
         return info;
     }
 

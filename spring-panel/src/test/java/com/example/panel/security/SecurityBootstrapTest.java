@@ -12,6 +12,8 @@ import static org.mockito.Mockito.when;
 
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.jdbc.core.ConnectionCallback;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -45,15 +47,15 @@ class SecurityBootstrapTest {
         verify(jdbcTemplate, never()).update(eq("INSERT INTO users(username, password, enabled) VALUES(?, ?, ?)"), any(), any(), any());
     }
 
-    @Test
-    void externalRuntimeUsesExplicitBootstrapCredentials() {
+    @ParameterizedTest @ValueSource(strings = {"super-secret", "  super-secret  "})
+    void externalRuntimeUsesExplicitBootstrapCredentials(String password) {
         JdbcTemplate jdbcTemplate = mock(JdbcTemplate.class);
         PasswordEncoder passwordEncoder = mock(PasswordEncoder.class);
         ObjectProvider<JdbcTemplate> jdbcProvider = mock(ObjectProvider.class);
         PanelSecurityProperties properties = new PanelSecurityProperties();
 
         properties.getBootstrapAdmin().setUsername("ops-admin");
-        properties.getBootstrapAdmin().setPassword("super-secret");
+        properties.getBootstrapAdmin().setPassword(password);
 
         when(jdbcProvider.getIfAvailable()).thenReturn(jdbcTemplate);
         when(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM user_authorities", Integer.class)).thenReturn(1);
@@ -68,7 +70,7 @@ class SecurityBootstrapTest {
             eq("ops-admin")
         )).thenReturn(List.of()).thenReturn(List.of(101L));
         when(jdbcTemplate.execute(any(ConnectionCallback.class))).thenReturn(false);
-        when(passwordEncoder.encode("super-secret")).thenReturn("encoded-secret");
+        when(passwordEncoder.encode(password)).thenReturn("encoded-secret");
         when(jdbcTemplate.query(
             eq("SELECT authority FROM user_authorities WHERE user_id = ?"),
             any(RowMapper.class),
@@ -100,5 +102,18 @@ class SecurityBootstrapTest {
             "ops-admin",
             "encoded-secret"
         );
+    }
+    @ParameterizedTest @ValueSource(strings = {"x", "12345678901", " ", "123456789012\n"})
+    void invalidNewBootstrapPasswordCannotBeEncodedOrWritten(String password) {
+        JdbcTemplate jdbc = mock(JdbcTemplate.class);
+        PasswordEncoder encoder = mock(PasswordEncoder.class);
+        ObjectProvider<JdbcTemplate> provider = mock(ObjectProvider.class);
+        when(provider.getIfAvailable()).thenReturn(jdbc);
+        when(jdbc.query(eq("SELECT DISTINCT user_id FROM user_authorities WHERE authority = ? ORDER BY user_id LIMIT 1"), any(RowMapper.class), eq("ROLE_ADMIN"))).thenReturn(List.of());
+        var properties = new PanelSecurityProperties();
+        properties.getBootstrapAdmin().setUsername("ops-admin"); properties.getBootstrapAdmin().setPassword(password);
+        assertThatThrownBy(new SecurityBootstrap(provider, encoder, properties)::ensureDefaultAdmin).isInstanceOf(IllegalStateException.class);
+        org.mockito.Mockito.verifyNoInteractions(encoder);
+        verify(jdbc, never()).update(anyString(), any(Object[].class));
     }
 }

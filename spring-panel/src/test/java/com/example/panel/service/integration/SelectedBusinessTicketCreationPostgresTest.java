@@ -20,7 +20,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
@@ -30,8 +30,8 @@ import org.springframework.test.context.*;
 /** Real Spring transaction/repositories/inbox + the complete Flyway chain, never the working DB. */
 @SpringBootTest
 class SelectedBusinessTicketCreationPostgresTest {
-    @MockBean BotProcessService botProcessService;
-    @MockBean(name="taskScheduler") TaskScheduler scheduler;
+    @MockitoBean BotProcessService botProcessService;
+    @MockitoBean(name="taskScheduler") TaskScheduler scheduler;
     @DynamicPropertySource static void database(DynamicPropertyRegistry properties) throws Exception {
         var source=(DriverManagerDataSource)PostgresqlJdbcTestSupport
             .freshJdbcTemplateDefaultStringType("selected_business_creation").getDataSource();

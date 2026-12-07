@@ -31,9 +31,9 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -42,7 +42,7 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder;
 import org.springframework.web.multipart.MultipartFile;
 
 @WebMvcTest({DialogQuickActionsController.class, DialogLocationBusinessApiController.class})
@@ -60,16 +60,16 @@ class DialogMediaLocationQueryControllerWebMvcTest {
     static class MethodSecurityConfiguration { }
 
     @Autowired private MockMvc mockMvc;
-    @MockBean private DialogQuickActionService quickActions;
-    @MockBean private DialogAuthorizationService authorization;
-    @MockBean private JdbcTemplate jdbc;
-    @MockBean private IikoDepartmentLocationCatalogService catalog;
+    @MockitoBean private DialogQuickActionService quickActions;
+    @MockitoBean private DialogAuthorizationService authorization;
+    @MockitoBean private JdbcTemplate jdbc;
+    @MockitoBean private IikoDepartmentLocationCatalogService catalog;
 
     static Stream<Arguments> deniedRoutes() {
         return Stream.of(403, 404).flatMap(code -> Stream.of("media", "location-business").map(route -> Arguments.of(route, code)));
     }
 
-    private MockHttpServletRequestBuilder request(String route) {
+    private AbstractMockHttpServletRequestBuilder<?> request(String route) {
         return ("media".equals(route) ? multipart("/api/dialog-ticket/media").file(FILE)
                 : patch("/api/dialog-ticket/location-business").contentType(MediaType.APPLICATION_JSON).content(BODY))
                 .with(user("operator").authorities(new SimpleGrantedAuthority("PAGE_DIALOGS")));

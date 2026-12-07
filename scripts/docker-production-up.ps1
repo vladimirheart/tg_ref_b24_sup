@@ -215,7 +215,8 @@ function Initialize-SharedConfigRuntimeDirectory {
     $required = @("settings.json", "locations.json", "org_structure.json")
 
     foreach ($name in $required) {
-        Assert-RequiredFile -Path (Join-Path $seed $name) -Label "Shared config seed $name"
+        $sourceName = if ($name -eq 'settings.json' -and -not (Test-Path -LiteralPath (Join-Path $seed $name))) { 'settings.example.json' } else { $name }
+        Assert-RequiredFile -Path (Join-Path $seed $sourceName) -Label "Shared config seed $name"
     }
 
     $repoFull = [System.IO.Path]::GetFullPath($RepoRoot).TrimEnd('\', '/')
@@ -237,6 +238,9 @@ function Initialize-SharedConfigRuntimeDirectory {
         New-Item -ItemType Directory -Force -Path $runtime | Out-Null
         foreach ($child in @(Get-ChildItem -LiteralPath $seed -Force)) {
             Copy-Item -LiteralPath $child.FullName -Destination $runtime -Recurse -Force
+        }
+        if (-not (Test-Path -LiteralPath (Join-Path $runtime 'settings.json'))) {
+            [System.IO.File]::Copy((Join-Path $seed 'settings.example.json'), (Join-Path $runtime 'settings.json'), $false)
         }
         Write-Host "[INFO] Initialized shared config runtime from repository seed: $runtime"
     }
@@ -379,7 +383,9 @@ function Invoke-PreflightChecks {
         [bool]$AllowInsecure
     )
 
-    Assert-RequiredFile -Path (Join-Path $RepoRoot "config\shared\settings.json") -Label "Shared config settings"
+    $settingsSeed = Join-Path $RepoRoot 'config\shared\settings.json'
+    if (-not (Test-Path -LiteralPath $settingsSeed)) { $settingsSeed = Join-Path $RepoRoot 'config\shared\settings.example.json' }
+    Assert-RequiredFile -Path $settingsSeed -Label "Shared config settings"
     Assert-RequiredFile -Path (Join-Path $RepoRoot "config\shared\locations.json") -Label "Shared config locations"
     Assert-RequiredFile -Path (Join-Path $RepoRoot "config\shared\org_structure.json") -Label "Shared config org structure"
 

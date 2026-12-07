@@ -10,6 +10,8 @@ import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.authentication.RememberMeAuthenticationToken;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.FactorGrantedAuthority;
 import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -78,10 +80,14 @@ final class SessionAuthorityFilter extends OncePerRequestFilter {
             return;
         }
         fresh.eraseCredentials();
-        if (!AuthorityUtils.authorityListToSet(current.getAuthorities()).equals(AuthorityUtils.authorityListToSet(fresh.getAuthorities()))) {
+        // Factors describe the completed login method, not database permissions. Retain their original timestamps.
+        var permissions = current.getAuthorities().stream().filter(a -> !(a instanceof FactorGrantedAuthority)).toList();
+        if (!AuthorityUtils.authorityListToSet(permissions).equals(AuthorityUtils.authorityListToSet(fresh.getAuthorities()))) {
+            var authorities = new java.util.ArrayList<GrantedAuthority>(fresh.getAuthorities());
+            current.getAuthorities().stream().filter(FactorGrantedAuthority.class::isInstance).forEach(authorities::add);
             var refreshed = current instanceof RememberMeAuthenticationToken
-                ? new RememberMeAuthenticationToken(rememberMeKey, fresh, fresh.getAuthorities())
-                : UsernamePasswordAuthenticationToken.authenticated(fresh, null, fresh.getAuthorities());
+                ? new RememberMeAuthenticationToken(rememberMeKey, fresh, authorities)
+                : UsernamePasswordAuthenticationToken.authenticated(fresh, null, authorities);
             refreshed.setDetails(current.getDetails());
             var context = SecurityContextHolder.createEmptyContext();
             context.setAuthentication(refreshed);

@@ -21,8 +21,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
@@ -63,13 +63,13 @@ class ChannelManagementAuthorityWebMvcTest {
         new Route("GET", "/api/bots/" + ID + "/runtime-contract", "bot-contract"));
 
     @Autowired private MockMvc mvc;
-    @MockBean(name = "usersJdbcTemplate") private org.springframework.jdbc.core.JdbcTemplate usersJdbc;
-    @MockBean private ChannelTransportService transport;
-    @MockBean private BotProcessService bots;
-    @MockBean private BotRunnerLifecycleClient runner;
-    @MockBean private ChannelRepository channels;
-    @MockBean private UiEventStreamService events;
-    @MockBean private RuntimeRoleProperties runtime;
+    @MockitoBean(name = "usersJdbcTemplate") private org.springframework.jdbc.core.JdbcTemplate usersJdbc;
+    @MockitoBean private ChannelTransportService transport;
+    @MockitoBean private BotProcessService bots;
+    @MockitoBean private BotRunnerLifecycleClient runner;
+    @MockitoBean private ChannelRepository channels;
+    @MockitoBean private UiEventStreamService events;
+    @MockitoBean private RuntimeRoleProperties runtime;
     private Channel channel;
 
     @BeforeEach void responses() {

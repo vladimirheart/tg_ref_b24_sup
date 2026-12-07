@@ -25,9 +25,9 @@ import java.nio.file.Path;
 import static org.assertj.core.api.Assertions.assertThat;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -39,25 +39,25 @@ class ClientsControllerWebMvcTest {
     @Autowired
     private MockMvc mockMvc;
 
-    @MockBean
+    @MockitoBean
     private ClientsService clientsService;
 
-    @MockBean
+    @MockitoBean
     private SharedConfigService sharedConfigService;
 
-    @MockBean
+    @MockitoBean
     private PermissionService permissionService;
 
-    @MockBean
+    @MockitoBean
     private PanelUserRepository panelUserRepository;
 
-    @MockBean
+    @MockitoBean
     private UnblockRequestService unblockRequestService;
 
-    @MockBean
+    @MockitoBean
     private PanelUserPhotoService panelUserPhotoService;
 
-    @MockBean
+    @MockitoBean
     private MultibusinessFeatureFlags multibusinessFlags;
 
     @Test

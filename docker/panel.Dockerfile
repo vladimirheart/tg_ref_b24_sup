@@ -1,4 +1,4 @@
-FROM maven:3.9.9-eclipse-temurin-17 AS panel-builder
+FROM maven:3.9.16-eclipse-temurin-25 AS panel-builder
 
 WORKDIR /workspace
 
@@ -14,7 +14,7 @@ RUN mvn -DskipTests package \
     && mkdir -p /workspace/out \
     && cp target/panel-*.jar /workspace/out/app.jar
 
-FROM maven:3.9.9-eclipse-temurin-17 AS bot-builder
+FROM maven:3.9.16-eclipse-temurin-25 AS bot-builder
 
 WORKDIR /workspace/java-bot
 
@@ -27,7 +27,7 @@ RUN chmod +x mvnw \
     && cp bot-vk/target/bot-vk-*.jar /workspace/out/dist/bot-vk-runtime.jar \
     && cp bot-max/target/bot-max-*.jar /workspace/out/dist/bot-max-runtime.jar
 
-FROM eclipse-temurin:17-jre-jammy
+FROM eclipse-temurin:25-jre-noble
 
 WORKDIR /opt/iguana/panel
 

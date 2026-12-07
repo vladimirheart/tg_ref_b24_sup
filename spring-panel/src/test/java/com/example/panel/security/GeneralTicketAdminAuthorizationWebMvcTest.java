@@ -10,9 +10,9 @@ import org.junit.jupiter.api.*;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.*;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.SpyBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -30,8 +30,8 @@ class GeneralTicketAdminAuthorizationWebMvcTest {
     static final String PASSWORD="fixture general entry",HASH=new LegacyCompatiblePasswordEncoder().encode(PASSWORD);
     @Autowired org.springframework.test.web.servlet.MockMvc mvc;
     @Autowired JdbcTemplate jdbc;
-    @SpyBean GeneralTicketAccessService access;
-    @SpyBean MultibusinessFeatureFlags flags;
+    @MockitoSpyBean GeneralTicketAccessService access;
+    @MockitoSpyBean MultibusinessFeatureFlags flags;
     @BeforeEach void setup(){
         seed(jdbc,7,"caller",HASH);jdbc.execute("TRUNCATE roles,user_authorities,settings_parameters");
         for(String right:List.of("ROLE_ADMIN","PAGE_SETTINGS"))jdbc.update("INSERT INTO user_authorities(user_id,authority) VALUES(7,?)",right);

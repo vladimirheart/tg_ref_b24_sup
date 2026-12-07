@@ -491,6 +491,9 @@ $directories = @(
     (Join-Path $repoRoot "bot_databases")
 )
 
+. (Join-Path $PSScriptRoot 'lib\shared-settings.ps1')
+Initialize-IguanaSharedSettings -RepoRoot $repoRoot
+
 foreach ($directory in $directories) {
     Ensure-Directory -Path $directory
 }

@@ -12,8 +12,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DuplicateKeyException;
@@ -25,8 +25,8 @@ import org.springframework.test.web.servlet.MockMvc;
 class SharedGeneralQuestionnaireAdminControllerWebMvcTest {
     @TestConfiguration @EnableMethodSecurity static class MethodSecurity {}
     @Autowired MockMvc mvc;
-    @MockBean SharedGeneralQuestionnaireService service;
-    @MockBean MultibusinessFeatureFlags flags;
+    @MockitoBean SharedGeneralQuestionnaireService service;
+    @MockitoBean MultibusinessFeatureFlags flags;
     private static final String PATH = "/api/business-admin/shared-channels/10/general-question-template";
     private static final String PAYLOAD = "{\"templateId\":\"q-general\"}";
 

@@ -164,7 +164,7 @@ function Refresh-ProcessEnvironment {
         $env:Path = $pathParts -join ";"
     }
 
-    foreach ($name in @("JAVA_HOME", "JAVA_HOME_17")) {
+    foreach ($name in @("JAVA_HOME", "JAVA_HOME_25")) {
         $machineValue = [Environment]::GetEnvironmentVariable(
             $name,
             [EnvironmentVariableTarget]::Machine
@@ -721,89 +721,39 @@ function Get-JavaVersionOutput {
 }
 
 function Get-JavaRuntime {
-    $candidates = New-Object System.Collections.Generic.List[string]
-
-    if (-not [string]::IsNullOrWhiteSpace($env:JAVA_HOME_17)) {
-        $candidates.Add(
-            (Join-Path $env:JAVA_HOME_17 "bin\java.exe")
-        )
-    }
-
-    $microsoftRoot = Join-Path $env:ProgramFiles "Microsoft"
-
-    if (Test-Path -LiteralPath $microsoftRoot) {
-        Get-ChildItem `
-            -LiteralPath $microsoftRoot `
-            -Directory `
-            -Filter "jdk-17*" `
-            -ErrorAction SilentlyContinue |
-        Sort-Object Name -Descending |
-        ForEach-Object {
-            $candidates.Add(
-                (Join-Path $_.FullName "bin\java.exe")
-            )
-        }
-    }
-
-    if (-not [string]::IsNullOrWhiteSpace($env:JAVA_HOME)) {
-        $candidates.Add(
-            (Join-Path $env:JAVA_HOME "bin\java.exe")
-        )
-    }
-
-    $javaCommand = Get-Command java.exe -ErrorAction SilentlyContinue
-
-    if ($javaCommand) {
-        $candidates.Add($javaCommand.Source)
-    }
-
-    foreach ($candidate in ($candidates | Select-Object -Unique)) {
-        if (-not (Test-Path -LiteralPath $candidate)) {
-            continue
-        }
-
-        $output = Get-JavaVersionOutput -JavaExe $candidate
-
-        if ([string]::IsNullOrWhiteSpace($output)) {
-            continue
-        }
-
+    try {
+        $javaHome = & (Join-Path $PSScriptRoot 'resolve-java-home.ps1') 2>$null
+        if (-not $javaHome) { return $null }
+        $exe = Join-Path ([string]$javaHome) 'bin\java.exe'
+        $output = Get-JavaVersionOutput -JavaExe $exe
         if ($output -match 'version\s+"(?<version>\d+(?:\.\d+)*)') {
-            $versionText = $Matches["version"]
-            $major = [int](($versionText -split "\.")[0])
-
-            return [pscustomobject]@{
-                Exe     = $candidate
-                Version = $versionText
-                Major   = $major
-            }
+            return [pscustomobject]@{ Exe=$exe; Version=$Matches['version']; Major=[int](($Matches['version'] -split '\.')[0]) }
         }
-    }
-
+    } catch { return $null }
     return $null
 }
 
 function Ensure-Java {
-    Write-Check "JDK 17+"
+    Write-Check "JDK 25+"
 
     $java = Get-JavaRuntime
 
-    if ($java -and $java.Major -ge 17) {
+    if ($java -and $java.Major -ge 25) {
         Write-Ok "Java $($java.Version)"
 
-        if ($java.Major -ne 17) {
-            Write-WarnMessage "Iguana is primarily tested on JDK 17."
+        if ($java.Major -ne 25) {
+            Write-WarnMessage "Iguana is primarily tested on JDK 25."
         }
 
         return
     }
 
     Write-Host ""
-    Write-WarnMessage "JDK 17 or newer was not found."
-    Write-WarnMessage "Microsoft Build of OpenJDK 17 will be installed with WinGet."
+    Write-WarnMessage "JDK 25 or newer was not found."
+    Write-WarnMessage "Eclipse Temurin 25 LTS will be installed with WinGet."
     Write-Host ""
 
-    if (-not (Confirm-IguanaAction "Install JDK 17 now?")) {
+    if (-not (Confirm-IguanaAction "Install JDK 25 now?")) {
         Write-ErrorMessage "JDK installation was cancelled."
         exit 20
     }
@@ -811,13 +761,13 @@ function Ensure-Java {
     $winget = Get-Command winget.exe -ErrorAction SilentlyContinue
 
     if (-not $winget) {
-        throw "WinGet was not found. JDK 17 cannot be installed automatically."
+        throw "WinGet was not found. JDK 25 cannot be installed automatically."
     }
 
     & $winget.Source `
         install `
         --exact `
-        --id Microsoft.OpenJDK.17 `
+        --id EclipseAdoptium.Temurin.25.JDK `
         --accept-source-agreements `
         --accept-package-agreements `
         --silent `
@@ -830,15 +780,15 @@ function Ensure-Java {
     }
 
     if ($wingetExitCode -ne 0) {
-        throw "WinGet failed to install Microsoft OpenJDK 17. Exit code: $wingetExitCode"
+        throw "WinGet failed to install Microsoft OpenJDK 25. Exit code: $wingetExitCode"
     }
 
     Refresh-ProcessEnvironment
 
     $java = Get-JavaRuntime
 
-    if (-not $java -or $java.Major -lt 17) {
-        throw "JDK installation completed, but Java 17+ still cannot be found."
+    if (-not $java -or $java.Major -lt 25) {
+        throw "JDK installation completed, but Java 25+ still cannot be found."
     }
 
     Write-Ok "JDK $($java.Version) installed"

@@ -1,4 +1,4 @@
-FROM maven:3.9.9-eclipse-temurin-17 AS builder
+FROM maven:3.9.16-eclipse-temurin-25 AS builder
 
 ARG BOT_MODULE
 
@@ -13,7 +13,7 @@ RUN test -n "$BOT_MODULE" \
     && mkdir -p /workspace/out \
     && cp "$BOT_MODULE"/target/"$BOT_MODULE"-*.jar /workspace/out/app.jar
 
-FROM eclipse-temurin:17-jre-jammy
+FROM eclipse-temurin:25-jre-noble
 
 WORKDIR /opt/iguana/bot
 

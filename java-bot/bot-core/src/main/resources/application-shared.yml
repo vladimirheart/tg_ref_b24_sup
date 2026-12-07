@@ -2,6 +2,9 @@
 # Single source of shared defaults for Telegram, VK and MAX bot modules.
 # Launcher-specific web application type stays in each application.yml.
 spring:
+  http:
+    converters:
+      preferred-json-mapper: jackson2
   application:
     name: support-bot
   data:

@@ -9,8 +9,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
@@ -32,8 +32,8 @@ class ObjectPassportDocumentControllerTest {
     static final UUID ID = UUID.fromString("df01765d-81f7-4d64-9e6b-fb48dcb80b5d");
     static final String BASE = "/api/object_passports/17/documents";
     @Autowired MockMvc mvc;
-    @MockBean ObjectPassportDocumentService documents;
-    @MockBean(name = "usersJdbcTemplate") JdbcTemplate users;
+    @MockitoBean ObjectPassportDocumentService documents;
+    @MockitoBean(name = "usersJdbcTemplate") JdbcTemplate users;
 
     @ParameterizedTest @ValueSource(strings = {"", "/" + "df01765d-81f7-4d64-9e6b-fb48dcb80b5d/revisions", "/" + "df01765d-81f7-4d64-9e6b-fb48dcb80b5d/revisions/1", "/" + "df01765d-81f7-4d64-9e6b-fb48dcb80b5d/revisions/1/file"})
     void pagePermissionProtectsListingHistoryAndFiles(String suffix) throws Exception {

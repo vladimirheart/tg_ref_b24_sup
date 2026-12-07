@@ -180,37 +180,20 @@ setlocal EnableDelayedExpansion
 rem ---------------------------------------------------------------------------
 rem Resolve Java again in this CMD process.
 rem
-rem preflight-windows.ps1 may have installed JDK 17. A child PowerShell process
+rem preflight-windows.ps1 may have installed JDK 25. A child PowerShell process
 rem cannot update the environment of this parent CMD process, so we search the
 rem known Microsoft OpenJDK location before falling back to PATH.
 rem ---------------------------------------------------------------------------
 
-set "JAVA_EXE="
-
-if defined JAVA_HOME_17 if exist "%JAVA_HOME_17%\bin\java.exe" (
-    set "JAVA_HOME=%JAVA_HOME_17%"
-    set "JAVA_EXE=%JAVA_HOME%\bin\java.exe"
+set "RESOLVED_JAVA_HOME="
+for /f "usebackq delims=" %%J in (`powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%WORKSPACE_ROOT%\scripts\resolve-java-home.ps1"`) do set "RESOLVED_JAVA_HOME=%%J"
+if not defined RESOLVED_JAVA_HOME (
+    set "EXIT_CODE=1"
+    goto :Exit
 )
-
-if not defined JAVA_EXE if defined JAVA_HOME if exist "%JAVA_HOME%\bin\java.exe" (
-    set "JAVA_EXE=%JAVA_HOME%\bin\java.exe"
-)
-
-if not defined JAVA_EXE (
-    for /d %%J in ("%ProgramFiles%\Microsoft\jdk-17*") do (
-        if exist "%%~fJ\bin\java.exe" (
-            set "JAVA_HOME=%%~fJ"
-            set "JAVA_HOME_17=%%~fJ"
-            set "JAVA_EXE=%%~fJ\bin\java.exe"
-        )
-    )
-)
-
-if not defined JAVA_EXE (
-    for %%J in (java.exe) do (
-        if not "%%~$PATH:J"=="" set "JAVA_EXE=%%~$PATH:J"
-    )
-)
+set "JAVA_HOME=%RESOLVED_JAVA_HOME%"
+set "JAVA_EXE=%RESOLVED_JAVA_HOME%\bin\java.exe"
+set "PATH=%RESOLVED_JAVA_HOME%\bin;%PATH%"
 
 rem ---------------------------------------------------------------------------
 rem Choose a free HTTP port when APP_HTTP_PORT was not explicitly specified.
@@ -282,7 +265,7 @@ rem ---------------------------------------------------------------------------
 
 if not defined JAVA_EXE (
     echo [ERROR] Java executable was not found after successful preflight.
-    echo [ERROR] Expected JDK 17+ to be installed or available through JAVA_HOME/PATH.
+    echo [ERROR] Expected JDK 25+ to be installed or available through JAVA_HOME/PATH.
     set "EXIT_CODE=1"
     goto :Exit
 )
@@ -332,8 +315,8 @@ if not defined JAVA_EFFECTIVE_MAJOR (
     goto :Exit
 )
 
-if !JAVA_EFFECTIVE_MAJOR! LSS 17 (
-    echo [ERROR] JDK 17+ is required, but Java !JAVA_VERSION! was detected.
+if !JAVA_EFFECTIVE_MAJOR! LSS 25 (
+    echo [ERROR] JDK 25+ is required, but Java !JAVA_VERSION! was detected.
     set "EXIT_CODE=1"
     goto :Exit
 )
@@ -341,9 +324,9 @@ if !JAVA_EFFECTIVE_MAJOR! LSS 17 (
 echo [INFO] Java runtime: !JAVA_VERSION! ^(major !JAVA_EFFECTIVE_MAJOR!^)
 echo [INFO] Java executable: !JAVA_EXE!
 
-if not "!JAVA_EFFECTIVE_MAJOR!"=="17" (
-    echo [WARN] This project is primarily tested on JDK 17.
-    echo [WARN] If build errors occur, set JAVA_HOME_17 to a JDK 17 installation.
+if not "!JAVA_EFFECTIVE_MAJOR!"=="25" (
+    echo [WARN] This project is primarily tested on JDK 25.
+    echo [WARN] If build errors occur, set JAVA_HOME_25 to a JDK 25 installation.
 )
 
 rem ---------------------------------------------------------------------------

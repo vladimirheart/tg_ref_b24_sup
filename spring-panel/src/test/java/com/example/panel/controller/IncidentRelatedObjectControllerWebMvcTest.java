@@ -5,8 +5,8 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -18,7 +18,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @org.springframework.context.annotation.Import(IncidentRelatedObjectControllerWebMvcTest.MethodSecurity.class)
 class IncidentRelatedObjectControllerWebMvcTest {
     // Routing slices mock only account eligibility; the PostgreSQL/HTTP suite uses the real guard.
-    @MockBean(name="sharedSystemAccessService") com.example.panel.service.SharedSystemAccessService sharedSystemAccessService;
+    @MockitoBean(name="sharedSystemAccessService") com.example.panel.service.SharedSystemAccessService sharedSystemAccessService;
     @org.junit.jupiter.api.BeforeEach void currentAccount() {
         org.mockito.Mockito.when(sharedSystemAccessService.canAccess(org.mockito.ArgumentMatchers.nullable(org.springframework.security.core.Authentication.class))).thenReturn(true);
     }
@@ -27,7 +27,7 @@ class IncidentRelatedObjectControllerWebMvcTest {
     @org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity
     static class MethodSecurity {}
     @Autowired MockMvc mvc;
-    @MockBean IncidentRelatedObjectService service;
+    @MockitoBean IncidentRelatedObjectService service;
 
     @Test void commonSearchPreservesLiteralQuery() throws Exception {
         when(service.search("ticket", " T/1?&%# Ю ", 20)).thenReturn(Map.of("items", List.of(Map.of("value", " T/1?&%# Ю ", "label", "20261026-001"))));

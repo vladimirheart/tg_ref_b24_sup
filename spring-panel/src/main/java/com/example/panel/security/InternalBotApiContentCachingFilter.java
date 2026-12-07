@@ -29,6 +29,6 @@ public class InternalBotApiContentCachingFilter extends OncePerRequestFilter {
             filterChain.doFilter(request, response);
             return;
         }
-        filterChain.doFilter(new ContentCachingRequestWrapper(request), response);
+        filterChain.doFilter(new ContentCachingRequestWrapper(request, 0), response);
     }
 }

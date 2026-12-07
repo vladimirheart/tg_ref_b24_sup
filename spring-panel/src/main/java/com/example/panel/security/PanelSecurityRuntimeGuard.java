@@ -11,6 +11,12 @@ public class PanelSecurityRuntimeGuard {
     private static final String DEFAULT_INTERNAL_BOT_API_TOKEN = "iguana-internal-bot-token";
     private static final String DEFAULT_REMEMBER_ME_KEY = "iguana-panel-remember-me";
 
+    private static final java.util.Set<String> PLACEHOLDERS = java.util.Set.of(
+        "change-me", "changeme", "change_me", "replace-me", "replace_me", "secret", "password",
+        "iguana-internal-bot-token", "iguana-panel-remember-me"
+    );
+    private static final int MIN_SECRET_BYTES = 32;
+
     private final PanelSecurityProperties securityProperties;
     private final String internalBotApiToken;
 
@@ -38,10 +44,13 @@ public class PanelSecurityRuntimeGuard {
     }
 
     private void requireNonDefaultSecret(String envKey, String value, String defaultValue) {
-        if (!StringUtils.hasText(value) || defaultValue.equals(value.trim())) {
+        if (!StringUtils.hasText(value)
+                || defaultValue.equals(value.trim())
+                || PLACEHOLDERS.contains(value.trim().toLowerCase(java.util.Locale.ROOT))
+                || value.getBytes(java.nio.charset.StandardCharsets.UTF_8).length < MIN_SECRET_BYTES) {
             throw new IllegalStateException(
                 "Во внешнем production-like режиме необходимо явно задать безопасное значение "
-                    + envKey + " вместо встроенного дефолта."
+                    + envKey + " длиной не менее 32 байт вместо пустого, короткого или шаблонного значения."
             );
         }
     }

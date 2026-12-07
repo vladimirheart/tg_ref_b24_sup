@@ -147,7 +147,9 @@ initialize_shared_config_runtime_dir() {
 
   local required
   for required in settings.json locations.json org_structure.json; do
-    [[ -s "${seed}/${required}" ]] || { echo "[ERROR] Shared config seed is missing or empty: ${seed}/${required}" >&2; exit 1; }
+    local source_name="${required}"
+    if [[ "${required}" == "settings.json" && ! -f "${seed}/${required}" ]]; then source_name="settings.example.json"; fi
+    [[ -s "${seed}/${source_name}" ]] || { echo "[ERROR] Shared config seed is missing or empty: ${seed}/${required}" >&2; exit 1; }
   done
 
   if [[ ! -d "${runtime}" || -z "$(ls -A "${runtime}" 2>/dev/null)" ]]; then
@@ -158,6 +160,9 @@ initialize_shared_config_runtime_dir() {
     fi
     mkdir -p "${runtime}"
     cp -Rp "${seed}/." "${runtime}/"
+    if [[ ! -f "${runtime}/settings.json" ]]; then
+      cp -n "${seed}/settings.example.json" "${runtime}/settings.json"
+    fi
     echo "[INFO] Initialized shared config runtime from repository seed: ${runtime}" >&2
   fi
 
@@ -268,7 +273,9 @@ apply_insecure_defaults() {
 }
 
 invoke_preflight_checks() {
-  assert_required_file "${REPO_ROOT}/config/shared/settings.json" "Shared config settings"
+  local settings_seed="${REPO_ROOT}/config/shared/settings.json"
+  [[ -f "${settings_seed}" ]] || settings_seed="${REPO_ROOT}/config/shared/settings.example.json"
+  assert_required_file "${settings_seed}" "Shared config settings"
   assert_required_file "${REPO_ROOT}/config/shared/locations.json" "Shared config locations"
   assert_required_file "${REPO_ROOT}/config/shared/org_structure.json" "Shared config org structure"
 

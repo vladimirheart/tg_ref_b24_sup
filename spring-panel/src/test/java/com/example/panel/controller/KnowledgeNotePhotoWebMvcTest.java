@@ -9,9 +9,9 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -25,16 +25,16 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 class KnowledgeNotePhotoWebMvcTest {
     @Autowired MockMvc mvc;
-    @MockBean KnowledgeNoteService notes;
-    @MockBean KnowledgeNoteLocationService locations;
-    @MockBean KnowledgeBaseService articles;
-    @MockBean ObjectPassportService passports;
-    @MockBean NavigationService navigation;
-    @MockBean PermissionService permissions;
-    @MockBean NotificationRoutingService notifications;
-    @MockBean AttachmentService attachments;
-    @MockBean KnowledgeNotePhotoService photos;
-    @MockBean KnowledgeAccessService access;
+    @MockitoBean KnowledgeNoteService notes;
+    @MockitoBean KnowledgeNoteLocationService locations;
+    @MockitoBean KnowledgeBaseService articles;
+    @MockitoBean ObjectPassportService passports;
+    @MockitoBean NavigationService navigation;
+    @MockitoBean PermissionService permissions;
+    @MockitoBean NotificationRoutingService notifications;
+    @MockitoBean AttachmentService attachments;
+    @MockitoBean KnowledgeNotePhotoService photos;
+    @MockitoBean KnowledgeAccessService access;
 
     @Test void notesAndEditorRenderPhotoControlsAndFreshScript() throws Exception {
         when(notes.listNotes()).thenReturn(List.of());

@@ -21,9 +21,9 @@ import com.example.panel.storage.AttachmentService;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(KnowledgeBaseController.class)
@@ -37,28 +37,28 @@ class KnowledgeBaseControllerWebMvcTest {
     @Autowired
     private MockMvc mockMvc;
 
-    @MockBean
+    @MockitoBean
     private KnowledgeAccessService knowledgeAccessService;
 
-    @MockBean
+    @MockitoBean
     private KnowledgeSectionService knowledgeSectionService;
 
-    @MockBean
+    @MockitoBean
     private KnowledgeBaseService knowledgeBaseService;
 
-    @MockBean
+    @MockitoBean
     private KnowledgeBaseNotionService knowledgeBaseNotionService;
 
-    @MockBean
+    @MockitoBean
     private AttachmentService attachmentService;
 
-    @MockBean
+    @MockitoBean
     private NavigationService navigationService;
 
-    @MockBean
+    @MockitoBean
     private NotificationService notificationService;
 
-    @MockBean
+    @MockitoBean
     private NotificationRoutingService notificationRoutingService;
 
     @org.junit.jupiter.params.ParameterizedTest

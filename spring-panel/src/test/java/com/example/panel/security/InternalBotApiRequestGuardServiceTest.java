@@ -115,7 +115,7 @@ class InternalBotApiRequestGuardServiceTest {
         request.setContentType("application/json");
         request.setContent(body.getBytes(StandardCharsets.UTF_8));
         headers.forEach(request::addHeader);
-        ContentCachingRequestWrapper wrapper = new ContentCachingRequestWrapper(request);
+        ContentCachingRequestWrapper wrapper = new ContentCachingRequestWrapper(request, 0);
         wrapper.getInputStream().readAllBytes();
         return wrapper;
     }

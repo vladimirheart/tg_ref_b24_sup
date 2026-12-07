@@ -1338,6 +1338,7 @@
       credentialPasswordError(value) {
         if (!value || /^\s*$/u.test(value)) return 'Пароль не может быть пустым или состоять только из пробелов.';
         if (this.hasInvalidCredentialCharacters(value)) return 'Пароль содержит недопустимые управляющие символы или некорректный Unicode. Удалите их.';
+        if (Array.from(value).length < 12) return 'Пароль слишком короткий: минимум 12 символов.';
         if (new TextEncoder().encode(value).length > 72) return 'Пароль слишком длинный: максимум 72 байта UTF-8; кириллица и emoji занимают больше одного байта.';
         return '';
       }

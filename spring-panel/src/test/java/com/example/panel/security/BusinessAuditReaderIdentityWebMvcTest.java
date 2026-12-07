@@ -16,9 +16,9 @@ import org.junit.jupiter.params.provider.*;
 import org.mockito.stubbing.Answer;
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.SpyBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.context.annotation.*;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
@@ -39,7 +39,7 @@ class BusinessAuditReaderIdentityWebMvcTest {
     private static final String PUBLIC="a".repeat(32),RAW=" raw/Ю?%#+ ",PASSWORD="fixture audit R205";
     private static final String HASH=new LegacyCompatiblePasswordEncoder().encode(PASSWORD);
     @Autowired MockMvc mvc;@Autowired JdbcTemplate jdbc;@Autowired SharedConfigService shared;@Autowired MultibusinessFeatureFlags flags;
-    @SpyBean BusinessTicketAssignmentReadService assignments;@SpyBean BusinessTicketParticipantReadService participants;
+    @MockitoSpyBean BusinessTicketAssignmentReadService assignments;@MockitoSpyBean BusinessTicketParticipantReadService participants;
     @Configuration(proxyBeanMethods=false)
     @Import({PreferenceIdentityWebMvcTest.Application.class,BusinessTicketAssignmentReadController.class,BusinessTicketParticipantReadController.class,BusinessTicketAssignmentReadService.class,BusinessTicketParticipantReadService.class})
     static class Application {

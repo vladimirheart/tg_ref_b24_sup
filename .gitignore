@@ -44,6 +44,7 @@ attachments/
 *.db
 *.db-shm
 *.db-wal
+*.db-*
 
 # local patch helpers
 /apply-*.ps1
@@ -58,3 +59,11 @@ attachments/
 /spring-panel/panel_runtime.db.corrupt-*
 /temp-recovery/*
 !/temp-recovery/README.md
+
+# Mutable local settings can contain integration credentials.
+/config/shared/settings.json
+/config/shared/bot_credentials.json
+
+# Maven distributions downloaded by the wrappers are local build caches.
+**/.mvn/apache-maven-*/
+**/.mvn/apache-maven-*-bin.zip

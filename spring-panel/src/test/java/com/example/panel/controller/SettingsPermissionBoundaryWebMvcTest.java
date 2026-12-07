@@ -14,8 +14,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.Arguments;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.authority.AuthorityUtils;
@@ -37,16 +37,16 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import({SecurityConfig.class, com.example.panel.service.PermissionService.class, SettingsPermissionBoundaryWebMvcTest.Operations.class})
 class SettingsPermissionBoundaryWebMvcTest {
     @Autowired MockMvc mvc;
-    @MockBean SettingsUpdateService settings;
-    @MockBean SettingsParameterService parameters;
-    @MockBean SettingsItEquipmentConfigurationService equipment;
-    @MockBean(name = "usersJdbcTemplate") JdbcTemplate users;
-    @MockBean com.example.panel.service.SharedConfigService sharedConfig;
-    @MockBean com.example.panel.service.PanelUserPhotoService photos;
-    @MockBean com.example.panel.service.DialogLookupReadService dialogs;
-    @MockBean com.example.panel.service.DashboardAnalyticsService analytics;
-    @MockBean com.example.panel.service.ManagerReportService reports;
-    @MockBean com.example.panel.service.ChannelTransportService channelTransport;
+    @MockitoBean SettingsUpdateService settings;
+    @MockitoBean SettingsParameterService parameters;
+    @MockitoBean SettingsItEquipmentConfigurationService equipment;
+    @MockitoBean(name = "usersJdbcTemplate") JdbcTemplate users;
+    @MockitoBean com.example.panel.service.SharedConfigService sharedConfig;
+    @MockitoBean com.example.panel.service.PanelUserPhotoService photos;
+    @MockitoBean com.example.panel.service.DialogLookupReadService dialogs;
+    @MockitoBean com.example.panel.service.DashboardAnalyticsService analytics;
+    @MockitoBean com.example.panel.service.ManagerReportService reports;
+    @MockitoBean com.example.panel.service.ChannelTransportService channelTransport;
 
     static Stream<Arguments> operations() {
         return Stream.of(

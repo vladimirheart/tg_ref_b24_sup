@@ -41,4 +41,12 @@ class LegacyCompatiblePasswordEncoderTest {
         assertThat(passwordEncoder.matches(password, encoded)).isTrue();
         assertThat(passwordEncoder.matches(encoded, encoded)).isFalse();
     }
+
+    @Test void rejectsBcryptPrefixMatchesBeyond72Bytes() {
+        var encoder = new LegacyCompatiblePasswordEncoder();
+        String password = "A".repeat(72);
+        String hash = encoder.encode(password);
+        assertThat(encoder.matches(password, hash)).isTrue();
+        assertThat(encoder.matches(password + "X", hash)).isFalse();
+    }
 }

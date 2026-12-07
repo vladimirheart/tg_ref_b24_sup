@@ -2,8 +2,10 @@
 set -e
 
 BASEDIR=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
+. "$BASEDIR/../scripts/lib/java-home.sh"
+iguana_resolve_java_home
 WRAPPER_DIR="$BASEDIR/.mvn"
-MAVEN_VERSION="3.9.6"
+MAVEN_VERSION="3.9.16"
 MAVEN_DIR="$WRAPPER_DIR/apache-maven-$MAVEN_VERSION"
 MAVEN_BIN="$MAVEN_DIR/bin/mvn"
 ARCHIVE="$WRAPPER_DIR/apache-maven-$MAVEN_VERSION-bin.zip"
@@ -28,6 +30,18 @@ if [ ! -x "$MAVEN_BIN" ]; then
       exec mvn "$@"
     fi
     echo "Failed to download Maven $MAVEN_VERSION and no global 'mvn' command was found." >&2
+    exit 1
+  fi
+  if command -v sha512sum >/dev/null 2>&1; then
+    MAVEN_ARCHIVE_HASH="$(sha512sum "$ARCHIVE" | awk '{print $1}')"
+  elif command -v shasum >/dev/null 2>&1; then
+    MAVEN_ARCHIVE_HASH="$(shasum -a 512 "$ARCHIVE" | awk '{print $1}')"
+  else
+    echo 'Error: SHA-512 verification requires sha512sum or shasum.' >&2
+    exit 1
+  fi
+  if [ "$MAVEN_ARCHIVE_HASH" != "ed41650d42485cfc243fad22158caf9cbb5dc408ce7a09ddb94dd42a019de929ca43065bfa450612cf12bf78b5cafa3884b96c090de326ff590448c933454af3" ]; then
+    echo 'Error: Maven archive checksum mismatch.' >&2
     exit 1
   fi
   echo "Extracting Maven $MAVEN_VERSION..." >&2

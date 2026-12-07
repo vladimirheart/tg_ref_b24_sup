@@ -15,9 +15,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
-import org.springframework.boot.autoconfigure.flyway.FlywayAutoConfiguration;
-import org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.flyway.autoconfigure.FlywayAutoConfiguration;
+import org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -57,6 +57,33 @@ class FormLoginIdentityWebMvcTest {
     private final Map<String,Account> accounts = new LinkedHashMap<>();
     @Autowired MockMvc mvc;
     @Autowired JdbcTemplate jdbc;
+    @Autowired org.springframework.security.core.userdetails.UserDetailsService configuredUsers;
+    @Autowired org.springframework.security.authentication.AuthenticationManager configuredAuthentication;
+
+    @Autowired AccessRecoveryProperties recoveryProperties;
+
+    @Test void validPasswordsStillRespectTheDatabaseRateLimit() throws Exception {
+        account("reader", 7L, true, false, "PAGE_DIALOGS");
+        int original = recoveryProperties.getLoginAttemptsPerLogin();
+        recoveryProperties.setLoginAttemptsPerLogin(2);
+        try {
+            successful(login("reader"), "reader");
+            successful(login("reader"), "reader");
+            mvc.perform(login("reader")).andExpect(redirectedUrl("/login?error")).andExpect(unauthenticated());
+            verify(jdbc, times(2)).queryForList(USER_SQL, "reader");
+        } finally { recoveryProperties.setLoginAttemptsPerLogin(original); }
+    }
+
+    @Test void configuredDaoAuthenticatesTheCurrentDatabaseCredential() {
+        account("reader", 7L, true, false, "PAGE_DIALOGS");
+        var user = configuredUsers.loadUserByUsername("reader");
+        assertThat(user.getPassword()).isEqualTo(HASH);
+        assertThat(new LegacyCompatiblePasswordEncoder().matches(PASSWORD, user.getPassword())).isTrue();
+        var result = configuredAuthentication.authenticate(
+                org.springframework.security.authentication.UsernamePasswordAuthenticationToken.unauthenticated("reader", PASSWORD));
+        assertThat(result.isAuthenticated()).isTrue();
+        assertThat(result.getName()).isEqualTo("reader");
+    }
 
     @Configuration(proxyBeanMethods = false)
     @EnableAutoConfiguration(exclude = {DataSourceAutoConfiguration.class, FlywayAutoConfiguration.class})
@@ -71,6 +98,7 @@ class FormLoginIdentityWebMvcTest {
 
     @BeforeEach void fixtures() {
         accounts.clear(); reset(jdbc);
+        PublicAuthRateLimitJdbcFixture.install(jdbc);
         when(jdbc.getDataSource()).thenReturn(mock(DataSource.class));
         when(jdbc.queryForList(eq(USER_SQL), anyString())).thenAnswer(call -> {
             Account account = accounts.get(call.<String>getArgument(1).toLowerCase(Locale.ROOT));
@@ -219,7 +247,9 @@ class FormLoginIdentityWebMvcTest {
     @Test void sessionFixationProtectionAndExistingSessionAttributesArePreserved() throws Exception {
         account("reader",7L,true,false,"PAGE_DIALOGS");
         MockHttpSession before=new MockHttpSession(); before.setAttribute("fixture-marker","keep"); String id=before.getId();
-        MvcResult result=successful(login("reader").session(before),"reader");
+        MvcResult result=successful(login("reader").session(before).with(request -> {
+            request.setRequestedSessionId(id); request.setRequestedSessionIdValid(true); return request;
+        }),"reader");
         assertThat(session(result).getId()).isNotEqualTo(id);
         assertThat(session(result).getAttribute("fixture-marker")).isEqualTo("keep");
         whoami(session(result),"reader","PAGE_DIALOGS");
@@ -268,6 +298,6 @@ class FormLoginIdentityWebMvcTest {
             .andExpect(jsonPath("$.code").value("AUTHENTICATION_REQUIRED"));
         mvc.perform(get("/dialogs").accept("text/html"))
             .andExpect(status().is3xxRedirection())
-            .andExpect(redirectedUrlPattern("**/login"));
+            .andExpect(redirectedUrl("/login"));
     }
 }

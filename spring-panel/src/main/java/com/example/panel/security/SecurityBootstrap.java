@@ -106,7 +106,7 @@ public class SecurityBootstrap {
     private BootstrapAdminCredentials resolveBootstrapAdminCredentials() {
         PanelSecurityProperties.BootstrapAdmin bootstrapAdmin = securityProperties.getBootstrapAdmin();
         String configuredUsername = trimToNull(bootstrapAdmin.getUsername());
-        String configuredPassword = trimToNull(bootstrapAdmin.getPassword());
+        String configuredPassword = bootstrapAdmin.getPassword();
 
         if (StringUtils.hasText(configuredUsername) ^ StringUtils.hasText(configuredPassword)) {
             throw new IllegalStateException(
@@ -122,6 +122,8 @@ public class SecurityBootstrap {
                     "Во внешнем production-like режиме bootstrap admin не может использовать пару admin/admin."
                 );
             }
+            String passwordError = CredentialPasswordPolicy.error(configuredPassword);
+            if (!passwordError.isEmpty()) throw new IllegalStateException("APP_SECURITY_BOOTSTRAP_ADMIN_PASSWORD: " + passwordError);
             return new BootstrapAdminCredentials(configuredUsername, configuredPassword);
         }
 

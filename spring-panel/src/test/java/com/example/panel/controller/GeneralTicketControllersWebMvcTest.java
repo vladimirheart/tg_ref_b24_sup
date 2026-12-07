@@ -12,8 +12,8 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Import;
 import org.springframework.security.access.AccessDeniedException;
@@ -38,12 +38,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class GeneralTicketControllersWebMvcTest {
     @TestConfiguration @EnableMethodSecurity static class MethodSecurity {}
     @Autowired MockMvc mvc;
-    @MockBean GeneralTicketReadService service;
-    @MockBean GeneralTicketRealtimeService realtime;
-    @MockBean GeneralTicketAccessService access;
-    @MockBean MultibusinessFeatureFlags flags;
-    @MockBean NavigationService navigation;
-    @MockBean AttachmentObjectStorageService storage;
+    @MockitoBean GeneralTicketReadService service;
+    @MockitoBean GeneralTicketRealtimeService realtime;
+    @MockitoBean GeneralTicketAccessService access;
+    @MockitoBean MultibusinessFeatureFlags flags;
+    @MockitoBean NavigationService navigation;
+    @MockitoBean AttachmentObjectStorageService storage;
     private static final String PUBLIC_ID = "0123456789abcdef0123456789abcdef";
 
     @BeforeEach

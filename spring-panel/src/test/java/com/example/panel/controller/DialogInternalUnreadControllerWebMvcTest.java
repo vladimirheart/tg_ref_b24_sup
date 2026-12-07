@@ -4,8 +4,8 @@ import com.example.panel.service.DialogOperatorCollaborationService;
 import java.util.*;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
@@ -22,7 +22,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class DialogInternalUnreadControllerWebMvcTest {
     @TestConfiguration @EnableMethodSecurity static class Security {}
     @Autowired MockMvc mvc;
-    @MockBean DialogOperatorCollaborationService service;
+    @MockitoBean DialogOperatorCollaborationService service;
     final String pub="a".repeat(32),path="/api/operator-dialog-unread";
     @Test void batchIsBoundedAndRequiresPageAndCsrf() throws Exception {
         String body="{\"ticketPublicIds\":[\""+pub+"\"]}";

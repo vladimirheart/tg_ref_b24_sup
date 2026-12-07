@@ -4,7 +4,7 @@ import com.example.panel.service.BotProcessService;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.scheduling.TaskScheduler;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -22,10 +22,10 @@ public abstract class PostgresqlIntegrationTestSupport {
         POSTGRES.start();
     }
 
-    @MockBean
+    @MockitoBean
     private BotProcessService botProcessService;
 
-    @MockBean(name = "taskScheduler")
+    @MockitoBean(name = "taskScheduler")
     private TaskScheduler taskScheduler;
 
     @DynamicPropertySource

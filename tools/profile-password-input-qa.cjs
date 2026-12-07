@@ -34,8 +34,8 @@ async function browserSuite(input) {
     try{const win=frame.contentWindow;win.document.open();win.document.write('<!doctype html><html><body>'+input.fragment+'</body></html>');win.document.close();await win.eval('('+exercise.toString()+')('+JSON.stringify({...input,action,...extra})+')');cases.push({name,ok:true});}
     catch(error){cases.push({name,ok:false,kind:error.name==='AssertionError'?'failure':'error',message:error.message});}finally{frame.remove();}console.log('identity-case',JSON.stringify(cases.at(-1)));
   }
-  for(const [i,password]of [' next password ','abcd efgh','Привет123','🔑 пароль','a'.repeat(72),'я'.repeat(36)].entries())await scenario('valid',{password,label:String(i)});
-  for(const [i,password]of ['a'.repeat(73),'я'.repeat(37),'   '].entries())await scenario('invalid',{password,label:String(i)});
+  for(const [i,password]of [' next password ','abcd efgh 1234','Привет123 пароль','🔑 пароль 1234','a'.repeat(72),'я'.repeat(36)].entries())await scenario('valid',{password,label:String(i)});
+  for(const [i,password]of ['x','12345678901','🔑'.repeat(11),'a'.repeat(73),'я'.repeat(37),'   '].entries())await scenario('invalid',{password,label:String(i)});
   for(const action of ['confirmation','paste-current','paste-new','paste-confirm','hints','reset'])await scenario(action);
   return cases;
   async function exercise(data){
@@ -46,13 +46,13 @@ async function browserSuite(input) {
     window.bootstrap={Modal:{getOrCreateInstance(node){return {show(){node.dispatchEvent(new Event('shown.bs.modal'));},hide(){node.dispatchEvent(new Event('hidden.bs.modal'));}};}}};
     (0,eval)(data.source);const get=id=>document.getElementById(id),form=document.querySelector('[data-change-password-form]'),tick=()=>new Promise(resolve=>setTimeout(resolve,0));
     const type=(id,value)=>{get(id).value=value;get(id).dispatchEvent(new Event('input',{bubbles:true}));};
-    const fill=()=>{type('changePasswordCurrent',' current ');type('changePasswordNew',data.password||'abcdefgh');type('changePasswordConfirm',data.action==='confirmation'?'abcdefgh':data.password||'abcdefgh');};
+    const fill=()=>{type('changePasswordCurrent',' current ');type('changePasswordNew',data.password||'abcdefgh1234');type('changePasswordConfirm',data.action==='confirmation'?'abcdefgh1234':data.password||'abcdefgh1234');};
     const submit=async()=>{form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));await tick();await tick();};
     const invalid=id=>get(id).getAttribute('aria-invalid')==='true'&&!get(id).validity.valid;
     fill();
     if(data.action==='valid'){await submit();equal(qa.writes,[{current_password:' current ',new_password:data.password,confirm_password:data.password}],'Sidebar preserves exact current/new/confirmation');}
     else if(data.action==='invalid'){await submit();equal(qa.writes,[],'Invalid new password blocks profile POST');check(invalid('changePasswordNew'),'New password has inline error');}
-    else if(data.action==='confirmation'){type('changePasswordNew',' abcdefgh ');await submit();equal(qa.writes,[],'Confirmation compares exact spaces');check(invalid('changePasswordConfirm'),'Confirmation error visible');}
+    else if(data.action==='confirmation'){type('changePasswordNew',' abcdefgh1234 ');await submit();equal(qa.writes,[],'Confirmation compares exact spaces');check(invalid('changePasswordConfirm'),'Confirmation error visible');}
     else if(data.action.startsWith('paste-')){const id=data.action==='paste-current'?'changePasswordCurrent':data.action==='paste-new'?'changePasswordNew':'changePasswordConfirm',event=new Event('paste',{bubbles:true,cancelable:true});Object.defineProperty(event,'clipboardData',{value:{getData:()=> 'ab\ncd'}});check(!get(id).dispatchEvent(event),'Sidebar rejects control paste before value sanitization');await submit();equal(qa.writes,[],'Invalid paste cannot silently submit prior password');check(invalid(id),'Paste error visible');}
     else if(data.action==='hints'){for(const id of ['changePasswordCurrent','changePasswordNew','changePasswordConfirm']){check(get(id).title.length>15,'Sidebar native tooltip');check((get(id).getAttribute('aria-describedby')||'').split(/\s+/).some(ref=>get(ref)?.textContent.trim().length>15),'Sidebar visible accessible hint');}}
     else if(data.action==='reset'){type('changePasswordNew','a'.repeat(73));await submit();check(invalid('changePasswordNew'),'Initial error visible');document.querySelector('[data-sidebar-password-modal]').dispatchEvent(new Event('hidden.bs.modal'));fill();await submit();equal(qa.writes.length,1,'Reset clears stale validation');}

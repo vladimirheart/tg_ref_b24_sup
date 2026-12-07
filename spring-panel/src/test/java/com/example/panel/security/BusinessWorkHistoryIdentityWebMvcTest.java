@@ -14,9 +14,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.SpyBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
@@ -41,7 +41,7 @@ class BusinessWorkHistoryIdentityWebMvcTest {
     @Autowired JdbcTemplate jdbc;
     @Autowired SharedConfigService shared;
     @Autowired MultibusinessFeatureFlags flags;
-    @SpyBean BusinessTicketWorkReadService service;
+    @MockitoSpyBean BusinessTicketWorkReadService service;
     @Configuration(proxyBeanMethods=false)
     @Import({PreferenceIdentityWebMvcTest.Application.class,BusinessTicketWorkReadController.class,BusinessTicketWorkReadService.class})
     static class Application {

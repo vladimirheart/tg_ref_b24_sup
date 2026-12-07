@@ -14,9 +14,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -33,13 +33,13 @@ class KnowledgeNoteEmbeddedWebMvcTest {
   }
  }
  @Autowired MockMvc mvc;
- @MockBean KnowledgeNoteService notes;
- @MockBean KnowledgeNoteLocationService locations;
- @MockBean KnowledgeBaseService articles;
- @MockBean ObjectPassportService passports;
- @MockBean NavigationService navigation;
- @MockBean PermissionService permissions;
- @MockBean NotificationRoutingService notifications;
+ @MockitoBean KnowledgeNoteService notes;
+ @MockitoBean KnowledgeNoteLocationService locations;
+ @MockitoBean KnowledgeBaseService articles;
+ @MockitoBean ObjectPassportService passports;
+ @MockitoBean NavigationService navigation;
+ @MockitoBean PermissionService permissions;
+ @MockitoBean NotificationRoutingService notifications;
  static final String CONTEXT="12345678-1234-1234-1234-123456789012";
  private org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.UserRequestPostProcessor actor() {
   return user("operator").authorities(new SimpleGrantedAuthority("PAGE_DIALOGS"),new SimpleGrantedAuthority("PAGE_KNOWLEDGE_BASE"));

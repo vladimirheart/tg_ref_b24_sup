@@ -11,8 +11,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
@@ -32,9 +32,9 @@ class BusinessTicketParticipantManagementControllerWebMvcTest {
     private final UiEventTicketScope scope = new UiEventTicketScope(9007199254740993L, " raw ", PUBLIC, "BUSINESS", 11L);
     @TestConfiguration @EnableMethodSecurity static class MethodSecurity { }
     @Autowired MockMvc mvc;
-    @MockBean BusinessTicketAssignmentService assignments;
-    @MockBean BusinessTicketParticipantService participants;
-    @MockBean MultibusinessFeatureFlags flags;
+    @MockitoBean BusinessTicketAssignmentService assignments;
+    @MockitoBean BusinessTicketParticipantService participants;
+    @MockitoBean MultibusinessFeatureFlags flags;
 
     @BeforeEach void setup() {
         when(flags.isFoundationEnabled()).thenReturn(true);

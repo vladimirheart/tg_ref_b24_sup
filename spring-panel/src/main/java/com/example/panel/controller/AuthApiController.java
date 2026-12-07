@@ -30,6 +30,7 @@ public class AuthApiController {
                 "authenticated", authentication.isAuthenticated(),
                 "username", username,
                 "authorities", authentication.getAuthorities().stream()
+                        .filter(granted -> !(granted instanceof org.springframework.security.core.authority.FactorGrantedAuthority))
                         .map(granted -> granted.getAuthority())
                         .toList()
         );

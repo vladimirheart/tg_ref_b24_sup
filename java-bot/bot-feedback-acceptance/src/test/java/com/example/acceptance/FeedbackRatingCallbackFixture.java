@@ -76,7 +76,7 @@ final class FeedbackRatingCallbackFixture implements AutoCloseable {
         mvc=MockMvcBuilders.standaloneSetup(
             new BotRuntimeReadApiController(transactional(read),mock(BotRuntimeChannelService.class),mock(BotRuntimeConfigService.class),mock(BotRuntimeBlacklistService.class),requestGuard),
             new BotRuntimeWriteApiController(transactional(write),mock(BotRuntimeChannelService.class),mock(BotRuntimeBlacklistService.class),requestGuard))
-            .addFilter((request,response,next)->next.doFilter(new ContentCachingRequestWrapper((HttpServletRequest)request),response)).build();
+            .addFilter((request,response,next)->next.doFilter(new ContentCachingRequestWrapper((HttpServletRequest)request, 0),response)).build();
         chain.http.createContext("/internal/api/bot/users/",this::bridge);
         chain.http.createContext("/internal/api/bot/feedback/pending/",this::bridge);
     }

@@ -23,13 +23,14 @@ class TelegramQuestionnaireMenuTest {
             assertThat(serialized.path("keyboard").size()).isEqualTo(keyboard.getKeyboard().size());
             assertThat(serialized.path("one_time_keyboard").asBoolean()).isTrue();
             for(var row:serialized.path("keyboard")) for(var button:row)
-                assertThat(TelegramQuestionnaireMenu.resolve(catalog,nonce,button.path("text").asText())).isPresent();
+                assertThat(TelegramQuestionnaireMenu.resolve(catalog,nonce,page,button.path("text").asText())).isPresent();
             assertThat(keyboard.getKeyboard()).hasSizeLessThanOrEqualTo(5);
             assertThat(TelegramQuestionnaireMenu.text(catalog,nonce,page).length()).isLessThan(2200);
             for(var row:keyboard.getKeyboard()) for(var button:row) {
                 String text=button.getText();assertThat(text.length()).isLessThanOrEqualTo(96);
-                var resolved=TelegramQuestionnaireMenu.resolve(catalog,nonce,text).orElseThrow();
-                if(!resolved.page()) {seen.add(resolved.value());assertThat(text).endsWith(":"+resolved.value()+"]");}
+                var resolved=TelegramQuestionnaireMenu.resolve(catalog,nonce,page,text).orElseThrow();
+                if(!resolved.page()) {seen.add(resolved.value());assertThat(text).startsWith(resolved.value()+". ");
+                    assertThat(TelegramQuestionnaireMenu.resolve(catalog,nonce,TelegramQuestionnaireMenu.button(catalog,nonce,(int)resolved.value()-1))).contains(resolved);}
             }
         }
         assertThat(seen).hasSize(count);
@@ -61,7 +62,7 @@ class TelegramQuestionnaireMenuTest {
         for(int page=0;page<pages;page++) {
             var tree=new com.fasterxml.jackson.databind.ObjectMapper().valueToTree(TelegramQuestionnaireMenu.keyboard(menu,nonce,page)).path("keyboard");assertThat(tree.size()).isLessThanOrEqualTo(5);assertThat(TelegramQuestionnaireMenu.text(menu,nonce,page).length()).isLessThan(2200);
             for(var row:tree)for(var button:row) {
-                var action=TelegramQuestionnaireMenu.resolve(menu,nonce,button.path("text").asText()).orElseThrow();if(action.page()){assertThat(action.value()).isBetween(0L,(long)pages-1);continue;}
+                var action=TelegramQuestionnaireMenu.resolve(menu,nonce,page,button.path("text").asText()).orElseThrow();if(action.page()){assertThat(action.value()).isBetween(0L,(long)pages-1);continue;}
                 if(action.general())seen.add(0L);else seen.add(action.value());
             }
         }

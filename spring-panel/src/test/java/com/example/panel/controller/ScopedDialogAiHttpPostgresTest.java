@@ -21,10 +21,10 @@ import org.junit.jupiter.api.*;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.SpyBean;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -70,8 +70,8 @@ class ScopedDialogAiHttpPostgresTest {
     }
 
     private static final AtomicLong IDS=new AtomicLong(9433000);
-    @MockBean BotProcessService botProcessService;
-    @MockBean(name="taskScheduler") TaskScheduler taskScheduler;
+    @MockitoBean BotProcessService botProcessService;
+    @MockitoBean(name="taskScheduler") TaskScheduler taskScheduler;
     @DynamicPropertySource
     static void isolatedPostgresql(DynamicPropertyRegistry registry) throws Exception {
         // Separate schema, not a readiness bypass: other HTTP fixtures retain their own data.
@@ -102,8 +102,8 @@ class ScopedDialogAiHttpPostgresTest {
     @Autowired MultibusinessFeatureFlags flags;
     @Autowired ScopedAiSourceService sources;
     @Autowired ScopedAiHandoffKnowledgeService knowledge;
-    @SpyBean ScopedDialogAiPersistenceService persistence;
-    @SpyBean ScopedDialogAiWorkbenchService work;
+    @MockitoSpyBean ScopedDialogAiPersistenceService persistence;
+    @MockitoSpyBean ScopedDialogAiWorkbenchService work;
     private long business,other,adminId,qId,aId;
     private String admin,viewer,foreign,publicId,root,question,answer,raw;
     private UiEventTicketScope scope;

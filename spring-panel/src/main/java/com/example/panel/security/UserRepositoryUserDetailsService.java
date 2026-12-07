@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-class UserRepositoryUserDetailsService implements UserDetailsService {
+class UserRepositoryUserDetailsService implements UserDetailsService, org.springframework.security.core.userdetails.UserDetailsPasswordService {
 
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
     private static final TypeReference<Map<String, Object>> MAP_TYPE = new TypeReference<>() { };
@@ -63,6 +63,37 @@ class UserRepositoryUserDetailsService implements UserDetailsService {
         } catch (EmptyResultDataAccessException ex) {
             throw new UsernameNotFoundException("User not found", ex);
         }
+    }
+
+    @Override
+    public UserDetails updatePassword(UserDetails user, String encodedPassword) {
+        if (!(user instanceof PanelUserPrincipal principal) || principal.getUserId() <= 0) {
+            throw credentialChanged();
+        }
+        List<Map<String, Object>> rows = jdbcTemplate.queryForList("SELECT * FROM users WHERE id = ?", principal.getUserId());
+        if (rows.size() != 1) throw credentialChanged();
+        Map<String, Object> row = rows.get(0);
+        if (!principal.getUsername().equals(row.get("username")) || !resolveEnabled(row)
+                || !java.util.Objects.equals(principal.getPassword(), resolveStoredCredential(row))
+                || principal.getSessionVersion() != sessionVersion(row)) throw credentialChanged();
+        var fields = java.util.stream.Stream.of("password", "password_hash").filter(row::containsKey).toList();
+        if (fields.isEmpty()) throw credentialChanged();
+        var values = new java.util.ArrayList<Object>();
+        var assignments = new java.util.ArrayList<String>();
+        for (String field : fields) { assignments.add(field + " = ?"); values.add(encodedPassword); }
+        StringBuilder where = new StringBuilder(" WHERE id = ? AND username = ?");
+        values.add(principal.getUserId()); values.add(principal.getUsername());
+        for (String field : List.of("password", "password_hash", "enabled", "is_blocked", "session_version")) {
+            if (row.containsKey(field)) { where.append(" AND ").append(field).append(" IS NOT DISTINCT FROM ?"); values.add(row.get(field)); }
+        }
+        int updated = jdbcTemplate.update("UPDATE users SET " + String.join(", ", assignments) + where, values.toArray());
+        if (updated != 1) throw credentialChanged();
+        return new PanelUserPrincipal(principal.getUserId(), principal.getUsername(), encodedPassword,
+                principal.isEnabled(), principal.getAuthorities(), principal.getSessionVersion());
+    }
+
+    private static org.springframework.security.authentication.CredentialsExpiredException credentialChanged() {
+        return new org.springframework.security.authentication.CredentialsExpiredException("Account credentials changed; sign in again");
     }
 
     private PanelUserPrincipal buildPrincipal(Map<String, Object> userRow, boolean strict) {

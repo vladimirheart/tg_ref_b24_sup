@@ -10,8 +10,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Import;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -28,8 +28,8 @@ class BusinessTicketCurrentAssignmentReadControllerWebMvcTest {
     private static final String PUBLIC="a".repeat(32),PATH="/api/business-scope/tickets/"+PUBLIC+"/assignments/current";
     @TestConfiguration @EnableMethodSecurity static class MethodSecurity { }
     @Autowired MockMvc mvc;
-    @MockBean BusinessTicketCurrentAssignmentReadService service;
-    @MockBean MultibusinessFeatureFlags flags;
+    @MockitoBean BusinessTicketCurrentAssignmentReadService service;
+    @MockitoBean MultibusinessFeatureFlags flags;
     private PanelUserPrincipal principal(String... authorities) {
         return new PanelUserPrincipal(9007199254740993L," viewer ","",true,
                 java.util.Arrays.stream(authorities).<org.springframework.security.core.GrantedAuthority>map(value->()->value).toList());

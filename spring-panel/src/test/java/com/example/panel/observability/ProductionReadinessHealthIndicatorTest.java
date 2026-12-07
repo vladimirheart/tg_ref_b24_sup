@@ -8,7 +8,7 @@ import com.example.panel.service.ProductionReadinessService;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.actuate.health.Status;
+import org.springframework.boot.health.contributor.Status;
 
 class ProductionReadinessHealthIndicatorTest {
 

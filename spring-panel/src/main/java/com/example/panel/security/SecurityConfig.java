@@ -2,7 +2,7 @@ package com.example.panel.security;
 
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletResponse;
-import org.springframework.boot.autoconfigure.security.servlet.PathRequest;
+import org.springframework.boot.security.autoconfigure.web.servlet.PathRequest;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -23,12 +23,10 @@ import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.context.DelegatingSecurityContextRepository;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.RequestAttributeSecurityContextRepository;
-import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.util.matcher.DispatcherTypeRequestMatcher;
 import org.springframework.security.web.util.matcher.OrRequestMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcher;
-import org.springframework.security.web.servlet.util.matcher.MvcRequestMatcher;
-import org.springframework.web.servlet.handler.HandlerMappingIntrospector;
 
 @Configuration
 @EnableMethodSecurity
@@ -42,7 +40,6 @@ public class SecurityConfig {
                                                    DaoAuthenticationProvider daoAuthenticationProvider,
                                                    UserDetailsService userDetailsService,
                                                    UserRepositoryUserDetailsService users,
-                                                   HandlerMappingIntrospector introspector,
                                                    PanelSecurityProperties securityProperties,
                                                    PublicAuthenticationGuard publicGuard,
                                                    RequestClientAddressResolver clientAddresses) throws Exception {
@@ -56,7 +53,9 @@ public class SecurityConfig {
                         "/actuator/health", "/actuator/health/**", "/actuator/info", "/actuator/prometheus",
                         "/internal/api/bot/**", "/internal/observability/alertmanager", "/webhooks/max/**",
                         "/error", "/error/**"
-                ).<RequestMatcher>map(pattern -> new MvcRequestMatcher(introspector, pattern)).toList()));
+                ).flatMap(pattern -> pattern.endsWith("**") ? java.util.stream.Stream.of(pattern)
+                        : java.util.stream.Stream.of(pattern, pattern + "/"))
+                    .<RequestMatcher>map(pattern -> PathPatternRequestMatcher.withDefaults().matcher(pattern)).toList()));
         var contexts = new DelegatingSecurityContextRepository(
                 new RequestAttributeSecurityContextRepository(), new HttpSessionSecurityContextRepository());
         http
@@ -85,7 +84,7 @@ public class SecurityConfig {
                 )
                 .logout(logout -> logout
                         .logoutUrl("/logout")
-                        .logoutRequestMatcher(new AntPathRequestMatcher("/logout"))
+                        .logoutRequestMatcher(PathPatternRequestMatcher.withDefaults().matcher("/logout"))
                         .deleteCookies("JSESSIONID")
                         .logoutSuccessUrl("/login?logout")
                         .permitAll()
@@ -152,6 +151,7 @@ public class SecurityConfig {
     }
 
     @Bean
+    @org.springframework.context.annotation.Primary
     public UserRepositoryUserDetailsService userRepositoryUserDetailsService(
             @org.springframework.beans.factory.annotation.Qualifier("usersJdbcTemplate") ObjectProvider<JdbcTemplate> jdbcTemplate,
             PasswordEncoder passwordEncoder

@@ -8,8 +8,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Import;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -27,8 +27,8 @@ class BusinessTicketParticipantReadControllerWebMvcTest {
     private static final String PUBLIC="a".repeat(32),PATH="/api/business-scope/tickets/"+PUBLIC+"/participants";
     @TestConfiguration @EnableMethodSecurity static class MethodSecurity { }
     @Autowired MockMvc mvc;
-    @MockBean BusinessTicketParticipantReadService service;
-    @MockBean MultibusinessFeatureFlags flags;
+    @MockitoBean BusinessTicketParticipantReadService service;
+    @MockitoBean MultibusinessFeatureFlags flags;
     @Test void rosterAndHistoryArePrivateAndPreserveExactStringIdsAndRevisions() throws Exception {
         when(flags.isFoundationEnabled()).thenReturn(true);
         var owner=new BusinessTicketParticipantReadService.Owner("9007199254740993"," raw ",PUBLIC,"11");

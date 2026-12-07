@@ -13,9 +13,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.*;
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.SpyBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.context.annotation.*;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
@@ -49,7 +49,7 @@ class GeneralEntryIdentityWebMvcTest {
     @Autowired SharedConfigService shared;
     @Autowired GeneralTicketReadService reads;
     @Autowired AttachmentObjectStorageService storage;
-    @SpyBean MultibusinessFeatureFlags flags;
+    @MockitoSpyBean MultibusinessFeatureFlags flags;
     @Configuration(proxyBeanMethods=false)
     @Import({PreferenceIdentityWebMvcTest.Application.class,GeneralTicketReadController.class,
         GeneralTicketAccessController.class,GeneralTicketPageController.class,GeneralTicketAccessService.class})

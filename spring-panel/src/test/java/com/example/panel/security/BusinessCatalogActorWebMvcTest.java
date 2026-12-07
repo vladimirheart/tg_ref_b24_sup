@@ -13,9 +13,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.*;
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.SpyBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.context.annotation.*;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
@@ -34,7 +34,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class BusinessCatalogActorWebMvcTest {
     static final String PASSWORD="fixture catalog",HASH=new LegacyCompatiblePasswordEncoder().encode(PASSWORD),BODY="{\"businessId\":11,\"clientName\":\"New client\",\"problem\":\"New problem\"}";
     @Autowired org.springframework.test.web.servlet.MockMvc mvc;@Autowired JdbcTemplate jdbc;@Autowired MultibusinessFeatureFlags flags;
-    @SpyBean BusinessScopedTicketReadService reads;
+    @MockitoSpyBean BusinessScopedTicketReadService reads;
     @Configuration(proxyBeanMethods=false)
     @Import({PreferenceIdentityWebMvcTest.Application.class,BusinessScopeReadController.class,ManualBusinessTicketController.class,BusinessScopedTicketReadService.class,ManualBusinessTicketCreationService.class,BusinessAccessService.class})
     static class Application {

@@ -10,8 +10,8 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.access.AccessDeniedException;
@@ -30,14 +30,14 @@ class TaskAttachmentsWebMvcTest {
     @org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity
     static class MethodSecurity {}
     @Autowired MockMvc mvc;
-    @MockBean TaskRepository tasks; @MockBean TaskSequenceRepository sequences;
-    @MockBean TaskCommentRepository comments; @MockBean TaskHistoryRepository history; @MockBean TaskPersonRepository people;
-    @MockBean NotificationRoutingService notifications; @MockBean IncidentService incidents;
-    @MockBean TaskDomainFoundationService domain; @MockBean TaskQueryService query;
-    @MockBean DialogTaskDisplayService display; @MockBean SharedWorkAccessService access;
-    @MockBean TaskAttachmentService attachments;
-    @MockBean TaskAttachmentRemovalService removal;
-    @MockBean TaskCommentEditService commentEdits;
+    @MockitoBean TaskRepository tasks; @MockitoBean TaskSequenceRepository sequences;
+    @MockitoBean TaskCommentRepository comments; @MockitoBean TaskHistoryRepository history; @MockitoBean TaskPersonRepository people;
+    @MockitoBean NotificationRoutingService notifications; @MockitoBean IncidentService incidents;
+    @MockitoBean TaskDomainFoundationService domain; @MockitoBean TaskQueryService query;
+    @MockitoBean DialogTaskDisplayService display; @MockitoBean SharedWorkAccessService access;
+    @MockitoBean TaskAttachmentService attachments;
+    @MockitoBean TaskAttachmentRemovalService removal;
+    @MockitoBean TaskCommentEditService commentEdits;
     private Task task;
     private final String storedName = "12345678-1234-1234-1234-123456789abc_plan.txt";
     @BeforeEach void prepare() {

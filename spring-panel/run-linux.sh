@@ -48,32 +48,12 @@ if [[ -z "${APP_HTTP_PORT:-}" && -n "${DEFAULT_PORT}" ]]; then
     export APP_HTTP_PORT
     echo "[INFO] Port ${DEFAULT_PORT} is already in use. Falling back to APP_HTTP_PORT=${APP_HTTP_PORT}." >&2
   fi
-elif [[ -n "${APP_HTTP_PORT:-}" && is_port_listening "${APP_HTTP_PORT}" ]]; then
+elif [[ -n "${APP_HTTP_PORT:-}" ]] && is_port_listening "${APP_HTTP_PORT}"; then
   echo "[WARN] APP_HTTP_PORT=${APP_HTTP_PORT} appears to be in use. The application may fail to start." >&2
 fi
 
-JAVA_BIN=""
-if [[ -n "${JAVA_HOME:-}" && -x "${JAVA_HOME}/bin/java" ]]; then
-  JAVA_BIN="${JAVA_HOME}/bin/java"
-elif command -v java >/dev/null 2>&1; then
-  JAVA_BIN="$(command -v java)"
-fi
-
-if [[ -z "${JAVA_BIN}" ]]; then
-  echo "[ERROR] Java executable not found. Install JDK 17 and ensure it is on PATH or JAVA_HOME." >&2
-  exit 1
-fi
-
-JAVA_VERSION="$("${JAVA_BIN}" -version 2>&1 | awk -F\" '/version/ {print $2; exit}')"
-JAVA_MAJOR="${JAVA_VERSION%%.*}"
-if [[ "${JAVA_MAJOR}" =~ ^[0-9]+$ ]]; then
-  if (( JAVA_MAJOR < 17 )); then
-    echo "[ERROR] JDK 17 or newer is required, but ${JAVA_VERSION:-unknown} was detected." >&2
-    exit 1
-  fi
-else
-  echo "[WARN] Unable to parse Java version from '${JAVA_VERSION:-unknown}'. Proceeding anyway." >&2
-fi
+. "${WORKSPACE_ROOT}/scripts/lib/java-home.sh"
+iguana_resolve_java_home
 
 if [[ -x "${SCRIPT_DIR}/mvnw" ]]; then
   MVN_CMD="${SCRIPT_DIR}/mvnw"

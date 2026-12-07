@@ -7,8 +7,8 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -20,7 +20,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @org.springframework.context.annotation.Import(IncidentPolicyAndUserOptionsWebMvcTest.MethodSecurity.class)
 class IncidentPolicyAndUserOptionsWebMvcTest {
     // Routing slices mock only account eligibility; the PostgreSQL/HTTP suite uses the real guard.
-    @MockBean(name="sharedSystemAccessService") com.example.panel.service.SharedSystemAccessService sharedSystemAccessService;
+    @MockitoBean(name="sharedSystemAccessService") com.example.panel.service.SharedSystemAccessService sharedSystemAccessService;
     @org.junit.jupiter.api.BeforeEach void currentAccount() {
         org.mockito.Mockito.when(sharedSystemAccessService.canAccess(org.mockito.ArgumentMatchers.nullable(org.springframework.security.core.Authentication.class))).thenReturn(true);
     }
@@ -29,8 +29,8 @@ class IncidentPolicyAndUserOptionsWebMvcTest {
     @org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity
     static class MethodSecurity {}
     @Autowired MockMvc mvc;
-    @MockBean IncidentMonitoringPolicyService policy;
-    @MockBean PanelUserRepository users;
+    @MockitoBean IncidentMonitoringPolicyService policy;
+    @MockitoBean PanelUserRepository users;
 
     @Test void commonPolicyCanBeReadAndChangedWithoutPageRightsButRequiresCsrf() throws Exception {
         when(policy.overview()).thenReturn(Map.of("items", List.of()));

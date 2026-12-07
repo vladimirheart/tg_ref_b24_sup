@@ -6,8 +6,8 @@ import org.junit.jupiter.api.*;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
@@ -25,9 +25,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class DialogOperatorCollaborationControllerWebMvcTest {
     @TestConfiguration @EnableMethodSecurity static class Security {}
     @Autowired MockMvc mvc;
-    @MockBean DialogOperatorCollaborationService collaboration;
-    @MockBean BusinessTicketAssignmentService assignment;
-    @MockBean UnresolvedTicketBusinessSelectionService selection;
+    @MockitoBean DialogOperatorCollaborationService collaboration;
+    @MockitoBean BusinessTicketAssignmentService assignment;
+    @MockitoBean UnresolvedTicketBusinessSelectionService selection;
     final String pub="a".repeat(32),base="/api/operator-dialogs/"+pub;
     final UiEventTicketScope scope=new UiEventTicketScope(-9007199254740993L," raw ",pub,"BUSINESS",11L);
     DialogOperatorCollaborationService.Context state;

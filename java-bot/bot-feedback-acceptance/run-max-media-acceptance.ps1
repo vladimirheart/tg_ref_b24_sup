@@ -114,8 +114,10 @@ if ((Invoke-Native git @('-C', $rootDirectory, 'status', '--porcelain', '--untra
 $sourceCommit = (Invoke-Native git @('-C', $rootDirectory, 'rev-parse', 'HEAD')).Trim()
 if ($sourceCommit -notmatch '^[a-f0-9]{40}$') { throw 'Invalid source commit' }
 $null = Invoke-Native git @('-C', $rootDirectory, 'cat-file', '-e', ($sourceCommit + ':java-bot/bot-feedback-acceptance/src/test/java/com/example/acceptance/MaxFollowupMediaChainIT.java'))
-$javaVersion = Invoke-Native java @('-version')
-if ($javaVersion -notmatch 'version "17[."]') { throw 'JDK 17 and the repository Maven wrappers are required' }
+$resolvedJava = & (Join-Path $rootDirectory 'scripts/resolve-java-home.ps1')
+if (-not $resolvedJava) { throw 'JDK 25+ and the repository Maven wrappers are required' }
+$env:JAVA_HOME = $resolvedJava
+$env:PATH = (Join-Path $resolvedJava 'bin') + [IO.Path]::PathSeparator + $env:PATH
 $context = $null
 function Invoke-Docker([string[]]$DockerArguments) { return Invoke-Native docker (@('--context', $context) + $DockerArguments) }
 function Get-Container([string]$Id) {

@@ -17,9 +17,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
-import org.springframework.boot.autoconfigure.flyway.FlywayAutoConfiguration;
-import org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.flyway.autoconfigure.FlywayAutoConfiguration;
+import org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -247,7 +247,9 @@ class SessionAuthorityWebMvcTest {
         var session=session(login(username,false));rights.put(7L,List.of("PAGE_CLIENTS"));clearInvocations(jdbc);
         mvc.perform(get("/api/auth/whoami").session(session)).andExpect(status().isOk())
             .andExpect(jsonPath("$.username").value(username)).andExpect(jsonPath("$.authorities",containsInAnyOrder("PAGE_CLIENTS")));
-        assertThat(auth(session).getAuthorities()).extracting(a->a.getAuthority()).containsExactly("PAGE_CLIENTS");
+        assertThat(auth(session).getAuthorities().stream().filter(a -> !(a instanceof org.springframework.security.core.authority.FactorGrantedAuthority)))
+            .extracting(a->a.getAuthority()).containsExactly("PAGE_CLIENTS");
+        assertThat(auth(session).getAuthorities()).anyMatch(a -> a instanceof org.springframework.security.core.authority.FactorGrantedAuthority);
         assertThat(auth(session).getCredentials()).isNull();
         verify(jdbc).queryForMap(ID_SQL,7L);verify(jdbc,never()).queryForList(eq(USER_SQL),anyString());
     }
@@ -286,7 +288,7 @@ class SessionAuthorityWebMvcTest {
         mvc.perform(get("/api/auth/whoami").session(session)).andExpect(status().isOk())
             .andExpect(jsonPath("$.authorities",containsInAnyOrder("PAGE_CLIENTS")));
         assertThat(auth(session)).isInstanceOf(RememberMeAuthenticationToken.class);
-        mvc.perform(get("/api/session-test/full-only").session(session)).andExpect(status().is3xxRedirection()).andExpect(redirectedUrlPattern("**/login"));
+        mvc.perform(get("/api/session-test/full-only").session(session)).andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/login"));
     }
 
     @Test void unboundLegacyPrincipalMustLogInAgainBeforeProtectedActions() throws Exception {
@@ -336,6 +338,6 @@ class SessionAuthorityWebMvcTest {
         admin();Cookie cookie=login(" reader ",true).getResponse().getCookie("remember-me");rights.put(7L,List.of("PAGE_CLIENTS"));
         mvc.perform(get("/api/auth/whoami").cookie(cookie)).andExpect(status().isOk())
             .andExpect(jsonPath("$.username").value(" reader ")).andExpect(jsonPath("$.authorities",containsInAnyOrder("PAGE_CLIENTS")));
-        mvc.perform(get("/api/session-test/full-only").cookie(cookie)).andExpect(status().is3xxRedirection()).andExpect(redirectedUrlPattern("**/login"));
+        mvc.perform(get("/api/session-test/full-only").cookie(cookie)).andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/login"));
     }
 }

@@ -1,13 +1,15 @@
 package com.example.panel.controller;
 
+import org.springframework.http.MediaType;
+
 import com.example.panel.service.*;
 import com.example.panel.storage.AttachmentObjectStorageService;
 import java.io.ByteArrayInputStream;
 import java.util.*;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.*;
@@ -25,8 +27,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class DialogInternalAttachmentControllerWebMvcTest {
     @TestConfiguration @EnableMethodSecurity static class Security {}
     @Autowired MockMvc mvc;
-    @MockBean DialogOperatorCollaborationService messages;
-    @MockBean DialogInternalAttachmentService files;
+    @MockitoBean DialogOperatorCollaborationService messages;
+    @MockitoBean DialogInternalAttachmentService files;
     final String pub="a".repeat(32),base="/api/operator-dialogs/"+pub+"/internal-messages";
     final UUID fileId=UUID.randomUUID();
     final UiEventTicketScope scope=new UiEventTicketScope(-42L," raw ",pub,"BUSINESS",11L);

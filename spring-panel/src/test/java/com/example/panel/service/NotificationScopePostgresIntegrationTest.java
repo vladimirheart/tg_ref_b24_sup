@@ -21,9 +21,9 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authentication.TestingAuthenticationToken;
 import org.springframework.test.web.servlet.MockMvc;
@@ -38,7 +38,7 @@ class NotificationScopePostgresIntegrationTest extends PostgresqlIntegrationTest
     @Autowired private NotificationRepository repository;
     @Autowired private MultibusinessFeatureFlags flags;
     @Autowired private MockMvc mvc;
-    @MockBean private UiEventStreamService stream;
+    @MockitoBean private UiEventStreamService stream;
     private long sushi;
     private long bliny;
 

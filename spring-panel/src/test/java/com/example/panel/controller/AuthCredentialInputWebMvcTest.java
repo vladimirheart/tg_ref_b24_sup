@@ -15,9 +15,9 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -35,11 +35,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class AuthCredentialInputWebMvcTest {
     @Autowired MockMvc mvc;
     @Autowired AuthManagementApiController controller;
-    @MockBean(name = "usersJdbcTemplate") JdbcTemplate jdbc;
-    @MockBean SharedConfigService shared;
-    @MockBean PermissionService permissions;
-    @MockBean PasswordEncoder encoder;
-    @MockBean PanelUserPhotoService photos;
+    @MockitoBean(name = "usersJdbcTemplate") JdbcTemplate jdbc;
+    @MockitoBean SharedConfigService shared;
+    @MockitoBean PermissionService permissions;
+    @MockitoBean PasswordEncoder encoder;
+    @MockitoBean PanelUserPhotoService photos;
     private final ObjectMapper json = new ObjectMapper();
 
     @BeforeEach
@@ -54,11 +54,11 @@ class AuthCredentialInputWebMvcTest {
     }
 
     static Stream<String> validPasswords() {
-        return Stream.of("secret", " secret ", "p a s s", "Привет", "🔑 пароль", "a".repeat(72), "я".repeat(36), "quote'\"\\@-_");
+        return Stream.of("fixture secret", " fixture secret ", "p a s s phrase", "Привет пароль", "🔑 пароль 1234", "a".repeat(72), "я".repeat(36), "quote'\"\\@-_1234");
     }
 
     static Stream<String> invalidPasswords() {
-        return Stream.of("   ", "a\0b", "a\tb", "a\nb", "a\rb", "a\u007fb", "a\u0085b", "a".repeat(73), "я".repeat(37));
+        return Stream.of("x", "12345678901", "🔑".repeat(11), "   ", "a\0b", "a\tb", "a\nb", "a\rb", "a\u007fb", "a\u0085b", "a".repeat(73), "я".repeat(37));
     }
 
     private void submit(MockHttpServletRequestBuilder request, Map<String, Object> body, boolean success) throws Exception {
@@ -80,17 +80,17 @@ class AuthCredentialInputWebMvcTest {
 
     @ParameterizedTest @MethodSource("invalidLogins")
     void createRejectsInvalidLoginBeforeEncodingOrWriting(String login) throws Exception {
-        submit(post("/api/users"), Map.of("username", login, "password", "secret"), false); noWrite();
+        submit(post("/api/users"), Map.of("username", login, "password", "fixture secret"), false); noWrite();
     }
 
     @ParameterizedTest @MethodSource("invalidLogins")
     void renameRejectsInvalidLoginBeforeAnyWrite(String login) throws Exception {
-        submit(patch("/api/users/7"), Map.of("username", login, "password", "secret", "full_name", "Changed"), false); noWrite();
+        submit(patch("/api/users/7"), Map.of("username", login, "password", "fixture secret", "full_name", "Changed"), false); noWrite();
     }
 
     @ParameterizedTest @ValueSource(strings = {"a", "A_Z-9.@", " reader ", "  reader  "})
     void creationUsesTrimmedAsciiLogin(String login) throws Exception {
-        submit(post("/api/users"), Map.of("username", login, "password", "secret"), true);
+        submit(post("/api/users"), Map.of("username", login, "password", "fixture secret"), true);
         assertThat(updateArguments()[0]).isEqualTo(login.trim());
     }
 
@@ -126,12 +126,12 @@ class AuthCredentialInputWebMvcTest {
 
     @Test void creationRejectsDuplicateAfterTrimmingAndCaseFoldLookup() throws Exception {
         when(jdbc.queryForObject("SELECT COUNT(*) FROM users WHERE lower(username) = lower(?)", Integer.class, "READER")).thenReturn(1);
-        submit(post("/api/users"), Map.of("username", " READER ", "password", "secret"), false); noWrite();
+        submit(post("/api/users"), Map.of("username", " READER ", "password", "fixture secret"), false); noWrite();
     }
 
     @Test void renameRejectsDuplicateBeforeProfileAndPasswordWrites() throws Exception {
         when(jdbc.queryForObject("SELECT COUNT(*) FROM users WHERE lower(username) = lower(?) AND id <> ?", Integer.class, "READER", 7L)).thenReturn(1);
-        submit(patch("/api/users/7"), Map.of("username", " READER ", "password", "secret", "full_name", "Changed"), false); noWrite();
+        submit(patch("/api/users/7"), Map.of("username", " READER ", "password", "fixture secret", "full_name", "Changed"), false); noWrite();
     }
 
     @Test void unchangedLegacyLoginDoesNotGetRenamedWhenProfileIsSaved() throws Exception {
@@ -141,19 +141,20 @@ class AuthCredentialInputWebMvcTest {
         verify(encoder, never()).encode(any());
     }
 
-    @Test void profileWithoutUsernameDoesNotTouchLegacyAccountKey() throws Exception {
+    @Test void profileWithoutUsernameOnlyReadsIdentityForTheSystemAccountGuard() throws Exception {
         submit(patch("/api/users/7"), Map.of("full_name", "Changed"), true);
         verify(jdbc).update("UPDATE users SET full_name = ? WHERE id = ?", "Changed", 7L);
-        verify(jdbc, never()).queryForList(eq("SELECT username FROM users WHERE id = ?"), any(Object[].class));
+        verify(jdbc).queryForList("SELECT username FROM users WHERE id = ?", 7L);
+        verify(jdbc, never()).queryForObject(contains("lower("), eq(Integer.class), any(Object[].class));
     }
 
     @Test void unauthorizedCreationStillDoesNotWriteOrEncode() throws Exception {
         when(permissions.isSuperUser(any())).thenReturn(false);
-        submit(post("/api/users"), Map.of("username", "reader", "password", "secret"), false); noWrite();
+        submit(post("/api/users"), Map.of("username", "reader", "password", "fixture secret"), false); noWrite();
     }
 
     @Test void unauthorizedCredentialChangeStillDoesNotWriteOrEncode() throws Exception {
         when(permissions.isSuperUser(any())).thenReturn(false);
-        submit(patch("/api/users/7"), Map.of("username", "reader", "password", "secret"), false); noWrite();
+        submit(patch("/api/users/7"), Map.of("username", "reader", "password", "fixture secret"), false); noWrite();
     }
 }

@@ -24,9 +24,9 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
-import org.springframework.boot.autoconfigure.flyway.FlywayAutoConfiguration;
-import org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.flyway.autoconfigure.FlywayAutoConfiguration;
+import org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -79,7 +79,7 @@ class ProfilePasswordIdentityWebMvcTest {
     }
 
     @BeforeEach void setup() throws Exception {
-        accounts.clear();hasHash=true;beforeRead="";beforeWrite="";corruptRow="";reset(jdbc);
+        accounts.clear();hasHash=true;beforeRead="";beforeWrite="";corruptRow="";reset(jdbc);PublicAuthRateLimitJdbcFixture.install(jdbc);
         DataSource ds=mock(DataSource.class);Connection connection=mock(Connection.class);DatabaseMetaData metadata=mock(DatabaseMetaData.class);
         when(jdbc.getDataSource()).thenReturn(ds);when(ds.getConnection()).thenReturn(connection);when(connection.getMetaData()).thenReturn(metadata);
         when(metadata.getColumns(any(),any(),anyString(),anyString())).thenAnswer(call -> {

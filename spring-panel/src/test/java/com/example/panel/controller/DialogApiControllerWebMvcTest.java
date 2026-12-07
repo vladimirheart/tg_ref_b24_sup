@@ -12,9 +12,9 @@ import com.example.panel.service.DialogWorkspaceService;
 import com.example.panel.service.DialogWorkspaceTelemetryService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -50,31 +50,31 @@ class DialogApiControllerWebMvcTest {
     @Autowired
     private MockMvc mockMvc;
 
-    @MockBean
+    @MockitoBean
     private DialogListReadService dialogListReadService;
 
-    @MockBean
+    @MockitoBean
     private DialogReadService dialogReadService;
 
-    @MockBean
+    @MockitoBean
     private DialogQuickActionService dialogQuickActionService;
 
-    @MockBean
+    @MockitoBean
     private DialogAuthorizationService dialogAuthorizationService;
 
-    @MockBean
+    @MockitoBean
     private DialogWorkspaceService dialogWorkspaceService;
 
-    @MockBean
+    @MockitoBean
     private DialogMacroService dialogMacroService;
 
-    @MockBean
+    @MockitoBean
     private DialogTriagePreferenceService dialogTriagePreferenceService;
 
-    @MockBean
+    @MockitoBean
     private DialogWorkspaceTelemetryService dialogWorkspaceTelemetryService;
 
-    @MockBean
+    @MockitoBean
     private DialogAuditService dialogAuditService;
 
     @Test

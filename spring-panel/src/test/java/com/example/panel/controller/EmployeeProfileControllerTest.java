@@ -7,8 +7,8 @@ import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
 import static org.mockito.ArgumentMatchers.*;
@@ -24,9 +24,9 @@ class EmployeeProfileControllerTest {
     @org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity
     static class MethodSecurity {}
     @Autowired MockMvc mvc;
-    @MockBean PanelUserRepository users;
-    @MockBean PanelUserPhotoService photos;
-    @MockBean(name = "sharedSystemAccessService") SharedSystemAccessService access;
+    @MockitoBean PanelUserRepository users;
+    @MockitoBean PanelUserPhotoService photos;
+    @MockitoBean(name = "sharedSystemAccessService") SharedSystemAccessService access;
 
     @Test void currentOperatorWithoutUserAdministrationSeesWorkContactsAndStatusWithoutCredentials() throws Exception {
         when(access.canAccess(any())).thenReturn(true);

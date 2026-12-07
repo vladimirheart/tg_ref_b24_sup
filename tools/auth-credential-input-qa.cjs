@@ -45,9 +45,9 @@ async function browserSuite(input) {
   for(const mode of ['create','edit']) {
     for(const login of [' a ',' A_Z-9.@ ','reader','  reader  ']) await scenario('login-valid',{mode,login,label:mode+' '+JSON.stringify(login)});
     for(const login of ['re ader','иван','a/b','a,b','a;b','a!','a🙂','a\u00a0b']) await scenario('login-invalid',{mode,login,label:mode+' '+JSON.stringify(login)});
-    for(const [index,password] of [' secret ','p a s s','Привет','🔑 пароль','a'.repeat(72),'я'.repeat(36)].entries()) await scenario('password-valid',{mode,password,label:mode+' '+index});
-    for(const [index,password] of ['a'.repeat(73),'я'.repeat(37),'   '].entries()) await scenario('password-invalid',{mode,password,label:mode+' '+index});
-    for(const [password,confirmation] of [[' secret ','secret'],['secret',' secret '],['secret','other']]) await scenario('confirmation',{mode,password,confirmation,label:mode+' '+cases.length});
+    for(const [index,password] of [' fixture secret ','p a s s phrase','Привет пароль','🔑 пароль 1234','a'.repeat(72),'я'.repeat(36)].entries()) await scenario('password-valid',{mode,password,label:mode+' '+index});
+    for(const [index,password] of ['x','12345678901','🔑'.repeat(11),'a'.repeat(73),'я'.repeat(37),'   '].entries()) await scenario('password-invalid',{mode,password,label:mode+' '+index});
+    for(const [password,confirmation] of [[' fixture secret ','fixture secret'],['fixture secret',' fixture secret '],['fixture secret','other']]) await scenario('confirmation',{mode,password,confirmation,label:mode+' '+cases.length});
   }
   for(const legacy of [' legacy ','иван','\nreader\r','legacy,name']) await scenario('legacy-unchanged',{legacy,label:JSON.stringify(legacy)});
   for(const action of ['legacy-rename','readonly-legacy','hints','collision-retry','blur','paste-login','paste-create-password','paste-change-password','reset-errors']) await scenario(action);
@@ -74,12 +74,12 @@ async function browserSuite(input) {
     const open=mode=>manager.showUserModal(mode,mode==='edit'?user:undefined);
     const type=(id,value)=>{get(id).value=value;get(id).dispatchEvent(new Event('input',{bubbles:true}));};
     const form=()=>document.querySelector('[data-auth-user-form]');
-    const createFields=()=>{type('authUserModalLogin','reader');type('authUserModalPassword',data.password || 'secret');type('authUserModalPasswordConfirm',data.confirmation ?? data.password ?? 'secret');};
+    const createFields=()=>{type('authUserModalLogin','reader');type('authUserModalPassword',data.password || 'fixture secret');type('authUserModalPasswordConfirm',data.confirmation ?? data.password ?? 'fixture secret');};
     const submit=async(which='create')=>{
       const target=which==='password'?document.querySelector('[data-auth-user-password-form]'):form();target.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));
       const button=target.querySelector('button[type=submit]');await wait(()=>!button.disabled);await tick();
     };
-    const changePassword=()=>{manager.openUserModal(7);manager.handlePasswordChangeTrigger({preventDefault(){}});type('authUserPasswordNew',data.password || 'secret');type('authUserPasswordConfirmNew',data.confirmation ?? data.password ?? 'secret');};
+    const changePassword=()=>{manager.openUserModal(7);manager.handlePasswordChangeTrigger({preventDefault(){}});type('authUserPasswordNew',data.password || 'fixture secret');type('authUserPasswordConfirmNew',data.confirmation ?? data.password ?? 'fixture secret');};
     const editLogin=login=>{open('edit');type('authUserModalLogin',login);};
     const fieldError=id=>get(id).getAttribute('aria-invalid')==='true'&&!get(id).validity.valid;
     if(data.action.startsWith('login-')){
@@ -105,7 +105,7 @@ async function browserSuite(input) {
       user.username=' legacy ';open('edit');get('authUserModalLogin').dispatchEvent(new Event('blur'));equal(get('authUserModalLogin').value,' legacy ','Focus/blur does not rename legacy account');
     }else if(data.action==='collision-retry'){
       open('create');createFields();type('authUserModalLogin',' reader ');await submit();equal(qa.writes.length,1,'Collision reached backend');equal(qa.writes[0].body.username,'reader','Collision uses canonical key');
-      check(document.querySelector('[data-auth-user-modal-error]').textContent.includes('существует'),'Collision feedback visible');equal(get('authUserModalPassword').value,'secret','Rejected save retains draft');type('authUserModalLogin','other');await submit();equal(qa.writes.length,2,'User chooses explicit retry');equal(qa.writes[1].body.username,'other','Retry uses new key');
+      check(document.querySelector('[data-auth-user-modal-error]').textContent.includes('существует'),'Collision feedback visible');equal(get('authUserModalPassword').value,'fixture secret','Rejected save retains draft');type('authUserModalLogin','other');await submit();equal(qa.writes.length,2,'User chooses explicit retry');equal(qa.writes[1].body.username,'other','Retry uses new key');
     }else if(data.action.startsWith('paste-')){
       let id;if(data.action==='paste-change-password'){changePassword();id='authUserPasswordNew';}else{open('create');createFields();id=data.action==='paste-login'?'authUserModalLogin':'authUserModalPassword';}
       const before=get(id).value,event=new Event('paste',{bubbles:true,cancelable:true});Object.defineProperty(event,'clipboardData',{value:{getData:()=> 'ab\ncd'}});
