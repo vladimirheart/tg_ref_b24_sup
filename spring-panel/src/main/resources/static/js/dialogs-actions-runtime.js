@@ -200,10 +200,13 @@
       if (statusKey) {
         row.dataset.statusKey = statusKey;
       }
-      const badge = row.querySelector('.badge');
+      const badge = row.querySelector('.dialog-status-badge');
       if (badge) {
-        badge.textContent = statusLabel;
-        badge.className = `badge rounded-pill ${options.statusClassByKey?.(statusKey) || ''}`.trim();
+        if (options.updateStatusIcon) options.updateStatusIcon(badge, statusKey, statusLabel);
+        else {
+          badge.textContent = statusLabel;
+          badge.className = `badge rounded-pill ${options.statusClassByKey?.(statusKey) || ''}`.trim();
+        }
       }
       options.setRowUnreadCount?.(row, unreadCount);
       updateRowQuickActions(row);

@@ -14,7 +14,7 @@ const sample=`<main class="main-content container-fluid"><div class="page-shell"
 <label id="label" class="form-label">Название</label><input id="input" class="form-control" value="Текст"><input id="invalid" class="form-control is-invalid" value="Ошибка"><input id="valid" class="form-control is-valid" value="Верно"><input id="disabledInput" class="form-control" disabled value="Недоступно">
 <select id="select" class="form-select"><option>Значение</option></select><select id="disabledSelect" class="form-select" disabled><option>Недоступно</option></select><textarea id="textarea" class="form-control">Описание</textarea>
 <div class="form-check"><input id="checkbox" class="form-check-input" type="checkbox" checked><label class="form-check-label" for="checkbox">Разрешено</label></div>
-<button id="primary" class="btn btn-primary">Сохранить</button><button id="secondary" class="btn btn-outline-secondary">Отмена</button><button id="disabledButton" class="btn btn-primary" disabled>Недоступно</button>
+<button id="primary" class="btn btn-primary">Сохранить</button><button id="secondary" class="btn btn-outline-secondary">Отмена</button><button id="outlinePrimary" class="btn btn-outline-primary">Фильтры</button><button id="disabledButton" class="btn btn-primary" disabled>Недоступно</button>
 <table id="table" class="table table-sm table-hover"><thead><tr><th id="th">Название</th></tr></thead><tbody><tr><td id="td">Запись</td></tr><tr class="table-warning"><td id="warningTd">Предупреждение</td></tr></tbody></table>
 <div class="dropdown"><div id="dropdown" class="dropdown-menu show" style="position:relative"><button id="dropdownItem" class="dropdown-item">Изменить</button><button id="activeDropdownItem" class="dropdown-item active">Выбрано</button></div></div>
 <ul id="tabs" class="nav nav-tabs"><li class="nav-item"><button id="tab" class="nav-link active">Основное</button></li></ul>
@@ -58,14 +58,19 @@ async function main(){
    const differences=[],permitted=[];
    for(const [id,values]of Object.entries(snapshots.base))for(const [prop,value]of Object.entries(values))if(value!==snapshots.next[id][prop]){
     const difference={id,prop,base:value,next:snapshots.next[id][prop]};
-    if(id==='close'&&theme==='dark'&&['background-image','filter'].includes(prop)||id==='questionCard'&&uiPage==='settings'&&prop==='box-shadow')permitted.push(difference);else differences.push(difference);
+    // 01-348: reviewed title scale, transparent card headers and neutral secondary actions.
+    const quietTitle=id==='title'&&['width','height','font-size','line-height','letter-spacing'].includes(prop);
+    const titleContainer=id==='hero'&&prop==='height'&&Math.abs(parseFloat(value)-parseFloat(snapshots.next[id][prop]))<3;
+    const cardChrome=['cardHeader','cardFooter'].includes(id)&&prop==='background-color'&&snapshots.next[id][prop]==='rgba(0, 0, 0, 0)';
+    const neutralAction=id==='outlinePrimary'&&['color','border-top-color','background-color','outline-color'].includes(prop)&&snapshots.next[id][prop]===snapshots.next.secondary[prop];
+    if(quietTitle||titleContainer||cardChrome||neutralAction||id==='close'&&theme==='dark'&&['background-image','filter'].includes(prop)||id==='questionCard'&&uiPage==='settings'&&prop==='box-shadow')permitted.push(difference);else differences.push(difference);
    }
    report.push({page:uiPage,theme,width,properties:Object.values(snapshots.base).reduce((n,v)=>n+Object.keys(v).length,0),differences,permitted,errors,sha256:crypto.createHash('sha256').update(JSON.stringify(snapshots.next)).digest('hex')});
    if(differences.length||errors.length)console.log(JSON.stringify(report.at(-1),null,2));
    console.log(`${differences.length||errors.length?'FAIL':'PASS'} ${uiPage} ${theme} ${width}`);
   }
   fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({baseline,report},null,2));
-  assert(report.every(r=>!r.differences.length&&!r.errors.length),'Computed style changes outside the reviewed close-icon/question-card fixes');
+  assert(report.every(r=>!r.differences.length&&!r.errors.length),'Computed style changes outside the reviewed shared UI changes');
  }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});

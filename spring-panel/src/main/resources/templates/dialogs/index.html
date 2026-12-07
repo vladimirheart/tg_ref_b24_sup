@@ -27,7 +27,7 @@
     <link rel="stylesheet" href="/vendor/bootstrap-icons/1.10.5/bootstrap-icons.css">
     <link rel="stylesheet" th:href="@{/css/style.css(v='20261127-modules-330')}">
     <script src="/js/dialog-embedded-runtime.js?v=20261123-profile-dialog"></script>
-    <link rel="stylesheet" th:href="@{/css/app.css(v='20261202-dialog-actions-r334')}">
+    <link rel="stylesheet" th:href="@{/css/app.css(v='20261207-quiet-348')}">
 	<link rel="stylesheet" th:href="@{/css/sidebar.css(v='20261119-refined-r1')}">
     <style data-dialogs-first-paint>
         html.dialogs-list-preparing .dialogs-table-card { position: relative; min-height: 14rem; }
@@ -59,8 +59,7 @@
     <div class="page-header-card dialogs-hero dialogs-extra-section page-hero">
         <div class="d-flex flex-wrap justify-content-between gap-3 align-items-end">
             <div>
-                <div class="page-header-title-row"><span class="page-kicker">Центр обращений</span><h1 class="page-title">Диалоги</h1></div>
-                <p class="page-subtitle">Единое рабочее место для очереди обращений, SLA и быстрых действий операторов.</p>
+                <div class="page-header-title-row"><h1 class="page-title">Диалоги</h1></div>
             </div>
         </div>
     </div>
@@ -68,7 +67,6 @@
     <div class="card shadow-sm mb-4 dialogs-toolbar-card gradient-border-hover dialogs-extra-section control-panel">
         <div class="card-body py-3">
             <div class="d-flex flex-wrap gap-2 align-items-center">
-                <h2 class="dialogs-title me-2">Диалоги</h2>
                 <a th:if="${canViewGeneralDialogs}" class="btn btn-sm btn-outline-primary"
                    th:href="@{/general-dialogs}" data-general-dialogs-link>Без бизнеса</a>
                 <input type="search"
@@ -435,8 +433,7 @@
         <div class="card-body">
             <div class="dialog-list-head">
                 <div>
-                    <h2 class="dialog-list-head__title">Inbox</h2>
-                    <p class="dialog-list-head__meta">Плотный список с каналом, клиентом, SLA, ответственным и действиями оператора.</p>
+                    <h2 class="dialog-list-head__title">Обращения</h2>
                 </div>
                 <button class="btn btn-outline-secondary btn-sm" id="dialogListOnlyToggle" type="button">Только список</button>
             </div>
@@ -543,7 +540,10 @@
                         </td>
                         <td data-column-key="status">
                             <div class="dialog-status-line">
-                                <span class="badge rounded-pill" th:classappend="${dialog.statusClass()}" th:text="${dialog.statusLabel()}">Открыт</span>
+                                <span class="badge" th:classappend="${dialog.statusClass()}" role="img" tabindex="0"
+                                      th:attr="aria-label=${dialog.statusLabel()},data-ui-tooltip=${dialog.statusLabel()}">
+                                    <span class="visually-hidden" th:text="${dialog.statusLabel()}">Открыт</span>
+                                </span>
                                 <span class="badge dialog-unread-count"
                                       th:classappend="${dialog.unreadCount() != null and dialog.unreadCount() > 0} ? '' : ' d-none'"
                                       th:text="${dialog.unreadCount()}">0</span>
@@ -1342,15 +1342,15 @@
 <script th:src="@{/js/dialogs-shell-runtime.js(v=${dialogsAssetVersion})}"></script>
 <script th:src="@{/js/dialogs-avatar-runtime.js(v='20261125-employee-preview-r1')}"></script>
 <script th:src="@{/js/dialogs-sla-runtime.js(v=${dialogsAssetVersion})}"></script>
-<script th:src="@{/js/dialogs-presentation-runtime.js(v='20261125-employee-preview-r1')}"></script>
+<script th:src="@{/js/dialogs-presentation-runtime.js(v='20261207-quiet-348')}"></script>
 <script th:src="@{/js/dialogs-ai-runtime.js(v='20261125-employee-preview-r1')}"></script>
 <script th:src="@{/js/dialogs-details-history-runtime.js(v='20261202-view-context-r335')}"></script>
 <script th:src="@{/js/knowledge-note-content.js(v='20261124-note-viewer')}"></script>
-<script th:src="@{/js/dialogs-details-runtime.js(v='20261202-notes-r337')}"></script>
+<script th:src="@{/js/dialogs-details-runtime.js(v='20261207-quiet-348')}"></script>
 <script th:src="@{/js/dialogs-workspace-runtime.js(v='20261202-view-context-r335')}"></script>
 <script th:src="@{/js/dialogs-operator-collaboration.js(v='20261204-internal-push-r343')}"></script>
 <script th:src="@{/js/dialog-request-progress.js(v='20261203-progress-r339')}"></script>
-<script th:src="@{/js/dialogs-actions-runtime.js(v='20261203-progress-r339')}"></script>
+<script th:src="@{/js/dialogs-actions-runtime.js(v='20261207-quiet-348')}"></script>
 <script th:src="@{/js/dialogs-participants-runtime.js(v='20261203-progress-r339')}"></script>
 <script th:src="@{/js/dialogs-my-dialogs-runtime.js(v=${dialogsAssetVersion})}"></script>
 <script th:src="@{/js/dialogs-macro-runtime.js(v=${dialogsAssetVersion})}"></script>
@@ -1359,7 +1359,7 @@
 <script th:src="@{/js/dialogs-flow-runtime.js(v='20261120-passport-overlay-r2')}"></script>
 <script th:src="@{/js/dialogs-experiment-runtime.js(v=${dialogsAssetVersion})}"></script>
 <script th:src="@{/js/dialogs-media-composer-enhancements.js(v='20261126-internal-r323')}"></script>
-<script th:src="@{/js/dialogs.js(v='20261202-notes-r337')}"></script>
+<script th:src="@{/js/dialogs.js(v='20261207-quiet-348')}"></script>
 </th:block>
 <script th:inline="javascript">
   (() => {

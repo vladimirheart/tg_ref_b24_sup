@@ -7,7 +7,35 @@
     function escapeHtml(value) {
       return typeof options.escapeHtml === 'function'
         ? options.escapeHtml(value)
-        : String(value ?? '');
+        : String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;')
+          .replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
+    }
+
+    function statusClassByKey(key) {
+      const known = ['new', 'waiting_operator', 'waiting_client', 'closed', 'auto_closed', 'auto_processing'];
+      const normalized = String(key || '').toLowerCase();
+      return `dialog-status-badge status-${known.includes(normalized) ? normalized.replaceAll('_', '-') : 'unknown'}`;
+    }
+
+    function renderStatusIcon(key, label, style) {
+      const value = escapeHtml(String(label || '').trim() || 'Статус не определён');
+      const colors = [];
+      // Preserve configured card colors without accepting arbitrary CSS declarations.
+      if (style?.background && window.CSS?.supports('color', style.background)) colors.push(`background-color: ${escapeHtml(style.background)}`);
+      if (style?.text && window.CSS?.supports('color', style.text)) colors.push(`color: ${escapeHtml(style.text)}`);
+      const appearance = colors.length ? ` style="${colors.join('; ')}"` : '';
+      return `<span class="badge ${statusClassByKey(key)}" role="img" tabindex="0" aria-label="${value}" data-ui-tooltip="${value}"${appearance}><span class="visually-hidden">${value}</span></span>`;
+    }
+
+    function updateStatusIcon(node, key, label) {
+      const value = String(label || '').trim() || 'Статус не определён';
+      node.className = `badge ${statusClassByKey(key)}`;
+      node.setAttribute('role', 'img');
+      node.setAttribute('tabindex', '0');
+      node.setAttribute('aria-label', value);
+      node.dataset.uiTooltip = value;
+      node.innerHTML = `<span class="visually-hidden">${escapeHtml(value)}</span>`;
+      node.dispatchEvent(new CustomEvent('ui:tooltipchange', { bubbles: true }));
     }
 
     function resolveChannelToneKey(label) {
@@ -177,6 +205,9 @@
     }
 
     return {
+      statusClassByKey,
+      renderStatusIcon,
+      updateStatusIcon,
       resolveChannelToneKey,
       renderChannelBadge,
       formatRatingStars,

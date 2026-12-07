@@ -110,7 +110,7 @@ body[data-ui-page] {
 
   .card { --bs-card-bg: var(--surface-card); --bs-card-color: var(--color-text); --bs-card-border-color: var(--color-border); }
 
-  .card-header, .card-footer { border-color: var(--color-border); background: var(--surface-soft); }
+  .card-header, .card-footer { border-color: var(--color-border); background: transparent; }
 
   .btn, .form-control, .form-select, .input-group-text {
       min-height: 32px;
@@ -231,7 +231,7 @@ body[data-ui-page] {
 
   :is(h4, h5, h6, .card-title, .modal-title) { font-weight: 500; }
 
-  :is(.page-title, .dialogs-title) { font-size: 1.65rem; }
+  :is(.page-title, .dialogs-title) { font-size: 1.5rem; }
 
   :is(.page-kicker, .section-kicker) { font-size: 0.86rem; font-weight: 400; letter-spacing: 0; text-transform: none; }
 
@@ -248,7 +248,23 @@ body[data-ui-page] {
 
   .btn-primary:hover, .btn-primary:focus-visible { color: var(--primary-foreground); }
 
-  :is(.btn-outline-secondary, .btn-light) { background: var(--surface-card); border-color: var(--color-border); color: var(--color-text); }
+  :is(.btn-outline-primary, .btn-outline-secondary, .btn-light) {
+      --bs-btn-hover-bg: var(--surface-interactive);
+      --bs-btn-hover-border-color: var(--color-border);
+      --bs-btn-hover-color: var(--color-text);
+      --bs-btn-active-bg: var(--surface-selected);
+      --bs-btn-active-border-color: var(--color-border);
+      --bs-btn-active-color: var(--color-text);
+      background: var(--surface-card); border-color: var(--color-border); color: var(--color-text);
+    }
+
+  :is(.btn-outline-primary, .btn-outline-secondary, .btn-light):is(:hover, :focus-visible) {
+      background: var(--surface-interactive); border-color: var(--color-border); color: var(--color-text);
+    }
+
+  :is(.btn-outline-primary, .btn-outline-secondary, .btn-light):is(.active, :active, [aria-expanded='true']) {
+      background: var(--surface-selected); border-color: var(--color-border); color: var(--color-text);
+    }
 
   :is(.form-control, .form-select) { border-color: var(--input); background-color: var(--surface-card); color: var(--color-text); }
 

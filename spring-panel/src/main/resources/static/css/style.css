@@ -1159,6 +1159,9 @@ a:not([class]) {
 
 .ui-notification-popup {
   position: relative;
+  font-family: var(--font-sans);
+  font-size: 1.0625rem;
+  line-height: 1.45;
   width: min(92vw, 520px);
   max-height: min(90dvh, 48rem);
   overflow: auto;

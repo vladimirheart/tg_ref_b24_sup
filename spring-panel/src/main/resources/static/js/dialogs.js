@@ -1329,13 +1329,7 @@
   }
 
   function statusClassByKey(statusKey) {
-    const normalizedKey = String(statusKey || '').toLowerCase();
-    if (normalizedKey === 'auto_processing') return 'dialog-status-badge status-auto-processing';
-    if (normalizedKey === 'auto_closed') return 'dialog-status-badge status-auto-closed';
-    if (normalizedKey === 'closed') return 'dialog-status-badge status-closed';
-    if (normalizedKey === 'waiting_operator') return 'dialog-status-badge status-waiting-operator';
-    if (normalizedKey === 'waiting_client') return 'dialog-status-badge status-waiting-client';
-    return 'dialog-status-badge status-new';
+    return dialogsPresentationRuntime?.statusClassByKey(statusKey) || 'dialog-status-badge status-unknown';
   }
 
   function isResolvedStatusKey(statusKey) {
@@ -1930,6 +1924,7 @@
     clearSnooze,
     setRowUnreadCount: (row, unreadCount) => dialogsNotificationsRuntime?.setRowUnreadCount(row, unreadCount),
     statusClassByKey,
+    updateStatusIcon: (...args) => dialogsPresentationRuntime?.updateStatusIcon(...args),
     renderResponsibleCell,
     isOwnedByCurrentOperator,
     operatorAvatarUrl: OPERATOR_AVATAR_URL,
@@ -2394,7 +2389,7 @@
         </td>
         <td data-column-key="status">
           <div class="dialog-status-line">
-            <span class="badge rounded-pill ${statusClassByKey(statusKey)}">${escapeHtml(statusLabel)}</span>
+            ${renderStatusIcon(statusKey, statusLabel)}
             <span class="badge text-bg-danger dialog-unread-count ${unreadCount > 0 ? '' : 'd-none'}">${unreadCount}</span>
           </div>
           ${ratingStars ? `<div class="small text-warning">${escapeHtml(ratingStars)}</div>` : ''}
@@ -3366,6 +3361,7 @@
     updateDialogUnreadCount: (unreadCount) => dialogsNotificationsRuntime?.updateDialogUnreadCount(unreadCount),
     startHistoryPolling,
     renderSummaryBadge,
+    renderStatusIcon,
     resolveSummaryBadgeStyle,
     renderCategoryBadges,
     businessStyleMap: BUSINESS_STYLE_MAP,
@@ -3422,6 +3418,10 @@
     const inlineStyle = [background, color].filter(Boolean).join('; ');
     const styleAttr = inlineStyle ? ` style="${inlineStyle}"` : '';
     return `<span class="dialog-summary-badge"${styleAttr}>${safeValue}</span>`;
+  }
+
+  function renderStatusIcon(key, label, style) {
+    return dialogsPresentationRuntime?.renderStatusIcon(key, label, style) || escapeHtml(label || '—');
   }
 
   function applyBusinessCellStyles() {

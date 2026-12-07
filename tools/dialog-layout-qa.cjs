@@ -80,7 +80,8 @@ async function main() {
         }
         if (url.pathname === '/api/dialogs/query') return route.fulfill({ json: { success: true, dialogs: [currentItem], pagination: { page: 1, page_size: 20, total_items: 1, total_pages: 1 }, summary: { totalTickets: 1 }, my_dialogs: { new: [], unanswered: [], in_work: [], counts: {} }, sla_orchestration: { tickets: {} } } });
         if (url.pathname === '/api/panel-users/profile') {
-          const userId = url.searchParams.get('userId') || '1', username = url.searchParams.get('username') || (userId === big ? 'new-employee' : 'member' + userId);
+          // Keep the mock profile username consistent with the numeric candidate identity.
+          const userId = url.searchParams.get('userId') || '1', username = url.searchParams.get('username') || (userId === big ? 'new-employee' : Number(userId) >= 100 ? 'employee' + userId : 'member' + userId);
           return route.fulfill({ json: { userId, username, fullName: userId === big ? 'Новый сотрудник' : 'Сотрудник ' + userId, department: 'Поддержка', phones: [], blocked: false, serverTime: new Date().toISOString() } });
         }
         if (url.pathname.endsWith('/notes')) return route.fulfill({ json: { success: true, items: [{ id: '1', title: 'Заметка', content: '<p>' + 'Полезная заметка. '.repeat(40) + '</p>' }], total: 1 } });
@@ -180,7 +181,8 @@ async function main() {
       await details.locator('#dialogDetailsReassignBtn').click(); await transfer.waitFor({ state: 'visible' });
       await page.waitForFunction(() => document.getElementById('dialogReassignSelect').options.length > 1);
       await transferPicker.locator('.employee-picker__trigger').click();
-      await transferPicker.locator('input[type="search"]').fill('employee100');
+      // The hydrated picker searches the visible employee name, not a replaced login label.
+      await transferPicker.locator('input[type="search"]').fill('Сотрудник 100');
       await transferPicker.locator('[data-employee-value="100"]').click();
       await transfer.locator('#dialogReassignSubmit').click();
       await page.waitForFunction(() => document.getElementById('dialogReassignHint').textContent.includes('заново'));

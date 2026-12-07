@@ -311,8 +311,7 @@ body[data-ui-page='dialogs'] .dialog-business-pill {
 }
 
 body[data-ui-page='dialogs'] .dialog-channel-pill {
-  padding-left: 0.55rem;
-  padding-right: 0.55rem;
+  padding-inline: 0;
 }
 
 body[data-ui-page='dialogs'] .dialog-table .small { line-height: 1.08; }

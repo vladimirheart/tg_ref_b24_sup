@@ -200,7 +200,7 @@ body[data-ui-page='dialogs'] .dialog-table th[data-column-key='client'] {
 }
 
 body[data-ui-page='dialogs'] .dialog-table th[data-column-key='status'] {
-    width: 12.5rem;
+    width: 5.5rem;
 }
 
 body[data-ui-page='dialogs'] .dialog-table th[data-column-key='channel'] {
@@ -262,109 +262,31 @@ body[data-ui-page='dialogs'] .dialog-table th[data-column-key='actions'] {
 .dialog-channel-pill {
     display: inline-flex;
     align-items: center;
-
-    min-height: 30px;
-    padding: 0 0.72rem;
-
-    border: 1px solid transparent;
-    border-radius: var(--radius-pill);
-
-    font-size: 0.74rem;
-    font-weight: 700;
-    letter-spacing: 0.01em;
-
+    gap: 0.4rem;
+    min-height: 26px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--color-text-muted);
+    font-size: 0.8rem;
+    font-weight: 400;
     white-space: nowrap;
 }
 
-.dialog-channel-pill.channel-tone-telegram {
-    background:
-        color-mix(
-            in srgb,
-            #2aabee 18%,
-            var(--surface-card)
-        );
-
-    border-color:
-        color-mix(
-            in srgb,
-            #2aabee 32%,
-            transparent
-        );
-
-    color: var(--color-text);
+.dialog-channel-pill::before {
+    content: '';
+    flex: 0 0 auto;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--dialog-channel-tone, var(--color-text-muted));
 }
 
-.dialog-channel-pill.channel-tone-vk {
-    background:
-        color-mix(
-            in srgb,
-            #2787f5 18%,
-            var(--surface-card)
-        );
-
-    border-color:
-        color-mix(
-            in srgb,
-            #2787f5 34%,
-            transparent
-        );
-
-    color: var(--color-text);
-}
-
-.dialog-channel-pill.channel-tone-max {
-    background:
-        color-mix(
-            in srgb,
-            #ff8b2b 18%,
-            var(--surface-card)
-        );
-
-    border-color:
-        color-mix(
-            in srgb,
-            #ff8b2b 34%,
-            transparent
-        );
-
-    color: var(--color-text);
-}
-
-.dialog-channel-pill.channel-tone-form {
-    background:
-        color-mix(
-            in srgb,
-            var(--chart-5) 16%,
-            var(--surface-card)
-        );
-
-    border-color:
-        color-mix(
-            in srgb,
-            var(--chart-5) 28%,
-            transparent
-        );
-
-    color: var(--color-text);
-}
-
-.dialog-channel-pill.channel-tone-custom {
-    background:
-        color-mix(
-            in srgb,
-            var(--chart-2) 14%,
-            var(--surface-card)
-        );
-
-    border-color:
-        color-mix(
-            in srgb,
-            var(--chart-2) 26%,
-            transparent
-        );
-
-    color: var(--color-text);
-}
+.dialog-channel-pill.channel-tone-telegram { --dialog-channel-tone: #2aabee; }
+.dialog-channel-pill.channel-tone-vk { --dialog-channel-tone: #2787f5; }
+.dialog-channel-pill.channel-tone-max { --dialog-channel-tone: #b36af4; }
+.dialog-channel-pill.channel-tone-form { --dialog-channel-tone: var(--chart-5); }
+.dialog-channel-pill.channel-tone-custom { --dialog-channel-tone: var(--color-text-muted); }
 
 .dialog-business-icon img {
     width: 18px;
@@ -453,75 +375,66 @@ body[data-ui-page='dialogs'] .dialog-table th[data-column-key='actions'] {
 }
 
 .dialog-status-badge {
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-pill);
+    --dialog-status-glyph: '\f505';
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: 1.875rem;
+    height: 1.875rem;
+    min-width: 30px;
+    min-height: 30px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--control-radius);
+    background: transparent;
+    color: var(--color-text-muted);
+    cursor: help;
+}
 
-    font-weight: 700;
+.dialog-status-badge::before {
+    content: var(--dialog-status-glyph);
+    font-family: bootstrap-icons !important;
+    font-style: normal;
+    font-weight: normal;
+    font-size: max(16px, 1.125rem);
+    line-height: 1;
+}
+
+.dialog-status-badge:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+}
+
+@media (pointer: coarse) {
+    .dialog-status-badge { width: 44px; height: 44px; }
 }
 
 .dialog-status-badge.status-new {
-    background: var(--state-info-bg);
-    border-color: var(--state-info-border);
+    --dialog-status-glyph: '\f42d';
     color: var(--state-info-text);
 }
 
 .dialog-status-badge.status-waiting-operator {
-    background: var(--state-warning-bg);
-    border-color: var(--state-warning-border);
+    --dialog-status-glyph: '\f41f';
     color: var(--state-warning-text);
 }
 
 .dialog-status-badge.status-waiting-client {
-    background:
-        color-mix(
-            in srgb,
-            var(--secondary) 14%,
-            var(--surface-card)
-        );
-
-    border-color:
-        color-mix(
-            in srgb,
-            var(--secondary) 30%,
-            var(--color-border)
-        );
-
-    color:
-        color-mix(
-            in srgb,
-            var(--secondary) 72%,
-            var(--color-text)
-        );
+    --dialog-status-glyph: '\f24a';
 }
 
 .dialog-status-badge.status-closed {
-    background: var(--state-success-bg);
-    border-color: var(--state-success-border);
+    --dialog-status-glyph: '\f26b';
     color: var(--state-success-text);
 }
 
 .dialog-status-badge.status-auto-closed {
-    background: var(--state-neutral-bg);
-    border-color: var(--state-neutral-border);
-    color: var(--color-text);
+    --dialog-status-glyph: '\f292';
 }
 
 .dialog-status-badge.status-auto-processing {
-    background:
-        color-mix(
-            in srgb,
-            var(--primary) 10%,
-            var(--surface-card)
-        );
-
-    border-color:
-        color-mix(
-            in srgb,
-            var(--primary) 35%,
-            var(--color-border)
-        );
-
-    color: var(--color-text);
+    --dialog-status-glyph: '\f6b1';
 }
 
 .dialog-status-line {

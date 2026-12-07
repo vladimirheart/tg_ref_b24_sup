@@ -313,10 +313,7 @@
         : null;
       const statusValue = statusRow?.lastElementChild || null;
       if (statusValue) {
-        statusValue.innerHTML = options.renderSummaryBadge?.(
-          safeStatus,
-          options.resolveSummaryBadgeStyle?.('status', safeStatus)
-        ) || escapeHtml(safeStatus);
+        statusValue.innerHTML = options.renderStatusIcon?.(statusKey, safeStatus, options.resolveSummaryBadgeStyle?.('status', safeStatus)) || escapeHtml(safeStatus);
       }
       options.updateResolveButton?.(statusKey === 'closed' || statusKey === 'auto_closed' ? 'resolved' : 'pending');
     }
@@ -566,7 +563,7 @@
             const safeValue = value || '—';
             let renderedValue = `<span class="text-dark">${escapeHtml(safeValue)}</span>`;
             if (label === 'Статус') {
-              renderedValue = options.renderSummaryBadge?.(safeValue, options.resolveSummaryBadgeStyle?.('status', safeValue)) || renderedValue;
+              renderedValue = options.renderStatusIcon?.(statusKey, safeValue, options.resolveSummaryBadgeStyle?.('status', safeValue)) || renderedValue;
             }
             if (label === 'Канал') {
               renderedValue = options.renderSummaryBadge?.(safeValue, options.resolveSummaryBadgeStyle?.('channel', safeValue)) || renderedValue;

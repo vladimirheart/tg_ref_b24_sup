@@ -9,10 +9,11 @@
   }
   window.__uiEllipsisRevealInitialized = true;
 
-  const SELECTOR = '[data-ui-ellipsis-reveal]';
+  const SELECTOR = '[data-ui-ellipsis-reveal], [data-ui-tooltip]';
   const TOOLTIP_ID = 'uiEllipsisRevealTooltip';
   let activeTarget = null;
   let tooltip = null;
+  let touchTarget = null;
 
   function resolveTarget(node) {
     return node instanceof Element ? node.closest(SELECTOR) : null;
@@ -27,7 +28,7 @@
   }
 
   function fullValue(target) {
-    return String(target?.dataset?.uiFullValue || target?.textContent || '')
+    return String(target?.dataset?.uiTooltip || target?.dataset?.uiFullValue || target?.textContent || '')
       .replace(/\s+/g, ' ')
       .trim();
   }
@@ -71,7 +72,8 @@
   }
 
   function show(target) {
-    if (!(target instanceof HTMLElement) || !isTruncated(target)) {
+    if (!(target instanceof HTMLElement) || !target.isConnected
+        || (!target.hasAttribute('data-ui-tooltip') && !isTruncated(target))) {
       hide();
       return;
     }
@@ -81,14 +83,24 @@
       return;
     }
     const node = ensureTooltip();
+    if (activeTarget && activeTarget !== target) hide();
     activeTarget = target;
     node.textContent = value;
     node.hidden = false;
+    const describedBy = new Set((target.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean));
+    describedBy.add(TOOLTIP_ID);
+    target.setAttribute('aria-describedby', Array.from(describedBy).join(' '));
     positionTooltip();
   }
 
   function hide() {
+    if (activeTarget) {
+      const ids = (activeTarget.getAttribute('aria-describedby') || '').split(/\s+/).filter(id => id && id !== TOOLTIP_ID);
+      if (ids.length) activeTarget.setAttribute('aria-describedby', ids.join(' '));
+      else activeTarget.removeAttribute('aria-describedby');
+    }
     activeTarget = null;
+    touchTarget = null;
     if (tooltip) {
       tooltip.hidden = true;
       tooltip.textContent = '';
@@ -105,6 +117,7 @@
 
   document.addEventListener('pointerout', (event) => {
     if (!activeTarget) return;
+    if (activeTarget === document.activeElement || activeTarget === touchTarget) return;
     const related = event.relatedTarget;
     if (related instanceof Node && activeTarget.contains(related)) return;
     hide();
@@ -122,6 +135,24 @@
     hide();
   });
 
-  window.addEventListener('resize', hide);
-  window.addEventListener('scroll', hide, true);
+  function onViewportChange() {
+    if (!activeTarget) return;
+    if (!activeTarget.isConnected || (activeTarget !== document.activeElement && activeTarget !== touchTarget)) {
+      hide(); return;
+    }
+    const rect = activeTarget.getBoundingClientRect();
+    if (rect.bottom < 0 || rect.top > window.innerHeight || rect.right < 0 || rect.left > window.innerWidth) hide();
+    else positionTooltip();
+  }
+  window.addEventListener('resize', onViewportChange);
+  document.addEventListener('keydown', event => { if (event.key === 'Escape') hide(); });
+  document.addEventListener('pointerdown', event => {
+    const target = resolveTarget(event.target);
+    if (!target) hide();
+    else if (event.pointerType === 'touch' || event.pointerType === 'pen') { show(target); touchTarget = target; }
+  });
+  document.addEventListener('ui:tooltipchange', event => {
+    if (event.target === activeTarget) show(activeTarget);
+  });
+  window.addEventListener('scroll', onViewportChange, true);
 })();
