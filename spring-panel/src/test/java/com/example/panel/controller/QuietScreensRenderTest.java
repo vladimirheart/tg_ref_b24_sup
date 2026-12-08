@@ -34,6 +34,7 @@ class QuietScreensRenderTest {
                 "activePage", page, "canViewAnalytics", true, "_csrf",
                 new org.springframework.security.web.csrf.DefaultCsrfToken("X-CSRF-TOKEN", "_csrf", "fixture")));
             model.put("restaurants", List.of("Москва, Центральная", "Адлер, Голубые дали"));
+            for (String flag : List.of("canViewDialogs", "canManageTasks", "canViewClients", "canViewDashboard", "canViewSettings", "canViewIncidents", "canEditKnowledgeBase", "canViewAiOps", "canViewPassports", "canViewScopedAiSources")) model.put(flag, true);
             model.put("clients", List.of(
                 client(55, "Владимир", "02.12.2026 10:30", "07.12.2026 09:05", false),
                 client(56, "Анна", "25.11.2026 08:15", "06.12.2026 18:25", true),

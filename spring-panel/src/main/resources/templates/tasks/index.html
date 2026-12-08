@@ -13,8 +13,8 @@
   <link href="/vendor/bootstrap/5.3.3/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
   <th:block th:replace="~{fragments/ui-head :: uiHead}"></th:block>
   <link th:href="@{/css/style.css(v='20261127-modules-330')}" rel="stylesheet">
-  <link th:href="@{/css/app.css(v='20261207-quiet-349')}" rel="stylesheet">
-  <link th:href="@{/css/sidebar.css(v='20261119-refined-r1')}" rel="stylesheet">
+  <link th:href="@{/css/app.css(v='20261208-ui-350')}" rel="stylesheet">
+  <link th:href="@{/css/sidebar.css(v='20261208-ui-350')}" rel="stylesheet">
 </head>
 <body class="with-sidebar sidebar-pinned" data-ui-page="tasks">
   <div th:replace="~{fragments/navbar :: navbar('tasks')}"></div>
@@ -213,19 +213,18 @@
                 </div>
 
                 <div class="tasks-body-file-actions">
-                  <button type="button" id="attachTaskFileBtn" data-work-write disabled class="btn btn-sm btn-outline-secondary"><i class="bi bi-paperclip" aria-hidden="true"></i> Прикрепить файл</button>
+                  <button type="button" id="attachTaskFileBtn" data-work-write disabled class="btn btn-sm btn-outline-secondary ui-icon-button" aria-label="Прикрепить файлы" data-ui-tooltip="Прикрепить файлы"><i class="bi bi-paperclip" aria-hidden="true"></i><span class="visually-hidden">Прикрепить файлы</span></button>
                   <input type="file" id="taskFileInput" multiple hidden aria-label="Файлы к задаче">
-                  <span>Можно перетащить файл сюда</span>
                 </div>
-                <section class="tasks-attachments-section" aria-label="Вложения задачи">
-                  <div class="tasks-section-head"><h6>Вложения <span id="taskAttachmentsCount"></span></h6></div>
+                <details class="tasks-attachments-section" id="taskAttachmentsDisclosure" data-task-disclosure>
+                  <summary>Вложения <span id="taskAttachmentsCount"></span></summary>
                   <div id="taskAttachments" class="tasks-attachments-list"></div>
-                </section>
+                </details>
               </section>
 
               <section id="commentsBlock" class="tasks-conversation" data-task-pane="chat" aria-label="Чат задачи">
                 <div class="tasks-chat-heading"><h6>Чат задачи <span id="taskCommentsCount"></span></h6></div>
-                <div id="comments" class="tasks-comments-list" role="log" aria-label="Комментарии задачи"></div>
+                <div id="comments" class="tasks-comments-list" role="log" tabindex="0" aria-label="Комментарии задачи"></div>
                 <div class="tasks-chat-composer">
                   <div class="tasks-comment-input" data-html-editor="compact">
                   <div id="taskCommentEditState" class="tasks-comment-edit-state" hidden><span>Редактирование комментария · вложения сохранятся</span><button type="button" id="cancelTaskCommentEdit" aria-label="Отменить редактирование комментария" title="Отменить">×</button></div>
@@ -307,7 +306,7 @@
   <script th:src="@{/js/knowledge-note-content.js?v=20261124-task-card-r3}"></script>
   <script th:src="@{/js/markdown-visual-editor.js?v=20261124-task-card-r3}"></script>
   <script th:src="@{/js/task-attachments.js?v=20261124-task-card-r3}"></script>
-  <script th:src="@{/js/tasks.js?v=20261124-task-card-r3}"></script>
+  <script th:src="@{/js/tasks.js?v=20261208-ui-350}"></script>
   <script th:src="@{/js/tasks-board.js?v=20261125-employee-preview-r1}"></script>
   <script th:src="@{/js/tasks-analytics.js?v=20260925-01-274-analytics-r50}"></script>
   <script th:src="@{/js/modal-transitions.js}"></script>

@@ -35,7 +35,7 @@ public class TaskAttachmentController {
     public java.util.Map<String, Object> editComment(@PathVariable long taskId, @PathVariable long commentId,
             @org.springframework.web.bind.annotation.RequestBody CommentEditRequest request, Authentication authentication) {
         access.require(SharedWorkAccessService.Kind.TASK, taskId, SharedWorkAccessService.Access.WRITE, authentication);
-        var comment = commentEdits.edit(taskId, commentId, authentication.getName(), request.html(), request.expectedHtml());
+        var comment = commentEdits.edit(taskId, commentId, authentication, request.html(), request.expectedHtml());
         return java.util.Map.of("ok", true, "item", java.util.Map.of("id", comment.getId(), "author", comment.getAuthor(),
             "html", comment.getHtml(), "created_at", comment.getCreatedAt() == null ? "" : comment.getCreatedAt().toString(), "can_edit", true));
     }

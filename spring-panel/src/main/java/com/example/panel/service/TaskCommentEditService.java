@@ -15,14 +15,19 @@ import org.springframework.web.server.ResponseStatusException;
 public class TaskCommentEditService {
     private final TaskRepository tasks;
     private final TaskCommentRepository comments;
-    public TaskCommentEditService(TaskRepository tasks, TaskCommentRepository comments) { this.tasks = tasks; this.comments = comments; }
+    private final SharedWorkAccessService access;
+    public TaskCommentEditService(TaskRepository tasks, TaskCommentRepository comments, SharedWorkAccessService access) {
+        this.tasks = tasks; this.comments = comments; this.access = access;
+    }
 
     @Transactional
-    public TaskComment edit(long taskId, long commentId, String actor, String html, String expectedHtml) {
+    public TaskComment edit(long taskId, long commentId, org.springframework.security.core.Authentication actor, String html, String expectedHtml) {
+        access.require(SharedWorkAccessService.Kind.TASK, taskId, SharedWorkAccessService.Access.WRITE, actor);
         tasks.findByIdForContentUpdate(taskId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         var comment = comments.findById(commentId).filter(item -> item.getTask().getId().equals(taskId))
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        if (!Objects.equals(actor, comment.getAuthor())) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Можно редактировать только свои комментарии");
+        if ((actor == null || !Objects.equals(actor.getName(), comment.getAuthor())) && !access.isSystemAdministrator(actor))
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Можно редактировать только свои комментарии");
         if (!Objects.equals(expectedHtml, comment.getHtml())) throw new ResponseStatusException(HttpStatus.CONFLICT, "Комментарий изменился. Откройте задачу повторно");
         var original = Jsoup.parseBodyFragment(comment.getHtml() == null ? "" : comment.getHtml());
         original.outputSettings().prettyPrint(false);

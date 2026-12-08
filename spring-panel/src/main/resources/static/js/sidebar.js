@@ -283,6 +283,16 @@
   }
 
   function syncSidebarControls() {
+    const showPageHints = !expanded && !isMobileViewport();
+    sidebar.querySelectorAll('.sidebar-nav .nav-link').forEach(link => {
+      const name = link.querySelector('.nav-label-main')?.textContent?.trim();
+      const description = link.querySelector('.nav-label-sub')?.textContent?.trim();
+      if (!name) return;
+      link.setAttribute('aria-label', name);
+      if (showPageHints) link.dataset.uiTooltip = [name, description].filter(Boolean).join(' — ');
+      else delete link.dataset.uiTooltip;
+      link.dispatchEvent(new CustomEvent('ui:tooltipchange', { bubbles: true }));
+    });
     const desktop = !isMobileViewport();
     if (collapseToggleBtn) {
       const label = expanded ? 'Свернуть боковую панель' : 'Развернуть боковую панель';

@@ -68,6 +68,7 @@ public class TaskApiController {
     private final DialogTaskDisplayService dialogTaskDisplayService;
     private final com.example.panel.service.SharedWorkAccessService sharedAccess;
     private final com.example.panel.service.TaskAttachmentService taskAttachments;
+    private final com.example.panel.service.TaskCommentReadService commentReads;
 
     public TaskApiController(TaskRepository taskRepository,
                              TaskSequenceRepository taskSequenceRepository,
@@ -79,7 +80,8 @@ public class TaskApiController {
                              TaskDomainFoundationService taskDomainFoundationService,
                              TaskQueryService taskQueryService,
                              DialogTaskDisplayService dialogTaskDisplayService, com.example.panel.service.SharedWorkAccessService sharedAccess,
-                             com.example.panel.service.TaskAttachmentService taskAttachments) {
+                             com.example.panel.service.TaskAttachmentService taskAttachments,
+                             com.example.panel.service.TaskCommentReadService commentReads) {
         this.taskRepository = taskRepository;
         this.taskSequenceRepository = taskSequenceRepository;
         this.commentRepository = commentRepository;
@@ -92,6 +94,7 @@ public class TaskApiController {
         this.dialogTaskDisplayService = dialogTaskDisplayService;
         this.sharedAccess = sharedAccess;
         this.taskAttachments = taskAttachments;
+        this.commentReads = commentReads;
     }
 
     @GetMapping
@@ -245,6 +248,13 @@ public class TaskApiController {
         return Map.of("ok", true);
     }
 
+    @GetMapping("/{id}/comments")
+    @Transactional
+    public com.example.panel.service.TaskCommentReadService.Window comments(@PathVariable Long id,
+            @RequestParam(name = "before_id", required = false) Long beforeId, Authentication authentication) {
+        return commentReads.read(id, beforeId, authentication);
+    }
+
     @PostMapping(value = "/{id}/comments", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Transactional
     public Map<String, Object> addComment(@PathVariable Long id,
@@ -305,19 +315,10 @@ public class TaskApiController {
         dto.put("body_html", dialogTaskDisplayService.normalizeBodyHtml(task.getBodyHtml()));
         dto.put("creator", task.getCreator());
 
-        List<Map<String, Object>> comments = commentRepository.findByTaskIdOrderByCreatedAtAsc(task.getId()).stream()
-                .map(c -> {
-                    Map<String, Object> commentDto = new HashMap<>();
-                    commentDto.put("id", c.getId());
-                    commentDto.put("author", c.getAuthor());
-                    commentDto.put("html", c.getHtml());
-                    commentDto.put("created_at", formatDate(c.getCreatedAt()));
-                    var actor = com.example.panel.service.SharedWorkAccessService.current();
-                    commentDto.put("can_edit", actor != null && java.util.Objects.equals(actor.getName(), c.getAuthor()));
-                    return commentDto;
-                })
-                .toList();
-        dto.put("comments", comments);
+        var window = commentReads.read(task.getId(), null, com.example.panel.service.SharedWorkAccessService.current());
+        dto.put("comments", window.items());
+        dto.put("comments_has_more", window.hasMore());
+        dto.put("comments_before_id", window.beforeId());
         List<TaskPerson> people = taskPersonRepository.findByTaskId(task.getId());
         dto.put("co", people.stream()
                 .filter(person -> "co".equalsIgnoreCase(person.getRole()))

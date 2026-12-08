@@ -21,15 +21,20 @@ async function main() {
       const context = await browser.newContext({ viewport: { width, height: 1000 }, colorScheme: theme, hasTouch: width < 500, isMobile: width < 500, reducedMotion: 'reduce' });
       await context.addInitScript(theme => { localStorage.setItem('iguana:theme', theme); localStorage.setItem('iguana:theme-palette', 'north'); }, theme);
       const calls = [], errors = [], missing = [];
-      await context.route('**/*', route => {
+      let dashboardDelay = 0, dashboardFailure = false;
+      await context.route('**/*', async route => {
         const request = route.request(), url = new URL(request.url());
         if (url.origin !== origin) return route.abort();
         if (!url.pathname.startsWith('/api/')) return route.continue();
         calls.push({ path: url.pathname, method: request.method(), body: request.postData() });
-        if (url.pathname === '/api/dashboard/data') return route.fulfill({ json: {
+        if (url.pathname === '/api/dashboard/data') {
+          if (dashboardDelay) await new Promise(resolve => setTimeout(resolve, dashboardDelay));
+          if (dashboardFailure) return route.fulfill({ status: 503, json: { error: 'Временная ошибка отчёта' } });
+          return route.fulfill({ json: {
           success: true, available_restaurants: ['Москва, Центральная', 'Адлер, Голубые дали'],
           stats: { current: { total: 0 }, previous: {} }, time_stats: {}, activity_stats: {}, staff_time_stats: [], charts: {},
-        } });
+          } });
+        }
         if (url.pathname === '/api/dashboard/restaurant-options') return route.fulfill({ json: { success: true, restaurants: ['Москва, Центральная', 'Адлер, Голубые дали'] } });
         if (url.pathname === '/api/incidents') return route.fulfill({ json: { success: true, items: [], incidents: [], total: 0, can_create: true } });
         if (url.pathname.startsWith('/api/incidents/monitoring')) return route.fulfill({ json: { items: [], can_edit: true } });
@@ -40,6 +45,19 @@ async function main() {
       page.on('response', response => { if (response.status() === 404 && /\.(css|js|woff2)(\?|$)/.test(response.url())) missing.push(response.url()); });
       page.on('dialog', dialog => dialog.accept());
       await page.goto(origin + '/' + screen + (screen === 'clients' ? '?client_status=VIP' : ''), { waitUntil: 'networkidle' });
+      if (width >= 1000) {
+        const collapse = page.locator('#sidebarCollapseToggle');
+        if (await collapse.getAttribute('aria-expanded') === 'true') await collapse.click();
+        const links = page.locator('.sidebar-nav .nav-link'); assert(await links.count() >= 10);
+        for (const link of await links.all()) {
+          const label = await link.getAttribute('aria-label'); assert(label);
+          assert((await link.getAttribute('data-ui-tooltip')).includes(label));
+          await link.hover(); await page.locator('#uiEllipsisRevealTooltip').waitFor({ state: 'visible' });
+          assert((await page.locator('#uiEllipsisRevealTooltip').innerText()).includes(label));
+        }
+        await collapse.click(); assert.equal(await page.locator('.sidebar-nav [data-ui-tooltip]').count(), 0, 'Expanded navigation has no redundant hover labels');
+        await collapse.click();
+      }
       for (const button of await page.locator('.ui-icon-button:visible').all()) {
         assert(await button.getAttribute('aria-label'), 'Icon has an accessible name');
         assert(await button.getAttribute('data-ui-tooltip'), 'Icon has a tooltip');
@@ -85,9 +103,34 @@ async function main() {
         await toggle.click(); assert.equal(await toggle.getAttribute('aria-label'), 'Настроить виджеты');
         await page.locator('#dashboardFiltersToggle').click(); await page.locator('#dateRange').waitFor({ state: 'visible' });
         assert(await page.locator('#dashboardFilters .select2-container').isVisible());
+        await page.locator('#dashboardFilters .select2-selection').click();
+        await page.getByRole('option', { name: 'Москва, Центральная', exact: true }).click();
+        await page.getByRole('option', { name: 'Адлер, Голубые дали', exact: true }).click();
+        await page.locator('.reports-title-actions h1').click();
+        for (const chip of await page.locator('#dashboardFilters .select2-selection__choice').all()) {
+          const text = await chip.locator('.select2-selection__choice__display').boundingBox();
+          const remove = await chip.locator('.select2-selection__choice__remove').boundingBox();
+          assert(remove.x >= text.x + text.width - 1, 'Remove control sits beside the label without overlap');
+          assert(remove.width >= 24 && remove.height >= 24, 'Remove has its own click target');
+        }
         const reads = calls.filter(x => x.path === '/api/dashboard/data').length;
-        await page.locator('#applyFilters').click(); await page.waitForTimeout(100);
-        assert(calls.filter(x => x.path === '/api/dashboard/data').length > reads, 'Hidden filters retain the original data workflow');
+        dashboardDelay = 400;
+        await page.locator('#applyFilters').click();
+        assert(await page.locator('#applyFilters').isDisabled()); assert.equal(await page.locator('#dashboardFilterStatus').getAttribute('data-state'), 'loading');
+        await page.locator('#applyFilters').dispatchEvent('click');
+        await page.waitForFunction(() => document.getElementById('dashboardFilterStatus').dataset.state === 'success');
+        assert.equal(calls.filter(x => x.path === '/api/dashboard/data').length, reads + 1, 'Repeated clicks do not duplicate apply');
+        assert((await page.locator('#dashboardFilterStatus').innerText()).includes('Фильтры применены'));
+        assert.deepEqual(JSON.parse(calls.filter(x => x.path === '/api/dashboard/data').at(-1).body).restaurants.sort(), ['Адлер, Голубые дали', 'Москва, Центральная'].sort());
+        dashboardFailure = true; await page.locator('#applyFilters').click();
+        await page.waitForFunction(() => document.getElementById('dashboardFilterStatus').dataset.state === 'error');
+        assert(await page.locator('#applyFilters').isEnabled());
+        dashboardFailure = false; await page.locator('#applyFilters').click();
+        await page.waitForFunction(() => document.getElementById('dashboardFilterStatus').dataset.state === 'success');
+        await page.screenshot({ path: path.join(out, `filters-${theme}-${width}.png`), fullPage: true });
+        await page.locator('#dashboardFilters .select2-selection__choice__remove').first().click();
+        assert.equal(await page.locator('#dashboardFilters .select2-selection__choice').count(), 1, 'Remove affects one location');
+        await page.keyboard.press('Escape');
         await page.locator('#dashboardFiltersToggle').click(); await filter.waitFor({ state: 'hidden' });
         const metrics = await page.locator('.metrics-panel').boundingBox(), overview = await page.locator('.dashboard-overview-grid').boundingBox();
         if (Math.abs(metrics.width - overview.width) >= 3) {

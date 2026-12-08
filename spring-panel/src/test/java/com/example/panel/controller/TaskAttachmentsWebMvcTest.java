@@ -38,10 +38,12 @@ class TaskAttachmentsWebMvcTest {
     @MockitoBean TaskAttachmentService attachments;
     @MockitoBean TaskAttachmentRemovalService removal;
     @MockitoBean TaskCommentEditService commentEdits;
+    @MockitoBean TaskCommentReadService commentReads;
     private Task task;
     private final String storedName = "12345678-1234-1234-1234-123456789abc_plan.txt";
     @BeforeEach void prepare() {
         task = new Task(); task.setId(41L); task.setTitle("Задача"); task.setCreator("anna"); task.setBodyHtml("<p>Описание</p>");
+        when(commentReads.read(eq(41L),isNull(),any())).thenReturn(new TaskCommentReadService.Window(java.util.List.of(),false,null));
         when(tasks.findById(41L)).thenReturn(Optional.of(task));
         when(tasks.saveAndFlush(any())).thenAnswer(call -> { Task saved = call.getArgument(0); if (saved.getId() == null) saved.setId(41L); return saved; });
         when(comments.save(any())).thenAnswer(call -> { TaskComment saved = call.getArgument(0); saved.setId(9L); return saved; });
@@ -49,6 +51,17 @@ class TaskAttachmentsWebMvcTest {
         when(attachments.appendFiles(eq(41L), anyString(), anyList())).thenAnswer(call -> call.<String>getArgument(1) + "<p><a data-task-attachment=\"true\" href=\"/api/tasks/41/attachments/" + storedName + "\">plan.txt</a></p>");
     }
     private MockMultipartFile file() { return new MockMultipartFile("files", "plan.txt", "text/plain", new byte[]{1,2,3}); }
+    @Test void detailsAndHistoryUseBoundedReaderWithoutLoadingTheWholeRepository() throws Exception {
+        var item=java.util.Map.<String,Object>of("id",25L,"author","anna","html","<p>Текст</p>","created_at","2026-12-08T08:00:00Z","can_edit",true);
+        when(commentReads.read(eq(41L),isNull(),any())).thenReturn(new TaskCommentReadService.Window(java.util.List.of(item),true,"25"));
+        mvc.perform(get("/api/tasks/41").with(user("anna").authorities(()->"PAGE_TASKS")))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.comments.length()").value(1))
+            .andExpect(jsonPath("$.comments_has_more").value(true)).andExpect(jsonPath("$.comments_before_id").value("25"));
+        when(commentReads.read(eq(41L),eq(25L),any())).thenReturn(new TaskCommentReadService.Window(java.util.List.of(),false,null));
+        mvc.perform(get("/api/tasks/41/comments").param("before_id","25").with(user("anna").authorities(()->"PAGE_TASKS")))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.hasMore").value(false));
+        verify(comments,never()).findByTaskIdOrderByCreatedAtAsc(any());
+    }
     @Test void newTaskPersistsFilesOnlyAfterItHasAnId() throws Exception {
         mvc.perform(multipart("/api/tasks").file(file()).param("title", "Новая задача").param("body_html", "<p>Описание</p>")
             .param("assignee", "anna").with(user("anna").authorities(() -> "PAGE_TASKS")).with(csrf()))
@@ -121,7 +134,7 @@ class TaskAttachmentsWebMvcTest {
     }
     @Test void editingChecksWriteAndUsesAuthenticatedAuthor() throws Exception {
         var comment = new TaskComment(); comment.setId(9L); comment.setAuthor("anna"); comment.setHtml("<p>Исправлено</p>"); comment.setCreatedAt(java.time.OffsetDateTime.now());
-        when(commentEdits.edit(41,9,"anna","<p>Исправлено</p>","old")).thenReturn(comment);
+        when(commentEdits.edit(eq(41L),eq(9L),argThat(auth -> auth != null && auth.getName().equals("anna")),eq("<p>Исправлено</p>"),eq("old"))).thenReturn(comment);
         String json = "{\"html\":\"<p>Исправлено</p>\",\"expectedHtml\":\"old\"}";
         mvc.perform(patch("/api/tasks/41/comments/9").contentType("application/json").content(json).with(user("anna").authorities(() -> "PAGE_TASKS")))
             .andExpect(status().isForbidden());
@@ -130,6 +143,6 @@ class TaskAttachmentsWebMvcTest {
         doThrow(new AccessDeniedException("read only")).when(access).require(eq(SharedWorkAccessService.Kind.TASK),eq(41L),eq(SharedWorkAccessService.Access.WRITE),any());
         mvc.perform(patch("/api/tasks/41/comments/9").contentType("application/json").content(json).with(user("anna").authorities(() -> "PAGE_TASKS")).with(csrf()))
             .andExpect(status().isForbidden());
-        verify(commentEdits,times(1)).edit(41,9,"anna","<p>Исправлено</p>","old");
+        verify(commentEdits,times(1)).edit(eq(41L),eq(9L),argThat(auth -> auth.getName().equals("anna")),eq("<p>Исправлено</p>"),eq("old"));
     }
 }

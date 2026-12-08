@@ -91,6 +91,9 @@ async function main() {
       const page = await context.newPage(); page.on('dialog', dialog => dialog.accept()); let downloads = 0; page.on('download', () => downloads++); page.on('pageerror', error => errors.push(error.message));
       page.on('response', response => { if (response.status() === 404 && /\.(js|css)(\?|$)/.test(response.url())) missing.push(response.url()); });
       const pane = async name => { if (width < 1100) await page.locator(`[data-task-pane-tab="${name}"]`).click(); };
+      const ensureAttachmentsOpen = async () => {
+        if (await page.locator('#taskAttachmentsDisclosure').getAttribute('open') === null) await page.locator('#taskAttachmentsDisclosure > summary').click();
+      };
       const dismissError = async () => {
         await page.waitForFunction(() => { const node = document.getElementById('appMessageModal'); return node?.classList.contains('show') && !bootstrap.Modal.getInstance(node)?._isTransitioning; });
         await page.locator('#appMessageModal [data-bs-dismiss="modal"]').click(); await page.locator('#appMessageModal').waitFor({ state: 'hidden' });
@@ -102,6 +105,7 @@ async function main() {
       }, { eventType, name, bytes: Array.from(bytes), type });
       await page.goto(origin + '/tasks#task=41', { waitUntil: 'networkidle' }); await page.locator('#taskModal.show').waitFor(); await page.locator('#saveTaskBtn:enabled').waitFor();
       try {
+        assert.equal(await page.locator('#taskAttachmentsDisclosure').getAttribute('open'), null, 'Files start collapsed');
         const panes = await page.locator('#taskForm > [data-task-pane]').evaluateAll(nodes => nodes.map(node => node.dataset.taskPane)); assert.deepEqual(panes, ['description', 'chat', 'properties']);
         assert.equal(await page.locator('.tasks-history-panel').evaluate(node => node.closest('[data-task-pane]').dataset.taskPane), 'properties');
         await pane('chat');
@@ -135,6 +139,7 @@ async function main() {
         await pane('description'); assert.equal(await page.locator('#taskAttachments .tasks-attachment').count(), 5, 'Left panel includes description and comment files');
         assert.equal(await page.locator('[data-attachment-origin="body"]').count(),2); assert.equal(await page.locator('[data-attachment-origin="comment"]').count(),3);
         const preview = async selector => {
+          if (selector.startsWith('#taskAttachments')) await ensureAttachmentsOpen();
           await page.locator(selector).first().click(); await page.locator('.note-photo-viewer[open]').waitFor();
           await page.waitForFunction(() => document.querySelector('[data-note-photo-image]')?.naturalWidth > 0);
           const originalScale = Number(await page.locator('[data-note-photo-scale]').inputValue()); await page.locator('[data-note-photo-plus]').click(); assert(Number(await page.locator('[data-note-photo-scale]').inputValue()) > originalScale);
@@ -161,10 +166,12 @@ async function main() {
         await page.locator('[data-open-task="41"]').first().click(); await page.locator('#taskModal.show').waitFor(); await page.locator('#saveTaskBtn:enabled').waitFor();
         assert.equal(await page.locator('#bodyEditor h2').count(),1); assert.equal(await page.locator('#taskAttachments .tasks-attachment').count(),6); await preview('#bodyEditor img');
         await page.locator('#editToggleBtn').click(); await page.locator('#bodyEditor').evaluate(node=>{const paragraph=document.createElement('p');paragraph.textContent='Несохранённое уточнение';node.append(paragraph);node.dispatchEvent(new Event('input',{bubbles:true}));});
+        await ensureAttachmentsOpen();
         failDelete = true; await page.locator('[data-attachment-origin="body"] [data-remove-saved-task-file]').first().click(); await dismissError(); assert.equal(await page.locator('#taskAttachments .tasks-attachment').count(),6); assert.match(await page.locator('#bodyEditor').innerText(),/Несохранённое уточнение/);
         failDelete = false; await page.locator('[data-attachment-origin="body"] [data-remove-saved-task-file]').first().click(); await page.waitForFunction(()=>document.querySelectorAll('#taskAttachments .tasks-attachment').length===5);
         assert(!task.body_html.includes('План из файла.txt')); assert.match(await page.locator('#bodyEditor').innerText(),/Несохранённое уточнение/); assert.equal(await page.locator('#taskSaveState').innerText(),'Есть изменения');
         await page.locator('#saveTaskBtn').click(); await page.locator('#taskModal').waitFor({state:'hidden'}); await page.locator('[data-open-task="41"]').first().click(); await page.locator('#saveTaskBtn:enabled').waitFor(); assert.match(await page.locator('#bodyEditor').innerText(),/Несохранённое уточнение/);
+        await ensureAttachmentsOpen();
         await page.locator('[data-attachment-origin="comment"] [data-remove-saved-task-file]').first().click(); await page.waitForFunction(()=>document.querySelectorAll('#taskAttachments .tasks-attachment').length===4);
         assert(!task.comments.at(-1).html.includes('Комментарий.txt')); assert.equal(await page.locator('[data-attachment-origin="body"]').count(),2); assert.equal(await page.locator('[data-attachment-origin="comment"]').count(),2);
         // Reopen verifies that removal changed saved source rather than hiding a DOM tile.

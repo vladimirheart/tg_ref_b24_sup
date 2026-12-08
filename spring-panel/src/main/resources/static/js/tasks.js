@@ -55,6 +55,12 @@
   let forcedClose = false;
   let saving = false, openGeneration = 0;
   let sendingComment = false, currentComments = [], editingComment = null, deletingAttachment = false;
+  let commentsMore = false, commentsBefore = null, commentsLoading = false, commentsError = '';
+  let commentPageGeneration = 0, lastCommentScrollTop = 0, commentTouchY = null;
+  let stickCommentsToLatest = true;
+  const commentResizeObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(() => {
+    if (stickCommentsToLatest && comments) { comments.scrollTop = comments.scrollHeight; lastCommentScrollTop = comments.scrollTop; }
+  }) : null;
   const attachments = window.TaskAttachments?.create({
     modal: taskModalEl, body: taskBody, comment: commentEditor,
     onChange: scope => { if (scope === 'body') markDirty(); else commentDirty = !!editingComment || !!commentEditor?.textContent?.trim() || !!attachments?.files('comment').length; },
@@ -78,7 +84,7 @@
     if (!taskModalEl) return;
     taskModalEl.dataset.activePane = pane;
     taskModalEl.querySelectorAll('[data-task-pane-tab]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.taskPaneTab === pane)));
-    if (pane === 'chat') requestAnimationFrame(() => { if (comments) comments.scrollTop = comments.scrollHeight; });
+    if (pane === 'chat') { stickCommentsToLatest = true; requestAnimationFrame(() => { if (comments) { comments.scrollTop = comments.scrollHeight; lastCommentScrollTop = comments.scrollTop; } }); }
   }
 
   taskModalEl?.querySelectorAll('[data-task-pane-tab]').forEach(button => button.addEventListener('click', () => selectTaskPane(button.dataset.taskPaneTab)));
@@ -437,22 +443,73 @@
     }
   }
 
-  function renderComments(items) {
+  function resetCommentPaging(task = {}) {
+    commentPageGeneration++;
+    commentsMore = task.comments_has_more === true;
+    commentsBefore = task.comments_before_id || null;
+    commentsLoading = false; commentsError = ''; lastCommentScrollTop = 0;
+    stickCommentsToLatest = true;
+  }
+
+  function renderComments(items, { scroll = 'bottom' } = {}) {
     if (!comments) return;
     const list = Array.isArray(items) ? items : [];
     currentComments = list;
     const count = document.getElementById('taskCommentsCount');
-    if (count) count.textContent = list.length || '';
-    comments.innerHTML = list.length ? list.map(item => `
+    if (count) count.textContent = list.length ? String(list.length) + (commentsMore ? '+' : '') : '';
+    const oldHeight = comments.scrollHeight, oldTop = comments.scrollTop;
+    if (scroll === 'bottom') stickCommentsToLatest = true;
+    const hint = commentsLoading ? '<div class="tasks-chat-history-state" role="status">Загрузка предыдущих сообщений…</div>'
+      : commentsError ? '<div class="tasks-chat-history-state" role="status">Не удалось загрузить сообщения. <button type="button" class="btn btn-sm btn-link" data-task-comments-retry>Повторить</button></div>'
+      : commentsMore ? '<div class="tasks-chat-history-state">Предыдущие сообщения — выше</div>' : '';
+    comments.innerHTML = '<div class="tasks-comments-content">' + hint + (list.length ? list.map(item => `
       <article class="tasks-comment" data-comment-id="${escapeHtml(item.id)}">
         <div class="tasks-comment-meta">${employeeLink(item.author)} <time>${escapeHtml(fmtDateTime(item.created_at))}</time>${item.can_edit ? `<button type="button" class="tasks-comment-edit" data-edit-task-comment="${escapeHtml(item.id)}" aria-label="Редактировать комментарий" title="Редактировать комментарий"><i class="bi bi-pencil" aria-hidden="true"></i></button>` : ''}</div>
         <div class="tasks-comment-body">${window.TaskAttachments?.compactComment(item.html) ?? item.html ?? ''}</div>
       </article>
-    `).join('') : `<div class="text-muted small">${taskId?.value ? 'Комментариев пока нет.' : 'Чат будет доступен после создания задачи.'}</div>`;
+    `).join('') : `<div class="text-muted small">${taskId?.value ? 'Комментариев пока нет.' : 'Чат будет доступен после создания задачи.'}</div>`) + '</div>';
+    commentResizeObserver?.disconnect();
+    if (commentResizeObserver) { commentResizeObserver.observe(comments); commentResizeObserver.observe(comments.firstElementChild); }
     employeeProfiles?.refresh(comments);
     attachments?.update(taskBody?.innerHTML, currentComments);
-    requestAnimationFrame(() => { if (comments) comments.scrollTop = comments.scrollHeight; });
+    requestAnimationFrame(() => {
+      if (!comments) return;
+      comments.scrollTop = scroll === 'anchor' ? oldTop + comments.scrollHeight - oldHeight : scroll === 'keep' ? oldTop : comments.scrollHeight;
+      lastCommentScrollTop = comments.scrollTop;
+    });
   }
+
+  async function loadOlderComments() {
+    const id = String(taskId?.value || ''), cursor = commentsBefore, generation = commentPageGeneration;
+    if (!id || !cursor || !commentsMore || commentsLoading) return;
+    commentsLoading = true; commentsError = ''; renderComments(currentComments, { scroll: 'anchor' });
+    try {
+      const payload = await (await httpJson(`/api/tasks/${encodeURIComponent(id)}/comments?before_id=${encodeURIComponent(cursor)}`)).json();
+      if (generation !== commentPageGeneration || String(taskId?.value || '') !== id) return;
+      const known = new Set(currentComments.map(item => String(item.id)));
+      const older = (Array.isArray(payload.items) ? payload.items : []).filter(item => !known.has(String(item.id)));
+      if (payload.hasMore && (!older.length || !payload.beforeId || String(payload.beforeId) === String(cursor))) throw new Error('Некорректная порция сообщений');
+      commentsMore = payload.hasMore === true; commentsBefore = payload.beforeId || null;
+      commentsLoading = false; renderComments([...older, ...currentComments], { scroll: 'anchor' });
+    } catch (error) {
+      if (generation !== commentPageGeneration || String(taskId?.value || '') !== id) return;
+      commentsLoading = false; commentsError = error.message || 'Ошибка'; renderComments(currentComments, { scroll: 'anchor' });
+    }
+  }
+  comments?.addEventListener('scroll', () => {
+    const top = comments.scrollTop, up = top < lastCommentScrollTop;
+    if (up && comments.scrollHeight - comments.clientHeight - top > 4) stickCommentsToLatest = false;
+    lastCommentScrollTop = top;
+    if (up && top <= 64) loadOlderComments();
+  }, { passive: true });
+  comments?.addEventListener('wheel', event => { if (event.deltaY < 0) { stickCommentsToLatest = false; if (comments.scrollTop <= 64) loadOlderComments(); } }, { passive: true });
+  comments?.addEventListener('keydown', event => { if (['ArrowUp', 'PageUp', 'Home'].includes(event.key)) { stickCommentsToLatest = false; if (comments.scrollTop <= 64) loadOlderComments(); } });
+  comments?.addEventListener('touchstart', event => { commentTouchY = event.touches[0]?.clientY ?? null; }, { passive: true });
+  comments?.addEventListener('touchmove', event => {
+    if (commentTouchY != null && event.touches[0]?.clientY - commentTouchY > 20) { stickCommentsToLatest = false; if (comments.scrollTop <= 64) { commentTouchY = null; loadOlderComments(); } }
+  }, { passive: true });
+  comments?.addEventListener('click', event => { if (event.target.closest('[data-task-comments-retry]')) loadOlderComments(); });
+  taskModalEl?.addEventListener('hidden.bs.modal', () => { commentPageGeneration++; });
 
   async function removeAttachment(item) {
     if (saving || sendingComment || editingComment || deletingAttachment) throw new Error('Дождитесь окончания отправки и завершите редактирование комментария.');
@@ -526,6 +583,7 @@
   }
 
   function resetTaskForm() {
+    resetCommentPaging();
     openGeneration++;
     window.SharedWorkAccess?.openObject('TASK', null);
     taskForm?.reset();
@@ -556,7 +614,10 @@
   function showTaskModal() {
     if (taskModal) { taskModal.show(); requestAnimationFrame(resetTaskPaneScroll); }
   }
-  taskModalEl?.addEventListener('shown.bs.modal', resetTaskPaneScroll);
+  taskModalEl?.addEventListener('shown.bs.modal', () => {
+    resetTaskPaneScroll();
+    requestAnimationFrame(() => { if (comments) { comments.scrollTop = comments.scrollHeight; lastCommentScrollTop = comments.scrollTop; } });
+  });
 
   function hideTaskModal(force = false) {
     if (!taskModal) return;
@@ -593,6 +654,7 @@
       selectTaskPane('description');
       setSelectedProjects(task.projects || []);
       syncStatus(task.status || 'Новая');
+      resetCommentPaging(task);
       renderComments(task.comments || []);
       renderEvents(task.events || []);
       renderLegacyHistory(task.history || []);
@@ -699,10 +761,10 @@
       attachments?.clear('comment');
       commentDirty = false;
       editingComment = null;
-      if (payload.item) renderComments(editing ? currentComments.map(item => String(item.id) === String(editing.id) ? payload.item : item) : [...currentComments, payload.item]);
+      if (payload.item) renderComments(editing ? currentComments.map(item => String(item.id) === String(editing.id) ? payload.item : item) : [...currentComments, payload.item], { scroll: editing ? 'keep' : 'bottom' });
       try {
         const fresh = await (await httpJson(`/api/tasks/${encodeURIComponent(id)}`)).json();
-        if (String(taskId?.value || '') === id) { renderComments(fresh.comments || []); renderEvents(fresh.events || []); renderLegacyHistory(fresh.history || []); }
+        if (String(taskId?.value || '') === id) { renderEvents(fresh.events || []); renderLegacyHistory(fresh.history || []); }
       } catch (_) { /* The comment was saved; a failed refresh must not prompt a duplicate send. */ }
       commentEditor?.focus();
     } catch (error) {

@@ -13825,19 +13825,47 @@ body[data-ui-page=dashboard] #managerAccordion .list-group-item {
   color: var(--color-text);
 }
 body[data-ui-page=dashboard] .select2-container--default .select2-selection--multiple .select2-selection__choice {
-  max-width: 180px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  max-width: 100%;
+  min-height: 28px;
+  padding: 0.15rem 0.3rem 0.15rem 0.55rem;
+  margin: 0.2rem 0.25rem 0.2rem 0;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--surface-selected);
   color: var(--color-text);
 }
 body[data-ui-page=dashboard] .select2-container--default .select2-selection--multiple .select2-selection__choice__remove {
-  border-right-color: var(--color-border);
+  position: static;
+  order: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  min-height: 24px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  font-family: var(--font-sans);
+  font-size: 18px;
+  line-height: 1;
   color: var(--color-text-muted);
 }
 body[data-ui-page=dashboard] .select2-container--default .select2-selection--multiple .select2-selection__choice__remove:hover {
   background: var(--surface-interactive);
   color: var(--state-danger-text);
+}
+body[data-ui-page=dashboard] .select2-container--default .select2-selection--multiple .select2-selection__choice__display {
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 body[data-ui-page=dashboard] .select2-dropdown {
   overflow: hidden;
@@ -18802,6 +18830,71 @@ body[data-ui-page=dashboard][data-ui-visual=neutral-ops] .dashboard-layout-actio
 body[data-ui-page=dashboard][data-ui-visual=neutral-ops] .dashboard-layout-toggle {
   margin-left: 0;
 }
+body[data-ui-page=dashboard][data-ui-visual=neutral-ops] #dashboardFilters .filter-block > label, body[data-ui-page=dashboard][data-ui-visual=neutral-ops] #dashboardFilters .filter-block__header label {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--color-text);
+}
+body[data-ui-page=dashboard][data-ui-visual=neutral-ops] #dashboardFilters .filter-block__hint {
+  display: none;
+}
+body[data-ui-page=dashboard][data-ui-visual=neutral-ops] #dashboardFilters .filter-grid {
+  gap: 1rem;
+}
+body[data-ui-page=dashboard][data-ui-visual=neutral-ops] #dashboardFilters .select2-selection--multiple {
+  min-height: 40px;
+  padding: 0.2rem 2rem 0.2rem 0.4rem;
+  border: 1px solid var(--input);
+  border-radius: var(--control-radius);
+  background: var(--surface-card);
+}
+body[data-ui-page=dashboard][data-ui-visual=neutral-ops] #dashboardFilters .select2-container--focus .select2-selection--multiple {
+  border-color: var(--ring);
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+body[data-ui-page=dashboard][data-ui-visual=neutral-ops] #dashboardFilters .select2-selection__rendered {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+}
+body[data-ui-page=dashboard][data-ui-visual=neutral-ops] #dashboardFilters .select2-search--inline {
+  float: none;
+  min-width: 0;
+}
+body[data-ui-page=dashboard][data-ui-visual=neutral-ops] #dashboardFilters .select2-selection__clear {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.4rem;
+  width: 24px;
+  height: 24px;
+  min-height: 24px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--color-text-muted);
+  font: 18px/1 var(--font-sans);
+}
+body[data-ui-page=dashboard][data-ui-visual=neutral-ops] #dashboardFilters .filter-buttons {
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+body[data-ui-page=dashboard][data-ui-visual=neutral-ops] #dashboardFilters #dashboardFilterStatus {
+  flex-basis: 100%;
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+  min-height: 1.3em;
+}
+body[data-ui-page=dashboard][data-ui-visual=neutral-ops] #dashboardFilters #dashboardFilterStatus[data-state=error] {
+  color: var(--state-danger-text);
+}
 body[data-ui-page=dashboard][data-ui-visual=neutral-ops] .reports-title-actions {
   display: flex;
   align-items: center;
@@ -19436,6 +19529,25 @@ body[data-ui-page=incidents] button.incident-object-option:focus-visible, body[d
   color: var(--color-text-muted);
   font-weight: 400;
   margin-left: 0.3rem;
+}
+[data-ui-page=tasks] #taskModal.task-side-sheet .tasks-chat-history-state {
+  flex-shrink: 0;
+  text-align: center;
+  padding: 0.5rem;
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+}
+[data-ui-page=tasks] #taskModal.task-side-sheet .tasks-comments-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  flex: 0 0 auto;
+  min-width: 0;
+}
+[data-ui-page=tasks] #taskModal.task-side-sheet .tasks-attachments-section > summary {
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 500;
 }
 [data-ui-page=tasks] #taskModal.task-side-sheet .tasks-comments-list {
   display: flex;
