@@ -59,8 +59,9 @@
     const person = get(ref), label = options.label || person.fullName || person.username || 'Сотрудник';
     const attrs = ref.userId ? `data-employee-id="${escape(ref.userId)}"` : `data-employee-identity="${escape(ref.username)}"`;
     const tag = options.optional || ref.userId ? 'span' : 'a';
+    const avatarOnly = options.avatarOnly === true;
     const href = ref.username ? `/users/${encodeURIComponent(ref.username)}` : '';
-    return `<${tag} class="employee-identity${options.compact ? ' employee-identity--text' : ''}" ${attrs}${options.compact ? ' data-employee-compact="true"' : ''}${options.optional ? ' data-employee-optional="true"' : ''}${tag === 'a' ? ` href="${escape(href)}"` : ''} title="Открыть карточку сотрудника">${options.compact ? '' : avatar(person)}<span class="employee-identity__name">${escape(label)}</span></${tag}>`;
+    return `<${tag} class="employee-identity${options.compact ? ' employee-identity--text' : ''}" ${attrs}${options.compact ? ' data-employee-compact="true"' : ''}${avatarOnly ? ` data-employee-avatar-only="true" data-ui-tooltip="${escape(label)}" aria-label="${escape(label)}"` : ''}${options.optional ? ' data-employee-optional="true"' : ''}${tag === 'a' ? ` href="${escape(href)}"` : ''} ${avatarOnly ? '' : 'title="Открыть карточку сотрудника"'}>${options.compact ? '' : avatar(person)}<span class="employee-identity__name${avatarOnly ? ' visually-hidden' : ''}">${escape(label)}</span></${tag}>`;
   }
   function elementReference(element) {
     return reference({ userId: element.dataset.employeeId, username: element.dataset.employeeIdentity });
@@ -76,13 +77,20 @@
       if (element.dataset.employeeCompact === 'true') element.classList.add('employee-identity--text');
       const optional = element.dataset.employeeOptional === 'true';
       if (!optional && !element.matches('a,button')) { element.tabIndex = 0; element.setAttribute('role', 'button'); }
-      element.title = 'Открыть карточку сотрудника';
+      if (element.dataset.employeeAvatarOnly !== 'true') element.title = 'Открыть карточку сотрудника';
       if (element.dataset.employeePreserveContent === 'true') return;
       load(ref).then(person => {
         if (!element.isConnected || elementReference(element)?.key !== ref.key) return;
         element.dataset.employeeVerified = 'true';
         if (!element.matches('a,button')) { element.tabIndex = 0; element.setAttribute('role', 'button'); }
-        element.innerHTML = (element.dataset.employeeCompact === 'true' ? '' : avatar(person)) + `<span class="employee-identity__name">${escape(person.fullName || person.username || 'Сотрудник')}</span>`;
+        const avatarOnly = element.dataset.employeeAvatarOnly === 'true';
+        const label = person.fullName || person.username || 'Сотрудник';
+        element.innerHTML = (element.dataset.employeeCompact === 'true' ? '' : avatar(person)) + `<span class="employee-identity__name${avatarOnly ? ' visually-hidden' : ''}">${escape(label)}</span>`;
+        if (avatarOnly) {
+          element.dataset.uiTooltip = label;
+          element.setAttribute('aria-label', label);
+          element.dispatchEvent(new CustomEvent('ui:tooltipchange', { bubbles: true }));
+        }
       }).catch(() => {
         delete element.dataset.employeeHydrated;
         if (optional) {

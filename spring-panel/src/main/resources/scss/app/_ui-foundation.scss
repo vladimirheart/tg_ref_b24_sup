@@ -119,6 +119,19 @@ body[data-ui-page] {
 
   .btn-link { min-height: 0; }
 
+  .ui-icon-button {
+    position: relative; display: inline-flex; align-items: center; justify-content: center;
+    flex: 0 0 auto; width: 34px; min-width: 34px; height: 34px; min-height: 34px;
+    padding: 0; line-height: 1;
+    > .bi { font-size: 16px; }
+    &[hidden] { display: none !important; }
+    &.has-active-filter::after {
+      content: ''; position: absolute; right: 3px; top: 3px; width: 6px; height: 6px;
+      border-radius: 50%; background: var(--primary); box-shadow: 0 0 0 2px var(--surface-card);
+    }
+    @media (pointer: coarse) { width: 44px; min-width: 44px; height: 44px; }
+  }
+
   .btn:disabled, .btn.disabled { opacity: 0.55; }
 
   .form-control, .form-select, .input-group-text {

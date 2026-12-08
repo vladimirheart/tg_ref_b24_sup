@@ -178,9 +178,17 @@
   background: var(--surface-card);
 }
 
-[data-ui-page='clients'] .clients-toolbar {
-  grid-template-columns: minmax(18rem, 1fr) minmax(12rem, auto);
-  gap: 0.75rem;
+[data-ui-page='clients'] {
+  .client-counts { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem; color: var(--color-text-muted); font-size: .9rem; }
+  .client-counts strong { color: var(--color-text); font-weight: 600; }
+  .client-counts__separator { opacity: .5; }
+  .client-unblock-link .badge { position: absolute; top: -.4rem; right: -.4rem; font-size: .7rem; }
+  .client-contact-date { white-space: nowrap; }
+  .client-contact-date__day, .client-contact-date__time { display: block; }
+  .client-contact-date__time { margin-top: .2rem; color: var(--color-text-muted); font-size: .85em; }
+  .clients-table-card tbody tr:nth-child(even) > td { background: color-mix(in srgb, var(--surface-soft) 42%, var(--surface-card)); }
+  .clients-table-card tbody td { padding-block: .8rem; }
+  .client-blacklist-select { width: 100%; max-width: 28rem; }
 }
 
 [data-ui-page='clients'] .clients-table-card.ops-table-card {

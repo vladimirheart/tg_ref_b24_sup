@@ -86,10 +86,14 @@ async function main() {
       assert(!(await page.locator('#employeeProfileDialog').innerText()).includes('Логин'));
       await page.keyboard.press('Escape'); assert(await modal.isVisible(), 'Escape closes the employee card and preserves the task');
       await page.locator('.tasks-access-panel > summary').click();
-      await page.locator('#taskModal [data-work-manage] > details > summary').click();
+      await page.locator('#taskModal .work-access-advanced > summary').click();
+      await page.locator('#taskModal .work-access-advanced > details > summary').click();
       await page.locator('#taskModal [data-work-history] [data-employee-id="1"]').click();
       await page.locator('#employeeProfileTitle').filter({ hasText: 'Анна Смирнова' }).waitFor();
-      await page.keyboard.press('Escape'); await page.locator('#taskModal [data-work-manage] > details > summary').click(); await page.locator('.tasks-access-panel > summary').click();
+      await page.keyboard.press('Escape');
+      await page.locator('#taskModal .work-access-advanced > details > summary').click();
+      await page.locator('#taskModal .work-access-advanced > summary').click();
+      await page.locator('.tasks-access-panel > summary').click();
       await page.locator('#taskStatus').selectOption('Ожидание');
       await page.locator('.tasks-participant-editor > summary').click();
       const coPicker = page.locator('#taskCo').locator('..');

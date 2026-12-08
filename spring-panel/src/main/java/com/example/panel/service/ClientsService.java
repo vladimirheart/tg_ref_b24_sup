@@ -127,6 +127,12 @@ public class ClientsService {
     }
 
     public List<ClientListItem> loadClients(String blacklistFilter, String statusFilter) {
+        return loadClientPage(blacklistFilter, statusFilter).clients();
+    }
+
+    public record ClientListPage(List<ClientListItem> clients, long totalCount, long blacklistedCount) {}
+
+    public ClientListPage loadClientPage(String blacklistFilter, String statusFilter) {
         List<ClientRow> baseRows = jdbcTemplate.query(
             """
                 SELECT
@@ -205,13 +211,15 @@ public class ClientsService {
             ));
         }
 
+        long totalCount = clients.size();
+        long blacklistedCount = clients.stream().filter(ClientListItem::blacklisted).count();
         if (StringUtils.hasText(blacklistFilter)) {
             clients.removeIf(client -> !String.valueOf(client.blacklisted() ? 1 : 0).equals(blacklistFilter));
         }
         if (StringUtils.hasText(statusFilter)) {
             clients.removeIf(client -> !statusFilter.equals(client.clientStatus()));
         }
-        return clients;
+        return new ClientListPage(clients, totalCount, blacklistedCount);
     }
 
     public Optional<ClientProfile> loadClientProfile(long userId) {

@@ -7,29 +7,22 @@
     <link rel="stylesheet" href="/vendor/bootstrap/5.3.3/bootstrap.min.css" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
     <th:block th:replace="~{fragments/ui-head :: uiHead}"></th:block>
     <link rel="stylesheet" th:href="@{/css/style.css(v='20261127-modules-330')}">
-	<link rel="stylesheet" th:href="@{/css/app.css(v='20261127-modules-330')}">
+	<link rel="stylesheet" th:href="@{/css/app.css(v='20261207-quiet-349')}">
 	<link rel="stylesheet" th:href="@{/css/sidebar.css(v='20261119-refined-r1')}">
 </head>
 <body class="with-sidebar sidebar-pinned" data-ui-page="clients">
 <div th:replace="~{fragments/navbar :: navbar('clients')}"></div>
 <main class="main-content container-fluid py-4 page-shell clients-page-shell ops-page-shell">
     <div class="page-header-card ops-page-header">
-        <span class="page-kicker">Клиентская база</span>
         <div class="d-flex justify-content-between align-items-end flex-wrap gap-3 ops-page-header__row">
             <div>
                 <h1 class="page-title">Клиенты</h1>
-                <p class="page-subtitle">Список пользователей, которые обращались в поддержку.</p>
+                <p class="client-counts mb-0" aria-label="Количество клиентов"><span>Всего <strong id="clientsTotalCount" th:text="${totalClients}">0</strong></span><span class="client-counts__separator" aria-hidden="true">·</span><span>В блэклисте <strong id="clientsBlacklistCount" th:text="${blacklistedClients}">0</strong></span></p>
             </div>
             <div class="d-flex align-items-center gap-2 flex-wrap ops-page-actions">
-                <a class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-2"
-                   th:href="@{/unblock-requests}">
-                    <span>Разблокировки</span>
-                    <span class="badge text-bg-warning"
-                          data-unblock-count
-                          th:text="${pendingUnblockRequests}"
-                          th:attr="hidden=${pendingUnblockRequests == 0}">0</span>
-                </a>
-                <div class="text-muted small ops-count" th:text="'Всего клиентов: ' + ${#lists.size(clients)}">Всего клиентов: 0</div>
+                <button type="button" id="clientsSearchToggle" class="btn btn-sm btn-outline-secondary ui-icon-button" data-bs-toggle="collapse" data-bs-target="#clientsSearchPanel" aria-controls="clientsSearchPanel" aria-expanded="false" aria-label="Поиск клиентов" data-ui-tooltip="Поиск клиентов"><i class="bi bi-search" aria-hidden="true"></i><span class="visually-hidden">Поиск клиентов</span></button>
+                <button type="button" id="clientsBlacklistToggle" class="btn btn-sm btn-outline-secondary ui-icon-button" th:classappend="${blacklistFilter != null and !blacklistFilter.isBlank()} ? 'has-active-filter' : ''" data-bs-toggle="collapse" data-bs-target="#clientsBlacklistPanel" aria-controls="clientsBlacklistPanel" aria-expanded="false" aria-label="Фильтр по блэклисту" data-ui-tooltip="Фильтр по блэклисту" th:attr="data-ui-tooltip=${blacklistFilter == '1' ? 'Блэклист: только заблокированные' : (blacklistFilter == '0' ? 'Блэклист: только незаблокированные' : 'Фильтр по блэклисту')}"><i class="bi bi-shield-slash" aria-hidden="true"></i><span class="visually-hidden">Блэклист</span></button>
+                <a class="btn btn-sm btn-outline-secondary ui-icon-button client-unblock-link" th:href="@{/unblock-requests}" aria-label="Запросы на разблокировку" data-ui-tooltip="Запросы на разблокировку"><i class="bi bi-unlock" aria-hidden="true"></i><span class="visually-hidden">Разблокировки</span><span class="badge text-bg-warning" data-unblock-count th:text="${pendingUnblockRequests}" th:attr="hidden=${pendingUnblockRequests == 0}">0</span></a>
             </div>
         </div>
     </div>
@@ -40,23 +33,15 @@
         <a class="btn btn-sm btn-outline-secondary" th:href="@{/clients}">Сбросить фильтр</a>
     </div>
 
-    <div class="clients-filter-panel ops-list-toolbar mb-3">
-        <div class="clients-toolbar">
-            <div>
-                <label class="form-label small text-muted mb-2" for="searchClients">Быстрый поиск</label>
-                <input type="text" id="searchClients" class="form-control"
-                       placeholder="Поиск по ID, юзернейму, имени, каналу или статусу">
-            </div>
-            <div>
-                <label class="form-label small text-muted mb-2">Blacklist</label>
-                <select class="form-select form-select-sm client-blacklist-select"
-                        onchange="location.href='?blacklist='+this.value">
-                    <option value="" th:selected="${blacklistFilter == null || blacklistFilter.isBlank()}">Все</option>
-                    <option value="1" th:selected="${blacklistFilter == '1'}">Только в блэклисте</option>
-                    <option value="0" th:selected="${blacklistFilter == '0'}">Только не в блэклисте</option>
-                </select>
-            </div>
-        </div>
+    <div class="clients-filter-panel collapse mb-3" id="clientsSearchPanel">
+        <div class="ops-list-toolbar"><label class="form-label visually-hidden" for="searchClients">Поиск клиентов</label><input type="search" id="searchClients" class="form-control" placeholder="ID, имя, юзернейм, канал или статус"></div>
+    </div>
+    <div class="clients-filter-panel collapse mb-3" id="clientsBlacklistPanel">
+        <div class="ops-list-toolbar"><label class="form-label visually-hidden" for="clientBlacklistFilter">Блэклист</label><select id="clientBlacklistFilter" class="form-select client-blacklist-select">
+            <option value="" th:selected="${blacklistFilter == null || blacklistFilter.isBlank()}">Все клиенты</option>
+            <option value="1" th:selected="${blacklistFilter == '1'}">Только в блэклисте</option>
+            <option value="0" th:selected="${blacklistFilter == '0'}">Только не в блэклисте</option>
+        </select></div>
     </div>
 
     <div class="card clients-table-card ops-table-card">
@@ -74,11 +59,11 @@
 
 						<th class="sortable"
 							data-sort-index="2"
-							tabindex="0">Имя в БД</th>
+							tabindex="0">Имя клиента</th>
 
 						<th class="sortable"
 							data-sort-index="3"
-							tabindex="0">Название для панели</th>
+							tabindex="0">Канал</th>
 
 						<th class="sortable"
 							data-sort-index="4"
@@ -100,7 +85,7 @@
 							data-sort-index="8"
 							tabindex="0">Статус</th>
 
-						<th>Blacklist</th>
+						<th>Блэклист</th>
 						<th>Действия</th>
 					</tr>
 					</thead>
@@ -133,8 +118,8 @@
                     <td th:text="${client.channelName} ?: '—'">—</td>
                     <td th:text="${client.ticketCount}">0</td>
                     <td th:text="${client.formattedTime}">0 мин</td>
-                    <td th:text="${client.firstContact} ?: '—'">—</td>
-                    <td th:text="${client.lastContact} ?: '—'">—</td>
+                    <td class="client-contact-date" th:attr="data-sort-value=${client.firstContact}"><span class="client-contact-date__day" th:text="${client.firstContact != null ? #strings.substringBefore(client.firstContact, ' ') : '—'}">—</span><span class="client-contact-date__time" th:if="${client.firstContact != null}" th:text="${#strings.substringAfter(client.firstContact, ' ')}"></span></td>
+                    <td class="client-contact-date" th:attr="data-sort-value=${client.lastContact}"><span class="client-contact-date__day" th:text="${client.lastContact != null ? #strings.substringBefore(client.lastContact, ' ') : '—'}">—</span><span class="client-contact-date__time" th:if="${client.lastContact != null}" th:text="${#strings.substringAfter(client.lastContact, ' ')}"></span></td>
                     <td th:text="${client.clientStatus} ?: '—'">—</td>
                     <td>
                         <span class="badge text-bg-danger" th:if="${client.blacklisted}">Да</span>
@@ -155,7 +140,7 @@
     function sortTable(colIndex) {
         const table = document.getElementById('clientsTable');
         const tbody = table.tBodies[0];
-        const rows = Array.from(tbody.rows);
+        const rows = Array.from(tbody.rows).filter(row => row.dataset.search != null);
         const th = table.tHead.rows[0].cells[colIndex];
         const asc = !th.classList.contains('sort-asc');
 
@@ -180,8 +165,8 @@
         }
 
         rows.sort((a, b) => {
-            let A = a.cells[colIndex].textContent.trim();
-            let B = b.cells[colIndex].textContent.trim();
+            let A = a.cells[colIndex].dataset.sortValue ?? a.cells[colIndex].textContent.trim();
+            let B = b.cells[colIndex].dataset.sortValue ?? b.cells[colIndex].textContent.trim();
 
             if (colIndex === 4) {
                 const aN = parseInt(A, 10) || 0;
@@ -194,8 +179,11 @@
                 return asc ? (aM - bM) : (bM - aM);
             }
             if (colIndex === 6 || colIndex === 7) {
-                const aD = (A && A !== '—') ? new Date(A) : new Date(0);
-                const bD = (B && B !== '—') ? new Date(B) : new Date(0);
+                const parseDate = value => {
+                    const match = /^(\d{2})\.(\d{2})\.(\d{4}) (\d{2}):(\d{2})$/.exec(value || '');
+                    return match ? new Date(+match[3], +match[2] - 1, +match[1], +match[4], +match[5]).getTime() : 0;
+                };
+                const aD = parseDate(A), bD = parseDate(B);
                 return asc ? (aD - bD) : (bD - aD);
             }
             return asc ? A.localeCompare(B) : B.localeCompare(A);
@@ -235,10 +223,17 @@ document
 
     document.getElementById('searchClients').addEventListener('input', function () {
         const q = this.value.toLowerCase();
-        document.querySelectorAll('#clientsTable tbody tr').forEach(tr => {
+        document.getElementById('clientsSearchToggle').classList.toggle('has-active-filter', !!q);
+        document.querySelectorAll('#clientsTable tbody tr[data-search]').forEach(tr => {
             const text = (tr.dataset.search || '').toLowerCase();
             tr.style.display = text.includes(q) ? '' : 'none';
         });
+    });
+    document.getElementById('clientsSearchPanel').addEventListener('shown.bs.collapse', () => document.getElementById('searchClients').focus());
+    document.getElementById('clientBlacklistFilter').addEventListener('change', function () {
+        const url = new URL(location.href);
+        if (this.value) url.searchParams.set('blacklist', this.value); else url.searchParams.delete('blacklist');
+        location.assign(url.pathname + url.search);
     });
 </script>
 </body>

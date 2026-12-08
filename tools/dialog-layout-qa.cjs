@@ -109,7 +109,13 @@ async function main() {
       assert(metrics.nextTop >= metrics.bottom - 1, 'The problem section does not overlap status');
       assert(metrics.height > 300, 'Long status content expands instead of being compressed');
       await page.screenshot({ path: path.join(out, `status-${theme}-${width}-${height}.png`) });
-      await page.locator('#dialogDetailsParticipantsBtn').click();
+      const avatars = page.locator('#dialogDetailsParticipantsList [data-employee-id]');
+      await avatars.nth(1).waitFor({ state: 'visible' });
+      assert.equal(await avatars.count(), 2, 'Header shows at most two participant avatars');
+      assert.equal(await page.locator('#dialogDetailsParticipantsList [data-dialog-participants-expand]').count(), 1);
+      await page.waitForFunction(() => document.querySelector('#dialogDetailsParticipantsList [data-employee-id]')?.dataset.uiTooltip?.includes('Сотрудник'));
+      assert(await avatars.first().locator('.employee-identity__name').evaluate(node => node.classList.contains('visually-hidden')), 'Names belong in accessible tooltips');
+      await page.locator('#dialogDetailsParticipantsList [data-dialog-participants-expand]').click();
       const manager = page.locator('#dialogParticipantsModal'); await manager.waitFor({ state: 'visible' });
       await page.locator('#dialogParticipantsCurrentList .dialog-details-participant-card').nth(11).waitFor({ state: 'attached' });
       const picker = page.locator('#dialogParticipantsSelect').locator('..');

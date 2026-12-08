@@ -95,6 +95,16 @@ class ClientsServiceTest {
         assertThat(clients.get(0).blacklisted()).isTrue();
         assertThat(clients.get(0).totalMinutes()).isEqualTo(90);
         assertThat(clients.get(0).formattedTime()).isEqualTo("1 ч 30 мин");
+
+        jdbcTemplate.update("INSERT INTO messages(ticket_id,user_id,username,created_at) VALUES ('T-102',56,'other','2026-04-21T12:00:00Z')");
+        var page = service.loadClientPage("0", null);
+        assertThat(page.totalCount()).isEqualTo(2);
+        assertThat(page.blacklistedCount()).isEqualTo(1);
+        assertThat(page.clients()).extracting(ClientListItem::userId).containsExactly(56L);
+        var empty = service.loadClientPage("1", "missing-status");
+        assertThat(empty.clients()).isEmpty();
+        assertThat(empty.totalCount()).isEqualTo(2);
+        assertThat(empty.blacklistedCount()).isEqualTo(1);
     }
 
     @Test

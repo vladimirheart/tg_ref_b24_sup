@@ -9,7 +9,12 @@
       toggle.setAttribute('aria-expanded', String(editing));
       document.body.dataset.dashboardEditing = String(editing);
       tools.hidden = !editing;
-      toggle.querySelector('span').textContent = editing ? 'Готово' : 'Настроить';
+      const label = editing ? 'Готово' : 'Настроить виджеты';
+      toggle.querySelector('span').textContent = label;
+      toggle.querySelector('i').className = 'bi bi-' + (editing ? 'check2' : 'sliders');
+      toggle.setAttribute('aria-label', label);
+      toggle.dataset.uiTooltip = label;
+      toggle.dispatchEvent(new CustomEvent('ui:tooltipchange', { bubbles: true }));
     });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });

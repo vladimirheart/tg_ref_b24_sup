@@ -62,7 +62,7 @@ class ClientsControllerWebMvcTest {
 
     @Test
     void clientsPageIncludesUiHeadBootstrapAndExplicitPagePreset() throws Exception {
-        when(clientsService.loadClients(null, null)).thenReturn(List.of());
+        when(clientsService.loadClientPage(null, null)).thenReturn(new ClientsService.ClientListPage(List.of(), 0, 0));
         when(sharedConfigService.loadSettings()).thenReturn(Map.of());
         when(permissionService.hasAuthority(any(), any())).thenReturn(false);
         when(panelUserRepository.findByUsernameIgnoreCase("operator")).thenReturn(Optional.empty());
@@ -76,6 +76,25 @@ class ClientsControllerWebMvcTest {
             .andExpect(content().string(org.hamcrest.Matchers.containsString("/js/ui-config.js")))
             .andExpect(content().string(org.hamcrest.Matchers.containsString("data-ui-page=\"clients\"")))
             .andExpect(content().string(org.hamcrest.Matchers.containsString("/unblock-requests")));
+    }
+
+    @Test
+    void filteredClientsKeepGlobalCountsAndRenderTwoLineDates() throws Exception {
+        var client = new ClientListItem(55L, "client55", "Владимир", "Telegram", 2L, 10,
+            "10 мин", "07.12.2026 09:05", "07.12.2026 10:30", "vip", "CL-55", true, false);
+        when(clientsService.loadClientPage("1", "vip")).thenReturn(new ClientsService.ClientListPage(List.of(client), 9, 3));
+        when(sharedConfigService.loadSettings()).thenReturn(Map.of());
+        when(permissionService.hasAuthority(any(), any())).thenReturn(false);
+        when(panelUserRepository.findByUsernameIgnoreCase("operator")).thenReturn(Optional.empty());
+        when(panelUserPhotoService.resolveUrl(any(), any())).thenReturn("/avatar_default.svg");
+        String html = mockMvc.perform(get("/clients").param("blacklist", "1").param("client_status", "vip")
+                .with(user("operator").authorities(() -> "PAGE_CLIENTS")))
+            .andExpect(status().isOk()).andExpect(view().name("clients/index"))
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.model().attribute("totalClients", 9L))
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.model().attribute("blacklistedClients", 3L))
+            .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        assertThat(html).contains("class=\"client-contact-date__day\">07.12.2026</span>",
+            "class=\"client-contact-date__time\">09:05</span>", "has-active-filter", "clientsSearchToggle");
     }
 
     @Test

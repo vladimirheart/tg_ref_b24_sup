@@ -240,12 +240,12 @@
       }
       const profileHref = buildParticipantProfileHref(participant);
       const safeTitle = escapeHtml(titleParts.join(' · '));
-      if (participant.userId && window.EmployeeProfiles) return window.EmployeeProfiles.link({ userId: participant.userId, username, fullName: displayName });
-      if (username && window.EmployeeProfiles) return window.EmployeeProfiles.link(username);
+      if (participant.userId && window.EmployeeProfiles) return window.EmployeeProfiles.link({ userId: participant.userId, username, fullName: displayName }, { avatarOnly: true });
+      if (username && window.EmployeeProfiles) return window.EmployeeProfiles.link(username, { avatarOnly: true });
       return `
         ${profileHref
-          ? `<a class="dialog-details-participant-pill" href="${escapeHtml(profileHref)}" target="_blank" rel="noopener" title="${safeTitle}">${avatarMarkup}<span class="dialog-details-participant-pill-name">${escapeHtml(displayName)}</span></a>`
-          : `<span class="dialog-details-participant-pill" title="${safeTitle}">${avatarMarkup}<span class="dialog-details-participant-pill-name">${escapeHtml(displayName)}</span></span>`}
+          ? `<a class="dialog-details-participant-pill" href="${escapeHtml(profileHref)}" target="_blank" rel="noopener" data-ui-tooltip="${safeTitle}" aria-label="${safeTitle}">${avatarMarkup}<span class="visually-hidden">${escapeHtml(displayName)}</span></a>`
+          : `<span class="dialog-details-participant-pill" tabindex="0" data-ui-tooltip="${safeTitle}" aria-label="${safeTitle}">${avatarMarkup}<span class="visually-hidden">${escapeHtml(displayName)}</span></span>`}
       `;
     }
 
@@ -264,7 +264,9 @@
           : getParticipantStateEmptyText();
       }
       if (elements.detailsParticipantsList) {
-        elements.detailsParticipantsList.innerHTML = participants.map((participant) => renderParticipantInlineChip(participant)).join('');
+        const remaining = participants.length - 2;
+        elements.detailsParticipantsList.innerHTML = participants.slice(0, 2).map(renderParticipantInlineChip).join('')
+          + (remaining > 0 ? `<button type="button" class="dialog-participants-overflow" data-dialog-participants-expand data-ui-tooltip="Ещё участников: ${remaining}. Открыть состав" aria-label="Открыть всех участников (${participants.length})" aria-haspopup="dialog"><i class="bi bi-plus-lg" aria-hidden="true"></i></button>` : '');
         elements.detailsParticipantsList.classList.toggle('d-none', participants.length === 0);
       }
       if (elements.participantsCurrentState) {
@@ -602,6 +604,9 @@
     }
 
     function bindParticipantEvents() {
+      elements.detailsParticipantsList?.addEventListener('click', event => {
+        if (event.target.closest('[data-dialog-participants-expand]')) openParticipantsManager();
+      });
       elements.participantsModalEl?.querySelector('[data-dialog-participants-refresh]')?.addEventListener('click', () => openParticipantsManager());
       if (elements.detailsParticipantsBtn) {
         elements.detailsParticipantsBtn.addEventListener('click', () => {

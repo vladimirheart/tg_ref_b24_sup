@@ -5,7 +5,11 @@
   .tasks-sheet-header-actions { margin-left: auto; display: flex; align-items: center; gap: .75rem; }
   .tasks-task-sheet-grid { grid-template-columns: minmax(250px, 1fr) minmax(300px, 1.35fr) 270px; gap: 0; height: 100%; min-height: 0; margin: 0; }
   [data-task-pane] { min-width: 0; min-height: 0; padding: 1.25rem; overflow-y: auto; overscroll-behavior: contain; }
-  .tasks-task-aside { border-left: 1px solid var(--color-border); }
+  --task-pane-divider: color-mix(in srgb, var(--color-text-muted) 46%, var(--surface-card));
+  [data-task-pane='description'] { background: var(--surface-card); }
+  .tasks-task-aside { border-left: 2px solid var(--task-pane-divider); background: var(--surface-soft); }
+  .tasks-task-aside .tasks-people-section { border-top: 0; padding-top: 0; }
+  .tasks-task-aside .form-label { color: var(--color-text-muted); font-weight: 400; }
   .tasks-pane-nav { display: none; }
   .tasks-title-label { font-size: .78rem; color: var(--color-text-muted); }
   #taskTitle { font-size: 1.65rem; line-height: 1.35; font-weight: 650; resize: vertical; field-sizing: content; min-height: 2.5rem; }
@@ -40,7 +44,7 @@
   .tasks-created-meta span { display: block; margin-top: .25rem; }
   .tasks-history-panel { border: 0; border-top: 1px solid var(--color-border); border-radius: 0; background: transparent; margin-top: 1.25rem; }
   .tasks-history-panel > summary { padding: 1rem 0; font-size: .85rem; font-weight: 500; }
-  .tasks-conversation { display: flex; flex-direction: column; padding: 0; border-left: 1px solid var(--color-border); overflow: hidden; background: var(--surface-raised); }
+  .tasks-conversation { display: flex; flex-direction: column; padding: 0; border-left: 2px solid var(--task-pane-divider); overflow: hidden; background: var(--surface-raised); }
   .tasks-chat-heading { flex-shrink: 0; padding: 1.1rem 1rem .9rem; border-bottom: 1px solid var(--color-border); background: var(--surface-card); }
   .tasks-chat-heading h6, .tasks-attachments-section h6 { font-size: .85rem; margin: 0; }
   #taskCommentsCount, #taskAttachmentsCount { color: var(--color-text-muted); font-weight: 400; margin-left: .3rem; }

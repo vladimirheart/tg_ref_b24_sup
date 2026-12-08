@@ -2035,14 +2035,40 @@ body[data-ui-page=dialogs] .dialog-sla-timing {
 #dialogDetailsModal .dialog-details-participants-list {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  max-width: min(220px, 40vw);
-  overflow-x: auto;
-  overflow-y: hidden;
+  gap: 0.25rem;
+  flex-wrap: nowrap;
 }
-#dialogDetailsModal .dialog-details-participants-list .employee-identity {
-  flex: 0 0 auto;
-  max-width: 180px;
+#dialogDetailsModal .dialog-details-participants-list .employee-identity, #dialogDetailsModal .dialog-details-participants-list .dialog-details-participant-pill, #dialogDetailsModal .dialog-details-participants-list .dialog-participants-overflow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  text-decoration: none;
+}
+#dialogDetailsModal .dialog-details-participants-list .employee-avatar {
+  width: 34px;
+  height: 34px;
+  flex-basis: 34px;
+}
+#dialogDetailsModal .dialog-details-participants-list .dialog-participants-overflow {
+  background: linear-gradient(135deg, var(--surface-selected), color-mix(in srgb, var(--primary) 30%, var(--surface-card)));
+  color: var(--color-text);
+  cursor: pointer;
+  font-size: 16px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 25%, var(--color-border));
+}
+@media (pointer: coarse) {
+  #dialogDetailsModal .dialog-details-participants-list .employee-identity, #dialogDetailsModal .dialog-details-participants-list .dialog-details-participant-pill, #dialogDetailsModal .dialog-details-participants-list .dialog-participants-overflow {
+    flex-basis: 44px;
+    width: 44px;
+    height: 44px;
+  }
 }
 
 .dialog-details-main {
@@ -14927,9 +14953,47 @@ body[data-ui-page=users] .admin-empty-cell {
   background: var(--surface-card);
 }
 
-[data-ui-page=clients] .clients-toolbar {
-  grid-template-columns: minmax(18rem, 1fr) minmax(12rem, auto);
-  gap: 0.75rem;
+[data-ui-page=clients] .client-counts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem;
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+}
+[data-ui-page=clients] .client-counts strong {
+  color: var(--color-text);
+  font-weight: 600;
+}
+[data-ui-page=clients] .client-counts__separator {
+  opacity: 0.5;
+}
+[data-ui-page=clients] .client-unblock-link .badge {
+  position: absolute;
+  top: -0.4rem;
+  right: -0.4rem;
+  font-size: 0.7rem;
+}
+[data-ui-page=clients] .client-contact-date {
+  white-space: nowrap;
+}
+[data-ui-page=clients] .client-contact-date__day, [data-ui-page=clients] .client-contact-date__time {
+  display: block;
+}
+[data-ui-page=clients] .client-contact-date__time {
+  margin-top: 0.2rem;
+  color: var(--color-text-muted);
+  font-size: 0.85em;
+}
+[data-ui-page=clients] .clients-table-card tbody tr:nth-child(even) > td {
+  background: color-mix(in srgb, var(--surface-soft) 42%, var(--surface-card));
+}
+[data-ui-page=clients] .clients-table-card tbody td {
+  padding-block: 0.8rem;
+}
+[data-ui-page=clients] .client-blacklist-select {
+  width: 100%;
+  max-width: 28rem;
 }
 
 [data-ui-page=clients] .clients-table-card.ops-table-card {
@@ -18282,6 +18346,43 @@ body[data-ui-page] .btn, body[data-ui-page] .form-control, body[data-ui-page] .f
 body[data-ui-page] .btn-link {
   min-height: 0;
 }
+body[data-ui-page] .ui-icon-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 34px;
+  min-width: 34px;
+  height: 34px;
+  min-height: 34px;
+  padding: 0;
+  line-height: 1;
+}
+body[data-ui-page] .ui-icon-button > .bi {
+  font-size: 16px;
+}
+body[data-ui-page] .ui-icon-button[hidden] {
+  display: none !important;
+}
+body[data-ui-page] .ui-icon-button.has-active-filter::after {
+  content: "";
+  position: absolute;
+  right: 3px;
+  top: 3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--primary);
+  box-shadow: 0 0 0 2px var(--surface-card);
+}
+@media (pointer: coarse) {
+  body[data-ui-page] .ui-icon-button {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+  }
+}
 body[data-ui-page] .btn:disabled, body[data-ui-page] .btn.disabled {
   opacity: 0.55;
 }
@@ -18627,6 +18728,13 @@ body[data-ui-page=dashboard][data-ui-visual=neutral-ops] .dashboard-overview-gri
   align-items: start;
   overflow: visible;
 }
+body[data-ui-page=dashboard][data-ui-visual=neutral-ops] .dashboard-overview-grid.reports-overview-unified:has(> #dashboardFilters:not(.show):not(.collapsing)) {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "metrics";
+}
+body[data-ui-page=dashboard][data-ui-visual=neutral-ops] .dashboard-overview-grid.reports-overview-unified > #dashboardFilters:not(.show):not(.collapsing) {
+  display: none;
+}
 body[data-ui-page=dashboard][data-ui-visual=neutral-ops] .reports-overview-unified > .metrics-panel,
 body[data-ui-page=dashboard][data-ui-visual=neutral-ops] .reports-overview-unified > .filter-panel {
   border: 1px solid var(--color-border);
@@ -18678,7 +18786,7 @@ body[data-ui-page=dashboard][data-ui-visual=neutral-ops] .dashboard-layout-toolb
 body[data-ui-page=dashboard][data-ui-visual=neutral-ops] .dashboard-layout-tools {
   display: flex;
   gap: 0.7rem;
-  flex: 1;
+  flex-basis: 100%;
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
@@ -18686,8 +18794,19 @@ body[data-ui-page=dashboard][data-ui-visual=neutral-ops] .dashboard-layout-tools
 body[data-ui-page=dashboard][data-ui-visual=neutral-ops] .dashboard-layout-tools[hidden] {
   display: none !important;
 }
-body[data-ui-page=dashboard][data-ui-visual=neutral-ops] .dashboard-layout-toggle {
+body[data-ui-page=dashboard][data-ui-visual=neutral-ops] .dashboard-layout-actions {
+  display: flex;
+  gap: 0.4rem;
   margin-left: auto;
+}
+body[data-ui-page=dashboard][data-ui-visual=neutral-ops] .dashboard-layout-toggle {
+  margin-left: 0;
+}
+body[data-ui-page=dashboard][data-ui-visual=neutral-ops] .reports-title-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
 }
 body[data-ui-page=dashboard][data-ui-visual=neutral-ops] .data-panel.is-pinned {
   border-color: var(--color-border);
@@ -19093,6 +19212,9 @@ body[data-ui-page=incidents] button.incident-object-option:focus-visible, body[d
   }
 }
 
+[data-ui-page=tasks] #taskModal.task-side-sheet {
+  --task-pane-divider: color-mix(in srgb, var(--color-text-muted) 46%, var(--surface-card));
+}
 [data-ui-page=tasks] #taskModal.task-side-sheet .modal-dialog {
   width: min(1600px, 100vw - 1.5rem);
   height: 100dvh;
@@ -19125,8 +19247,20 @@ body[data-ui-page=incidents] button.incident-object-option:focus-visible, body[d
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+[data-ui-page=tasks] #taskModal.task-side-sheet [data-task-pane=description] {
+  background: var(--surface-card);
+}
 [data-ui-page=tasks] #taskModal.task-side-sheet .tasks-task-aside {
-  border-left: 1px solid var(--color-border);
+  border-left: 2px solid var(--task-pane-divider);
+  background: var(--surface-soft);
+}
+[data-ui-page=tasks] #taskModal.task-side-sheet .tasks-task-aside .tasks-people-section {
+  border-top: 0;
+  padding-top: 0;
+}
+[data-ui-page=tasks] #taskModal.task-side-sheet .tasks-task-aside .form-label {
+  color: var(--color-text-muted);
+  font-weight: 400;
 }
 [data-ui-page=tasks] #taskModal.task-side-sheet .tasks-pane-nav {
   display: none;
@@ -19284,7 +19418,7 @@ body[data-ui-page=incidents] button.incident-object-option:focus-visible, body[d
   display: flex;
   flex-direction: column;
   padding: 0;
-  border-left: 1px solid var(--color-border);
+  border-left: 2px solid var(--task-pane-divider);
   overflow: hidden;
   background: var(--surface-raised);
 }

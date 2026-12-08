@@ -46,8 +46,11 @@ public class ClientsController {
                           Model model) {
         navigationService.enrich(model, authentication);
         try {
-            List<ClientListItem> clients = clientsService.loadClients(blacklistFilter, statusFilter);
+            ClientsService.ClientListPage page = clientsService.loadClientPage(blacklistFilter, statusFilter);
+            List<ClientListItem> clients = page.clients();
             model.addAttribute("clients", clients);
+            model.addAttribute("totalClients", page.totalCount());
+            model.addAttribute("blacklistedClients", page.blacklistedCount());
             model.addAttribute("blacklistFilter", blacklistFilter == null ? "" : blacklistFilter);
             model.addAttribute("statusFilter", statusFilter == null ? "" : statusFilter);
             Map<String, Object> settings = sharedConfigService.loadSettings();

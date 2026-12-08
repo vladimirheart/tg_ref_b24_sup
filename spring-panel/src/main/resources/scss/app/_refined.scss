@@ -25,6 +25,11 @@ body[data-ui-page='dashboard'][data-ui-visual='neutral-ops'] {
   .dashboard-overview-grid.reports-overview-unified {
     border: 0; border-radius: 0; background: transparent; box-shadow: none;
     gap: 1rem; align-items: start; overflow: visible;
+    &:has(> #dashboardFilters:not(.show):not(.collapsing)) {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: 'metrics';
+    }
+    > #dashboardFilters:not(.show):not(.collapsing) { display: none; }
   }
   .reports-overview-unified > .metrics-panel,
   .reports-overview-unified > .filter-panel {
@@ -43,9 +48,11 @@ body[data-ui-page='dashboard'][data-ui-visual='neutral-ops'] {
   .data-panel .panel-actions { display: none; }
   &[data-dashboard-editing='true'] .data-panel .panel-actions { display: flex; }
   .dashboard-layout-toolbar { gap: 0.8rem; align-items: center; flex-wrap: wrap; }
-  .dashboard-layout-tools { display: flex; gap: 0.7rem; flex: 1; flex-wrap: wrap; align-items: center; justify-content: flex-end; }
+  .dashboard-layout-tools { display: flex; gap: 0.7rem; flex-basis: 100%; flex-wrap: wrap; align-items: center; justify-content: flex-end; }
   .dashboard-layout-tools[hidden] { display: none !important; }
-  .dashboard-layout-toggle { margin-left: auto; }
+  .dashboard-layout-actions { display: flex; gap: .4rem; margin-left: auto; }
+  .dashboard-layout-toggle { margin-left: 0; }
+  .reports-title-actions { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
   .data-panel.is-pinned { border-color: var(--color-border); }
   .data-panel.is-pinned .chart-panel-title::after { content: ' · закреплено'; color: var(--color-text-muted); font-size: 0.85rem; font-weight: 400; }
   .dashboard-layout-toggle[aria-expanded='true'] { background: var(--surface-selected); }
