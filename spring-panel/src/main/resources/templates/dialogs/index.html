@@ -27,7 +27,7 @@
     <link rel="stylesheet" href="/vendor/bootstrap-icons/1.10.5/bootstrap-icons.css">
     <link rel="stylesheet" th:href="@{/css/style.css(v='20261127-modules-330')}">
     <script src="/js/dialog-embedded-runtime.js?v=20261123-profile-dialog"></script>
-    <link rel="stylesheet" th:href="@{/css/app.css(v='20261208-dialog-352')}">
+    <link rel="stylesheet" th:href="@{/css/app.css(v='20261208-controls-353')}">
 	<link rel="stylesheet" th:href="@{/css/sidebar.css(v='20261119-refined-r1')}">
     <style data-dialogs-first-paint>
         html.dialogs-list-preparing .dialogs-table-card { position: relative; min-height: 14rem; }
@@ -836,16 +836,16 @@
                                     <div class="dialog-internal-thread" data-internal-thread></div>
                                     <button type="button" class="btn btn-outline-primary btn-sm" data-internal-jump hidden>Новые сообщения ↓</button>
                                     <div class="dialog-internal-emojis" data-internal-emojis hidden></div>
-                                    <div class="dialog-composer-input mt-2">
+                                    <div class="dialog-composer-input mt-2" data-ui-tooltip-dismiss-on-click>
                                         <div class="dialog-composer-textarea">
                                             <textarea class="form-control" id="dialogInternalText" rows="2" maxlength="10000" aria-label="Внутреннее сообщение операторам" placeholder="Сообщение сотрудникам…" disabled></textarea>
                                             <div class="dialog-composer-overlay">
                                                 <button type="button" class="dialog-template-icon" data-internal-close aria-label="Свернуть внутреннюю переписку" data-ui-tooltip="Свернуть внутреннюю переписку"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
-                                                <button type="button" class="dialog-template-icon" data-internal-emoji-toggle aria-label="Добавить эмодзи во внутреннее сообщение" aria-expanded="false" disabled>☺</button>
-                                                <button type="button" class="dialog-template-icon" data-internal-attach aria-label="Прикрепить файлы сотрудникам" title="Прикрепить файлы" disabled>📎</button>
+                                                <button type="button" class="dialog-template-icon" data-internal-emoji-toggle data-ui-tooltip="Добавить эмодзи" aria-label="Добавить эмодзи во внутреннее сообщение" aria-expanded="false" disabled>☺</button>
+                                                <button type="button" class="dialog-template-icon" data-internal-attach aria-label="Прикрепить файлы сотрудникам" data-ui-tooltip="Прикрепить файлы" disabled>📎</button>
                                             </div>
                                         </div>
-                                        <button type="button" class="btn btn-primary dialog-reply-send-icon" id="dialogInternalSend" data-internal-send aria-label="Отправить сотрудникам" title="Отправить сотрудникам" disabled><i class="bi bi-send-fill" aria-hidden="true"></i></button>
+                                        <button type="button" class="btn btn-primary dialog-reply-send-icon" id="dialogInternalSend" data-internal-send aria-label="Отправить сотрудникам" data-ui-tooltip="Отправить сотрудникам" disabled><i class="bi bi-send-fill" aria-hidden="true"></i></button>
                                     </div>
                                     <input type="file" data-internal-files class="d-none" multiple disabled>
                                     <div class="dialog-internal-file-preview mt-2" data-internal-file-preview hidden></div>
@@ -884,13 +884,13 @@
                                             <div class="text-muted small d-none" id="dialogMacroTemplateEmpty">Макросы не настроены.</div>
                                         </div>
                                     </div>
-                                    <div class="dialog-composer-input mt-2">
+                                    <div class="dialog-composer-input mt-2" data-ui-tooltip-dismiss-on-click>
     <div class="dialog-composer-textarea">
         <textarea class="form-control" id="dialogReplyText" rows="2" placeholder="Введите ответ..." aria-label="Ответ клиенту"></textarea>
         <div class="dialog-composer-overlay">
             <button class="dialog-template-icon dialog-internal-toggle" type="button" id="dialogInternalToggle"
-                    aria-label="Внутренняя переписка — клиент не видит" aria-controls="dialogInternalChat"
-                    aria-expanded="false" data-ui-tooltip="Внутренняя переписка — клиент не видит">
+                    aria-label="Внутренний чат" aria-controls="dialogInternalChat"
+                    aria-expanded="false" data-ui-tooltip="Внутренний чат">
                 <i class="bi bi-chat-square-text" aria-hidden="true"></i>
                 <span class="dialog-internal-unread" data-internal-unread hidden></span>
             </button>
@@ -900,7 +900,7 @@
 					aria-label="Шаблоны вопросов"
 					aria-controls="dialogQuestionTemplatesSection"
 					aria-expanded="false"
-					data-tooltip="Шаблоны вопросов">
+					data-ui-tooltip="Шаблоны вопросов">
 				❓
 			</button>
 
@@ -910,7 +910,7 @@
 					aria-label="Макросы ответа"
 					aria-controls="dialogMacroTemplatesSection"
 					aria-expanded="false"
-					data-tooltip="Макросы ответа">
+					data-ui-tooltip="Макросы ответа">
 				⚡
 			</button>
             <button class="dialog-template-icon"
@@ -919,16 +919,16 @@
 					aria-label="Добавить эмодзи"
 					aria-controls="dialogEmojiPanel"
 					aria-expanded="false"
-					data-tooltip="Добавить эмодзи">
+					data-ui-tooltip="Добавить эмодзи">
                 ☺
             </button>
             <button class="dialog-template-icon" type="button" id="dialogReplyMediaTrigger"
-                    aria-label="Добавить медиа" data-tooltip="Добавить медиа">
+                    aria-label="Добавить медиа" data-ui-tooltip="Добавить медиа">
                 📎
             </button>
         </div>
     </div>
-    <button class="btn btn-primary dialog-reply-send-icon" type="button" id="dialogReplySend" aria-label="Отправить" title="Отправить ответ" data-dialog-tooltip="Отправить ответ"><i class="bi bi-send-fill" aria-hidden="true"></i></button>
+    <button class="btn btn-primary dialog-reply-send-icon" type="button" id="dialogReplySend" aria-label="Отправить" data-ui-tooltip="Отправить ответ"><i class="bi bi-send-fill" aria-hidden="true"></i></button>
     <input class="d-none" type="file" id="dialogReplyMedia" multiple>
 </div>
 <div class="d-none mt-2" id="dialogReplyMediaPreview" aria-live="polite"></div>
@@ -942,7 +942,7 @@
                             </div>
                         </div>
                     </div>
-                    <aside class="dialog-details-rail" aria-label="Мои диалоги">
+                    <aside class="dialog-details-rail" id="dialogDetailsRail" aria-label="Мои диалоги">
                         <div class="dialog-details-rail-scroll">
                             <div class="dialog-details-section" id="dialogMyDialogsPanel">
                                 <div class="fw-semibold mb-2">Мои диалоги <span class="text-muted fw-normal" id="dialogMyDialogsCount">(0)</span></div>
@@ -977,6 +977,10 @@
                                 </div>
                             </div>
                         </div>
+                        <div class="dialog-details-resize-handle dialog-details-resize-handle--start"
+                             id="dialogDetailsRailResizeHandle" role="separator" tabindex="0"
+                             aria-orientation="vertical" aria-controls="dialogDetailsRail"
+                             aria-label="Ширина списка активных диалогов"></div>
                     </aside>
                 </div>
             </div>
@@ -1341,7 +1345,7 @@
 <th:block th:with="dialogsAssetVersion='20261118-dialog-reply-delivery'">
 <script th:src="@{/js/dialogs-auth-response-runtime.js(v='20261119-session-relogin')}"></script>
 <script th:src="@{/js/dialogs-list-runtime.js(v='20261125-list-sound-r319-r2')}"></script>
-<script th:src="@{/js/dialogs-shell-runtime.js(v=${dialogsAssetVersion})}"></script>
+<script th:src="@{/js/dialogs-shell-runtime.js(v='20261208-controls-353')}"></script>
 <script th:src="@{/js/dialogs-avatar-runtime.js(v='20261125-employee-preview-r1')}"></script>
 <script th:src="@{/js/dialogs-sla-runtime.js(v=${dialogsAssetVersion})}"></script>
 <script th:src="@{/js/dialogs-presentation-runtime.js(v='20261207-quiet-348')}"></script>
@@ -1350,7 +1354,7 @@
 <script th:src="@{/js/knowledge-note-content.js(v='20261124-note-viewer')}"></script>
 <script th:src="@{/js/dialogs-details-runtime.js(v='20261208-dialog-352')}"></script>
 <script th:src="@{/js/dialogs-workspace-runtime.js(v='20261202-view-context-r335')}"></script>
-<script th:src="@{/js/dialogs-operator-collaboration.js(v='20261208-dialog-352')}"></script>
+<script th:src="@{/js/dialogs-operator-collaboration.js(v='20261208-controls-353')}"></script>
 <script th:src="@{/js/dialog-request-progress.js(v='20261203-progress-r339')}"></script>
 <script th:src="@{/js/dialogs-actions-runtime.js(v='20261207-quiet-348')}"></script>
 <script th:src="@{/js/dialogs-participants-runtime.js(v='20261207-quiet-349')}"></script>
@@ -1360,8 +1364,8 @@
 <script th:src="@{/js/dialogs-templates-runtime.js(v='20261208-dialog-352')}"></script>
 <script th:src="@{/js/dialogs-flow-runtime.js(v='20261120-passport-overlay-r2')}"></script>
 <script th:src="@{/js/dialogs-experiment-runtime.js(v=${dialogsAssetVersion})}"></script>
-<script th:src="@{/js/dialogs-media-composer-enhancements.js(v='20261126-internal-r323')}"></script>
-<script th:src="@{/js/dialogs.js(v='20261207-quiet-348')}"></script>
+<script th:src="@{/js/dialogs-media-composer-enhancements.js(v='20261208-controls-353')}"></script>
+<script th:src="@{/js/dialogs.js(v='20261208-controls-353')}"></script>
 </th:block>
 <script th:inline="javascript">
   (() => {

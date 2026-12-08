@@ -218,6 +218,7 @@
 }
 
 .dialog-details-rail {
+  position: relative;
   flex: 0 0 300px;
   min-width: 240px;
   max-width: 360px;
@@ -525,12 +526,15 @@
   position: relative;
   border: 1px solid var(--color-border);
   border-inline-end: 3px solid var(--primary);
+  border-inline-start: 3px solid var(--primary);
   border-radius: var(--radius-md);
   margin: 0.5rem 1rem 0;
   padding: 0.75rem;
   background:
     linear-gradient(to left, var(--primary), transparent) right top / 25% 2px no-repeat,
     linear-gradient(to left, var(--primary), transparent) right bottom / 25% 2px no-repeat,
+    linear-gradient(to right, var(--primary), transparent) left top / 25% 2px no-repeat,
+    linear-gradient(to right, var(--primary), transparent) left bottom / 25% 2px no-repeat,
     var(--surface-card);
   flex: 0 0 auto;
   max-height: 45vh;
@@ -669,6 +673,13 @@ html:has(#dialogDetailsModal.show), body:has(#dialogDetailsModal.show) { overflo
     transparent
   );
   border-radius: 2px;
+}
+
+.dialog-details-resize-handle--start {
+  left: 0; right: auto; width: 8px; z-index: 3; touch-action: none;
+  &::after { left: 3px; }
+  &:hover::after, &:focus-visible::after { background: var(--primary); }
+  &:focus-visible { outline: 2px solid var(--ring); outline-offset: -3px; }
 }
 
 .dialog-metric-item {

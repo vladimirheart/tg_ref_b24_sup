@@ -145,10 +145,10 @@
     const activeCount = countFor(row());
     setBadge(badge, activeCount);
     if (toggle) {
-      const label = 'Внутренняя переписка — клиент не видит'
+      const label = 'Внутренний чат'
         + (idValue(activeCount) > 0n ? '. Непрочитанных: ' + activeCount : '');
       if (toggle.getAttribute('aria-label') !== label) {
-        toggle.setAttribute('aria-label', label); toggle.dataset.uiTooltip = label;
+        toggle.setAttribute('aria-label', label); toggle.dataset.uiTooltip = 'Внутренний чат';
         toggle.dispatchEvent(new CustomEvent('ui:tooltipchange', { bubbles: true }));
       }
     }

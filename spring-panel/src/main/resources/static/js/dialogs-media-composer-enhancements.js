@@ -31,7 +31,9 @@
     document.querySelectorAll('[data-dialog-send-mode-toggle]').forEach((toggle) => {
       const label = mode === SEND_MODE_ENTER ? 'Enter' : 'Ctrl+Enter';
       toggle.setAttribute('aria-label', `Способ отправки: ${label}`);
-      toggle.setAttribute('title', `Способ отправки: ${label}`);
+      toggle.removeAttribute('title');
+      toggle.dataset.uiTooltip = `Способ отправки: ${label}`;
+      toggle.dispatchEvent(new CustomEvent('ui:tooltipchange', { bubbles: true }));
     });
   }
 
@@ -77,6 +79,7 @@
     const wrapper = document.createElement('div');
     wrapper.id = controlId;
     wrapper.className = 'dialog-send-split';
+    wrapper.setAttribute('data-ui-tooltip-dismiss-on-click', '');
     wrapper.setAttribute('role', 'group');
     wrapper.setAttribute('aria-label', 'Отправка сообщения');
 

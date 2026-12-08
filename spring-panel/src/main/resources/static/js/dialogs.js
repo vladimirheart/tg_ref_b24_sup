@@ -237,6 +237,8 @@
   const detailsSidebar = document.getElementById('dialogDetailsSidebar');
   const detailsSidebarScroll = detailsSidebar ? detailsSidebar.querySelector('.dialog-details-sidebar-scroll') : null;
   const detailsResizeHandle = document.getElementById('dialogDetailsResizeHandle');
+  const detailsRail = document.getElementById('dialogDetailsRail');
+  const detailsRailResizeHandle = document.getElementById('dialogDetailsRailResizeHandle');
   const myDialogsPanel = document.getElementById('dialogMyDialogsPanel');
   const myDialogsCount = document.getElementById('dialogMyDialogsCount');
   const myDialogsEmpty = document.getElementById('dialogMyDialogsEmpty');
@@ -1377,6 +1379,8 @@
       columnsModal,
       detailsSidebar,
       detailsResizeHandle,
+      detailsRail,
+      detailsRailResizeHandle,
       table,
     },
     storage: {

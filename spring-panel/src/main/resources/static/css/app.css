@@ -2048,6 +2048,7 @@ body[data-ui-page=dialogs] .dialog-sla-timing {
 }
 
 .dialog-details-rail {
+  position: relative;
   flex: 0 0 300px;
   min-width: 240px;
   max-width: 360px;
@@ -2293,10 +2294,11 @@ body[data-ui-page=dialogs] .dialog-sla-timing {
   position: relative;
   border: 1px solid var(--color-border);
   border-inline-end: 3px solid var(--primary);
+  border-inline-start: 3px solid var(--primary);
   border-radius: var(--radius-md);
   margin: 0.5rem 1rem 0;
   padding: 0.75rem;
-  background: linear-gradient(to left, var(--primary), transparent) right top/25% 2px no-repeat, linear-gradient(to left, var(--primary), transparent) right bottom/25% 2px no-repeat, var(--surface-card);
+  background: linear-gradient(to left, var(--primary), transparent) right top/25% 2px no-repeat, linear-gradient(to left, var(--primary), transparent) right bottom/25% 2px no-repeat, linear-gradient(to right, var(--primary), transparent) left top/25% 2px no-repeat, linear-gradient(to right, var(--primary), transparent) left bottom/25% 2px no-repeat, var(--surface-card);
   flex: 0 0 auto;
   max-height: 45vh;
   overflow-y: auto;
@@ -2516,6 +2518,24 @@ html:has(#dialogDetailsModal.show), body:has(#dialogDetailsModal.show) {
   height: 80%;
   background: color-mix(in srgb, var(--primary) 28%, transparent);
   border-radius: 2px;
+}
+
+.dialog-details-resize-handle--start {
+  left: 0;
+  right: auto;
+  width: 8px;
+  z-index: 3;
+  touch-action: none;
+}
+.dialog-details-resize-handle--start::after {
+  left: 3px;
+}
+.dialog-details-resize-handle--start:hover::after, .dialog-details-resize-handle--start:focus-visible::after {
+  background: var(--primary);
+}
+.dialog-details-resize-handle--start:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -3px;
 }
 
 .dialog-metric-item {
@@ -17306,8 +17326,12 @@ body[data-ui-page=dialogs] #dialogDetailsModal .dialog-details-history-card > .c
   padding: 0;
 }
 body[data-ui-page=dialogs] #dialogDetailsModal .dialog-details-rail {
-  flex: 0 0 220px;
-  min-width: 180px;
+  --dialog-rail-default-width: 220px;
+  --dialog-rail-min-width: 180px;
+  flex: 0 0 var(--dialog-rail-width, var(--dialog-rail-default-width));
+  min-width: var(--dialog-rail-min-width);
+  max-width: calc(2 * var(--dialog-rail-default-width));
+  transition: none;
   border-left: 1px solid var(--color-border);
   background: var(--surface-soft);
 }
@@ -17549,8 +17573,8 @@ body[data-ui-page=dialogs] #dialogDetailsModal .dialog-details-composer .form-te
     flex-basis: 220px;
   }
   body[data-ui-page=dialogs] #dialogDetailsModal .dialog-details-rail {
-    flex-basis: 180px;
-    min-width: 160px;
+    --dialog-rail-default-width: 180px;
+    --dialog-rail-min-width: 160px;
   }
   body[data-ui-page=dialogs] #dialogDetailsModal .modal-header {
     flex-wrap: wrap;
@@ -17585,6 +17609,9 @@ body[data-ui-page=dialogs] #dialogDetailsModal .dialog-details-composer .form-te
     flex: 0 0 auto;
     min-width: 0;
     border-inline: 0;
+  }
+  body[data-ui-page=dialogs] #dialogDetailsModal .dialog-details-rail {
+    max-width: none;
   }
   body[data-ui-page=dialogs] #dialogDetailsModal .dialog-details-sidebar-scroll {
     max-height: 240px;

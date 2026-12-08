@@ -926,7 +926,70 @@
       });
     }
 
+    function initRailResize() {
+      const rail = options.elements?.detailsRail;
+      const handle = options.elements?.detailsRailResizeHandle;
+      if (!rail || !handle || handle.dataset.railResizeBound === 'true') return;
+      handle.dataset.railResizeBound = 'true';
+      const layout = rail.parentElement;
+      const sidebar = options.elements?.detailsSidebar;
+      const visible = () => window.matchMedia('(min-width: 992px)').matches && rail.getClientRects().length > 0;
+      let pointer = null, startX = 0, startWidth = 0;
+
+      function limits() {
+        const style = getComputedStyle(rail);
+        const base = parseFloat(style.getPropertyValue('--dialog-rail-default-width')) || 220;
+        const min = parseFloat(style.getPropertyValue('--dialog-rail-min-width')) || 180;
+        const room = layout.clientWidth - (sidebar?.getBoundingClientRect().width || 0) - 280;
+        return { base, min: Math.ceil(min), max: Math.floor(Math.max(min, Math.min(2 * base, room))) };
+      }
+      function apply(width) {
+        if (!visible()) return;
+        const range = limits();
+        const next = Math.min(range.max, Math.max(range.min, Math.round(width)));
+        rail.style.setProperty('--dialog-rail-width', `${next}px`);
+        handle.setAttribute('aria-valuemin', String(range.min));
+        handle.setAttribute('aria-valuemax', String(range.max));
+        handle.setAttribute('aria-valuenow', String(next));
+        handle.setAttribute('aria-valuetext', `${next} пикселей`);
+      }
+      function sync() { if (visible()) apply(rail.getBoundingClientRect().width); }
+      function stop(event) {
+        if (pointer === null || (event && event.pointerId !== pointer)) return;
+        const previous = pointer; pointer = null;
+        document.documentElement.classList.remove('resizing');
+        if (handle.hasPointerCapture?.(previous)) handle.releasePointerCapture(previous);
+      }
+      handle.addEventListener('pointerdown', event => {
+        if (event.button !== 0 || pointer !== null || !visible()) return;
+        pointer = event.pointerId; startX = event.clientX; startWidth = rail.getBoundingClientRect().width;
+        handle.setPointerCapture(event.pointerId);
+        document.documentElement.classList.add('resizing');
+        event.preventDefault();
+      });
+      handle.addEventListener('pointermove', event => {
+        if (event.pointerId === pointer) apply(startWidth + startX - event.clientX);
+      });
+      for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) handle.addEventListener(name, stop);
+      handle.addEventListener('keydown', event => {
+        if (!visible() || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+        const range = limits(), step = event.shiftKey ? 32 : 16;
+        const next = event.key === 'Home' ? range.min : event.key === 'End' ? range.max
+          : rail.getBoundingClientRect().width + (event.key === 'ArrowLeft' ? step : -step);
+        event.preventDefault(); event.stopPropagation(); apply(next);
+      });
+      handle.addEventListener('dblclick', () => apply(limits().base));
+      const observer = new ResizeObserver(sync);
+      observer.observe(layout);
+      if (sidebar) observer.observe(sidebar);
+      rail.closest('.modal')?.addEventListener('shown.bs.modal', sync);
+      rail.closest('.modal')?.addEventListener('hidden.bs.modal', () => stop());
+      window.addEventListener('blur', () => stop());
+      sync();
+    }
+
     function initDetailsResize() {
+      initRailResize();
       const detailsSidebar = options.elements?.detailsSidebar;
       const detailsResizeHandle = options.elements?.detailsResizeHandle;
       if (!detailsSidebar || !detailsResizeHandle) return;

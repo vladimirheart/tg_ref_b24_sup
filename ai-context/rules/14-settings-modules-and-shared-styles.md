@@ -29,6 +29,11 @@
   без hover/focus таймеров. Вход во внутреннюю переписку — кнопка с tooltip и unread
   у composer; раскрытие не прокручивает основную страницу. Icon-only подписи
   остаются доступны с клавиатуры/экранному диктору, EmployeeProfiles сохраняет ФИО.
+- Composer использует только общий `data-ui-tooltip`; `title`/CSS `data-tooltip`
+  не дублируют подсказку. Action-scope `data-ui-tooltip-dismiss-on-click` скрывает
+  её после активации, не меняя hover/focus/touch contract остальных компонентов.
+  Rail resize принадлежит DialogsShellRuntime; максимум2× CSS default, с clamp
+  при смене viewport и без горизонтального resize в stacked mobile layout.
 
 При изменении этих границ: Node composition tests, соответствующие browser QA,
 targeted Java tests и сравнение ресурсов готового JAR. Для общих стилей использовать

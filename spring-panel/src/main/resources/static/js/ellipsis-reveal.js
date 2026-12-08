@@ -146,6 +146,10 @@
   }
   window.addEventListener('resize', onViewportChange);
   document.addEventListener('keydown', event => { if (event.key === 'Escape') hide(); });
+  document.addEventListener('click', event => {
+    const target = resolveTarget(event.target);
+    if (target?.closest('[data-ui-tooltip-dismiss-on-click]')) hide();
+  }, true);
   document.addEventListener('pointerdown', event => {
     const target = resolveTarget(event.target);
     if (!target) hide();

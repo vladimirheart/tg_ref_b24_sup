@@ -96,7 +96,13 @@ body[data-ui-page='dialogs'] #dialogDetailsModal {
   .dialog-details-main { flex: 1 1 0; }
   .dialog-details-history-card { border: 0; border-radius: 0; background: var(--surface-card); }
   .dialog-details-history-card > .card-body { gap: 0; padding: 0; }
-  .dialog-details-rail { flex: 0 0 220px; min-width: 180px; border-left: 1px solid var(--color-border); background: var(--surface-soft); }
+  .dialog-details-rail {
+    --dialog-rail-default-width: 220px; --dialog-rail-min-width: 180px;
+    flex: 0 0 var(--dialog-rail-width, var(--dialog-rail-default-width));
+    min-width: var(--dialog-rail-min-width); max-width: calc(2 * var(--dialog-rail-default-width));
+    transition: none;
+    border-left: 1px solid var(--color-border); background: var(--surface-soft);
+  }
   .dialog-details-rail-scroll { padding: 10px; }
   .dialog-summary-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
   .dialog-summary-field {
@@ -161,7 +167,7 @@ body[data-ui-page='dialogs'] #dialogDetailsModal {
 
   @media (max-width: 1199.98px) and (min-width: 992px) {
     .dialog-details-sidebar { flex-basis: 220px; }
-    .dialog-details-rail { flex-basis: 180px; min-width: 160px; }
+    .dialog-details-rail { --dialog-rail-default-width: 180px; --dialog-rail-min-width: 160px; }
     .modal-header { flex-wrap: wrap; }
   }
   @media (max-width: 991.98px) {
@@ -172,6 +178,7 @@ body[data-ui-page='dialogs'] #dialogDetailsModal {
     .modal-body { overflow-y: auto; }
     .dialog-details-layout { height: auto; flex: 0 0 auto; }
     .dialog-details-sidebar, .dialog-details-rail { flex: 0 0 auto; min-width: 0; border-inline: 0; }
+    .dialog-details-rail { max-width: none; }
     .dialog-details-sidebar-scroll { max-height: 240px; overflow-y: auto; }
     .dialog-details-main { flex: 0 0 auto; min-height: 560px; }
     #dialogDetailsHistory { max-height: 50dvh; min-height: 280px; }
