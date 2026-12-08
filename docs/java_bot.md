@@ -1,43 +1,27 @@
-# Java bot build and run
+# Сборка Java-ботов
 
-The Java bots are packaged as a multi-module Maven project under `java-bot`. The Maven Wrapper scripts must be run with an explicit goal (for example `package`, `test`, or `spring-boot:run`). Running `mvnw.cmd` without a goal will fail with `No goals have been specified for this build`.
-
-## Build the full project
-
-```powershell
-PS> cd java-bot
-PS> .\mvnw.cmd package
-```
-
-Linux/macOS:
-
-```bash
-cd java-bot
-./mvnw package
-```
-
-## Build a single bot module
+Актуально на 08.12.2026. Требуется JDK 25. Runtime ботов — multi-module Maven
+project в `java-bot`, Maven Wrapper закреплён на 3.9.16.
 
 ```powershell
-PS> cd java-bot
-PS> .\mvnw.cmd -pl bot-telegram -am package
+.\java-bot\mvnw.cmd -f java-bot/pom.xml package
+.\java-bot\mvnw.cmd -f java-bot/pom.xml -pl bot-telegram -am package
+.\java-bot\mvnw.cmd -f java-bot/pom.xml test
 ```
 
-`-pl` selects the module, and `-am` builds required dependencies from `bot-core`.
+В Bash используйте `./java-bot/mvnw -f java-bot/pom.xml ...`.
+`-pl` выбирает модуль, `-am` собирает его зависимости. Wrapper требует явной цели.
+Для основных transport artifacts используются модули `bot-telegram`, `bot-vk`,
+`bot-max`, общая логика находится в `bot-core`.
 
-## Run tests
+Штатный запуск активного канала выполняет supervisor `bot-runner` через панель.
+Ручной `java -jar` не является готовым production-сценарием: child требует
+каноническую identity канала, внутренний API и scoped transport credentials.
+Не запускайте второй consumer того же канала одновременно с supervisor.
 
-```powershell
-PS> cd java-bot
-PS> .\mvnw.cmd test
-```
+Артефакты полного Docker image размещаются как `dist/bot-telegram-runtime.jar`,
+`dist/bot-vk-runtime.jar`, `dist/bot-max-runtime.jar` под `java-bot` в image.
+Сохраняйте соответствие backend/child contract при обновлении.
 
-## Run a bot from the shaded JAR
-
-After packaging, run the generated JAR (example for Telegram):
-
-```powershell
-PS> java -jar bot-telegram/target/bot-telegram-0.0.1-SNAPSHOT.jar
-```
-
-> ℹ️  The bots expect the same `.env` and `config/shared` setup described in [docs/environment_variables.md](environment_variables.md).
+[Контракт runtime](BOT_RUNTIME_CONTRACT.md) · [настройка VK](vk_bot_setup.md)
+· [настройка MAX](max_bot_setup.md) · [изолированная feedback приёмка](../java-bot/bot-feedback-acceptance/README.md).

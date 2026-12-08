@@ -1,8 +1,12 @@
 # Legacy media local storage purge and rollback runbook
 
+> Проверка документа по исходникам: **08.12.2026**. Датированные результаты
+> и advisories ниже относятся к своему срезу, а не к текущему серверу.
+> Перед применением сверяйте выбранный commit, фактическую конфигурацию и состояние.
+
 Date: 2026-08-28
 Related tasks: `01-217`, `01-218`
-Status: cutover complete; read-only purge inventory complete; quarantine **not executed**
+Historical checkpoint: cutover and read-only inventory were complete on the date below; quarantine was not executed in that checkpoint.
 
 ## Purpose
 
@@ -20,7 +24,7 @@ The required sequence is:
 8. observe the live contour and keep rollback available;
 9. physically delete quarantine contents only after a later explicit rollback-window closure.
 
-## Current production cutover invariant
+## Required cutover invariant before any cleanup
 
 Before any mutating action, all of the following must remain true:
 
@@ -33,7 +37,7 @@ Before any mutating action, all of the following must remain true:
 - `stale_known_unrecoverable_entries=0`;
 - `missing_s3_panel_avatars=0` and `invalid_panel_avatar_refs=0`;
 - `missing_s3_client_avatars=0`;
-- the known-unrecoverable set still matches `ai-context/storage-known-unrecoverable-dialog-attachments.json` exactly;
+- the known-unrecoverable set still matches the reviewed manifest used by the cutover gate exactly;
 - the post-cutover UI/media smoke remains successful;
 - the cutover `.env.storage-cutover-*.bak` rollback backup remains readable.
 

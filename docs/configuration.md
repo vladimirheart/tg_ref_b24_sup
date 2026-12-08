@@ -1,104 +1,61 @@
-# ⚙️ Конфигурация
+# Конфигурация Iguana
 
-Проект использует Spring Boot для панели и Java-бота. Настройки читаются из переменных окружения, `.env` (если загружаете его вручную) и JSON-файлов в `config/shared`.
+Актуально на 08.12.2026. Конфигурация установки, персональные предпочтения и
+секреты имеют разные источники; их нельзя заменять одной общей JSON-копией.
 
-## .env и переменные окружения
+## Источники и приоритет
 
-На свежем клоне можно не собирать `.env` вручную: `spring-panel/run-windows.bat`, `spring-panel/run-linux.sh` и скрипты `scripts/bootstrap-first-run.ps1` / `scripts/bootstrap-first-run.sh` теперь умеют создать его сами.
+1. POM и Dockerfiles задают сборку/Java и dependencies.
+2. `application.yml` содержит Spring defaults и ссылки на environment.
+3. Compose задаёт service-specific environment, профили, mounts и flags.
+4. `.env` подставляет значения в helper scripts/Compose. Фактический набор
+   overrides установки важнее предположений по одному базовому файлу.
+5. Shared settings и runtime secrets читаются из выбранного `SHARED_CONFIG_DIR`.
+6. Бизнес-сущности, права и персональные preference payloads живут в PostgreSQL.
 
-Если нужен ручной контроль, создайте файл `.env` по примеру ниже и дополните его нужными значениями:
+Рабочий `.env` не публикуется. `.env.example` содержит примеры для разных
+сценариев, а не готовые production credentials. Не выводите полный resolved
+Compose config в общий журнал: он может содержать значения секретов.
 
-```
-TELEGRAM_BOT_TOKEN=123:ABC
-GROUP_CHAT_ID=-1001234567890
-APP_DB_MODE=postgresql
-SPRING_DATASOURCE_URL=jdbc:postgresql://db.example.local:5432/iguana
-SPRING_DATASOURCE_USERNAME=iguana
-SPRING_DATASOURCE_PASSWORD=secret
-```
+## Постоянное хранилище конфигурации
 
-Для локального PostgreSQL-first старта bootstrap теперь использует такой базовый шаблон:
+Default Compose mount shared config находится вне checkout:
+`../iguana-runtime/tg_ref_b24_sup/shared-config`. Путь можно изменить через
+`IGUANA_SHARED_CONFIG_DIR`. Внутри контейнера это `/opt/iguana/config/shared`.
+Проверьте фактический mount до обновления. Git-обновление не должно заменять
+рабочий `settings.json` файлом-примером.
 
-```bash
-IGUANA_BOOTSTRAP_DB_MODE=postgresql
-APP_POSTGRES_PORT=5432
-APP_DB_MODE=postgresql
-SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/iguana
-SPRING_DATASOURCE_USERNAME=iguana
-SPRING_DATASOURCE_PASSWORD=<generated>
-IGUANA_POSTGRES_PASSWORD=<generated>
-IGUANA_RABBITMQ_PASSWORD=<generated>
-APP_STORAGE_OBJECT_ACCESS_KEY=<generated>
-APP_STORAGE_OBJECT_SECRET_KEY=<generated>
-MONITORING_CREDENTIALS_MASTER_KEY=base64:<generated-or-legacy-key>
-```
+| Данные | Владелец |
+| --- | --- |
+| Общие справочники и настройки | Shared config и соответствующие backend services |
+| Пароли интеграций/закрытые credentials | Backend credential storage и master key |
+| Права сотрудников и состав объектов | PostgreSQL, серверные access services |
+| Личные UI preferences | Backend preference payload; browser cache вторичен |
+| Выбор transport profile/API host | Канал/его проверенная runtime-конфигурация |
 
-Поведение bootstrap:
+Секреты не являются полями для чтения в operator-facing settings API.
+Значения master key и общих auth keys сохраняют между перезапусками;
+их ротация — отдельная согласованная операция.
 
-- `IGUANA_BOOTSTRAP_DB_MODE=auto` — на Windows сначала пытается автоматически поставить Docker Desktop через `winget`, затем поднимает локальный PostgreSQL/RabbitMQ через Docker; без Docker bootstrap теперь завершается ошибкой;
-- `IGUANA_BOOTSTRAP_DB_MODE=postgresql` — требует Docker и поднимает `docker-compose.local-postgres.yml`;
-- SQLite first-run path больше не поддерживается: новый bootstrap всегда должен завершаться в локальном `PostgreSQL + RabbitMQ`.
-- Fresh install bootstrap теперь генерирует отдельные случайные значения минимум для `IGUANA_POSTGRES_PASSWORD`, `IGUANA_RABBITMQ_PASSWORD`, `IGUANA_REDIS_PASSWORD`, `APP_STORAGE_OBJECT_ACCESS_KEY`, `APP_STORAGE_OBJECT_SECRET_KEY`, `APP_INTERNAL_BOT_API_TOKEN`, `APP_SECURITY_REMEMBER_ME_KEY`, `MONITORING_CREDENTIALS_MASTER_KEY` и `IGUANA_GRAFANA_ADMIN_PASSWORD`.
-- Existing `.env` bootstrap-скрипты не ротируют автоматически volume-backed credentials. Для уже созданных PostgreSQL/RabbitMQ/Redis/MinIO/Grafana volumes нужен отдельный migration path, иначе `.env` и persisted state можно рассинхронизировать.
+## Существенные настройки
 
-Ключевые переменные:
+`APP_RUNTIME_ROLE` выбирает `all/web/worker/bot-runner/db-migrate`.
+`APP_DB_MODE=postgresql` обязателен для SQL runtime. В Compose используются
+RabbitMQ, Redis coordination/fanout и S3 object mode.
+Флаги `APP_MULTIBUSINESS_*` включаются явно; они не выводятся из наличия данных.
 
-- `TELEGRAM_BOT_TOKEN` — токен Telegram-бота.
-- `GROUP_CHAT_ID` — ID рабочей группы/чата для уведомлений (можно оставить пустым и сохранить в панели).
-- `APP_DB_MODE` — единственный поддерживаемый SQL runtime mode для `spring-panel`, `java-bot` и dynamic bot children: `postgresql`.
-- `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` — canonical PostgreSQL datasource contract для panel и bot runtimes.
-- `DATABASE_URL` — compatibility shorthand только для PostgreSQL URL; не включает альтернативный DB vendor/runtime mode.
-- `IGUANA_BOOTSTRAP_INSTALL_DOCKER` — разрешает bootstrap на Windows автоматически поставить Docker Desktop через `winget` (по умолчанию `true`).
-- `IGUANA_BOOTSTRAP_DOCKER_READY_TIMEOUT_SECONDS` — сколько ждать готовности Docker Desktop после установки/старта (по умолчанию `300` секунд).
-- `APP_COORDINATION_MODE` — coordination backend для shared leases/counters/cooldowns; для production contour с multi-instance bot ingress должен быть `redis`.
-- `APP_COORDINATION_BOT_INGRESS_LEASE_TTL`, `APP_COORDINATION_BOT_INGRESS_RENEW_INTERVAL`, `APP_COORDINATION_BOT_INGRESS_FOLLOWER_BACKOFF` — tuning shared ingress ownership для `Telegram` / `VK` / `MAX` long-poll runtimes.
-- `APP_COORDINATION_BOT_JOB_LEASE_TTL` — TTL shared lease для bot-side scheduled jobs, которые не должны дублироваться между instance.
-- `APP_COORDINATION_BOT_SESSION_TTL` — TTL shared webhook/session snapshots для `VK` / `MAX`.
+Пулы panel/child имеют отдельный бюджет. Child получает ограниченный контракт
+запуска, поэтому переменной в родительском `.env` недостаточно, если она не
+передана supervisor в child environment/конфигурацию.
+Время JDBC-соединения не является сроком жизни диалога или пользовательской сессии.
 
-Для целевого production-перехода по `01-181` используйте явный режим external DB:
+## Изменение и проверка
 
-```bash
-APP_DB_MODE=postgresql
-SPRING_DATASOURCE_URL=jdbc:postgresql://db.example.local:5432/iguana
-SPRING_DATASOURCE_USERNAME=iguana
-SPRING_DATASOURCE_PASSWORD=secret
-```
+Меняйте настройку через владеющий UI/API либо штатный конфигурационный файл.
+После изменения проверьте права, сохранение, чтение после reload и нужный
+сервис. Если изменено только отображение, не перезапускайте все роли автоматически.
+Не меняйте master key ради устранения ошибки расшифровки без плана восстановления.
 
-Важно:
-
-- `spring-panel` использует единственный Flyway location `classpath:db/migration/postgresql`.
-- `spring-panel` использует canonical primary PostgreSQL datasource; users/monitoring JDBC wiring является alias того же SQL contour.
-- `java-bot` не владеет schema bootstrap: bot runtime подключается к готовой PostgreSQL schema.
-- production child runtime использует `APP_DB_MODE=postgresql` и canonical `SPRING_DATASOURCE_*`; local SQL datasource fallback отсутствует.
-- runtime-контракт запуска ботов пробрасывает PostgreSQL env (`APP_DB_MODE`, `SPRING_DATASOURCE_*`) напрямую из панели.
-- для multi-instance bot ingress production contour теперь предполагает shared coordination:
-  - `Telegram`, `VK`, `MAX` long-poll ownership должен идти через `APP_COORDINATION_MODE=redis`;
-  - связанные bot-side schedulers должны идти через shared job lease, а не через process-local таймеры.
-- `VK` и `MAX` webhook mode теперь не должны опираться на single-owner `409` gating:
-  - question-flow session state externalized через shared bot session store;
-  - multi-instance webhook contour требует общего Redis coordination/session layer.
-- `spring-panel` больше не регистрирует `EnvDefaultsInitializer` и не подставляет legacy DB path aliases как runtime defaults; любой DB mode кроме `postgresql` отклоняется.
-- normal first-run path завершается ошибкой, если обязательная PostgreSQL infrastructure недоступна.
-- `VK` webhook mode не должен silently жить рядом с long-poll: при `vk-bot.webhook-enabled=true` long-poll runner должен быть выключен, а webhook/runtime state должен идти через shared coordination/session layer.
-- `spring-panel/run-windows.bat` и `spring-panel/run-linux.sh` умеют мягко долечить старый local bootstrap `.env` только для безопасных app-side секретов (`APP_INTERNAL_BOT_API_TOKEN`, `APP_SECURITY_REMEMBER_ME_KEY`, `MONITORING_CREDENTIALS_MASTER_KEY`) и не должны молча ротировать persisted infra credentials.
-
-> 💡 ID группы поддержки для Telegram можно сохранить в панели администратора в разделе «Каналы (боты)». Если оставить пустым, бот запишет ID автоматически после добавления в чат.
-
-## Общие JSON-настройки
-
-Файлы `config/shared/settings.json`, `config/shared/locations.json` и `config/shared/org_structure.json` используются панелью и ботом. При изменении JSON-файлов перезапуск сервисов не требуется — они читаются напрямую с диска.
-
-## `dialog_config`: SLA-эскалация через webhook
-
-В `settings.json -> dialog_config` можно включить серверные webhook-уведомления для критичных нераспределённых диалогов:
-
-- `sla_critical_escalation_enabled` — включает саму SLA-эскалацию (по умолчанию `true`).
-- `sla_critical_escalation_webhook_enabled` — включает отправку webhook (по умолчанию `false`).
-- `sla_critical_escalation_webhook_url` — legacy-поле с одним URL получателя webhook (обратная совместимость).
-- `sla_critical_escalation_webhook_urls` — список URL для fan-out отправки в несколько incident-каналов (рекомендуемый формат).
-- `sla_critical_escalation_webhook_cooldown_minutes` — минимальный интервал повторной отправки по одному тикету (по умолчанию `30`).
-- `sla_critical_escalation_webhook_timeout_ms` — timeout HTTP-вызова webhook (по умолчанию `4000`).
-- `sla_critical_minutes` — порог критичности SLA (используется для отбора тикетов).
-- `sla_target_minutes` — целевой SLA в минутах (используется для расчёта `minutes_left`).
-
-Фоновая проверка выполняется по расписанию (`panel.sla-escalation.webhook-check-interval-ms`, по умолчанию 120000 мс).
+[Переменные окружения](environment_variables.md) · [UI preferences](UI_PREFERENCES_OWNERSHIP.md)
+· [shared config](runbooks/shared-config-runtime-storage.md)
+· [ротация credentials](runbooks/persisted-credential-rotation-apply.md).

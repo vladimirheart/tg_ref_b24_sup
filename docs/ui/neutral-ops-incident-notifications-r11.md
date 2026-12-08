@@ -1,5 +1,11 @@
 # Neutral Ops R11 — сообщения инцидентов без сдвига страницы
 
+> **Историческая заметка о выпуске.** Статус проверен 08.12.2026.
+> Описания image, схемы, файлов и выполненных тестов относятся к указанному
+> в тексте срезу. Они не являются текущей конфигурацией или командой deploy.
+> Текущий интерфейс: [руководство оператора](../operator-guide.md);
+> процедура выпуска: [runbook](../runbooks/production-launch-checklist.md).
+
 23.10.2026 · 01-281 · `🟣`, новые изменения ожидают ручной приёмки.
 
 ## Результат
@@ -48,9 +54,9 @@ scope перенесён и сверены все 7 source/test/tool files.
 
 Артефакты в ignored `spring-panel/target/neutral-ops-r11-notifications/`:
 
-- [JSON проверки](../../spring-panel/target/neutral-ops-r11-notifications/report.json)
-- [Desktop success](../../spring-panel/target/neutral-ops-r11-notifications/success-dark-1440.png)
-- [Mobile error](../../spring-panel/target/neutral-ops-r11-notifications/error-light-390.png)
+- JSON проверки (исторический локальный артефакт, в репозиторий не входит)
+- Desktop success (исторический локальный артефакт, в репозиторий не входит)
+- Mobile error (исторический локальный артефакт, в репозиторий не входит)
 
 Повторить browser QA после MVC capture:
 
@@ -96,29 +102,3 @@ migrations/backfill/external business writes не выполнялись.
 Для приёмки: обновить `/incidents` через Ctrl+F5, изменить статус обычным
 рабочим действием и проверить, что сообщение выезжает поверх страницы,
 а вкладки, очередь и прокрутка остаются на месте. Ручная приёмка — владельцу.
-
-## Точный scope и фиксация
-
-10 файлов. Никакие target/JAR/PNG/logs в git не добавлять.
-Staging/commit/push не выполнялись. Команды для владельца из корня checkout:
-
-```powershell
-$files = @(
-  'spring-panel/src/main/resources/scss/app/_neutral-ops-feedback.scss'
-  'spring-panel/src/main/resources/static/css/app.css'
-  'spring-panel/src/main/resources/static/js/incident-notifications.js'
-  'spring-panel/src/main/resources/templates/incidents/index.html'
-  'spring-panel/src/test/java/com/example/panel/ui/NeutralOpsPageFamiliesWebMvcTest.java'
-  'tools/neutral-ops-source-audit.cjs'
-  'tools/incident-notifications-qa.cjs'
-  'ai-context/tasks/task-details/01-281.md'
-  'ai-context/changelog/2026-10-23_112252_incident-notifications-r11.md'
-  'docs/ui/neutral-ops-incident-notifications-r11.md'
-)
-git add -- $files
-git diff --cached --stat
-git commit -m 'fix(ui): показать уведомления инцидентов поверх страницы #ai'
-git push origin main
-```
-
-`🟣` сохранён; зелёный статус выставляет только владелец после проверки.

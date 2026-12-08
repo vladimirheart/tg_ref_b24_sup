@@ -1,5 +1,11 @@
 # Neutral Ops — реализация и проверка 01-281
 
+> **Историческая заметка о выпуске.** Статус проверен 08.12.2026.
+> Описания image, схемы, файлов и выполненных тестов относятся к указанному
+> в тексте срезу. Они не являются текущей конфигурацией или командой deploy.
+> Текущий интерфейс: [руководство оператора](../operator-guide.md);
+> процедура выпуска: [runbook](../runbooks/production-launch-checklist.md).
+
 ## Что реализовано
 
 Единый визуальный слой для 46 самостоятельных страниц Iguana: общие поверхности и
@@ -125,19 +131,3 @@ docker tag iguana-panel:rollback-neutral-ops-20261022 iguana-panel:local
 ```
 
 Откат не исполнялся: проверены наличие образа и сохранение ссылки на него.
-
-## Фиксация source
-
-Staging/commit/push не выполнялись. Точный список текущего изменения сохранён в
-`spring-panel/target/neutral-ops-qa/changed-files.txt`; перед фиксацией сравните
-staged paths с этим списком.
-
-```powershell
-$uiFiles = @(Get-Content spring-panel/target/neutral-ops-qa/changed-files.txt)
-git status --short
-git add -- $uiFiles
-git diff --cached --check
-git diff --cached --name-only
-git commit -m 'feat(ui): распространить Neutral Ops на весь веб-интерфейс #ai'
-git push
-```

@@ -1,5 +1,11 @@
 # Close-out по PostgreSQL-first readiness для `01-181`
 
+> **Исторический документ: закрытие раннего этапа PostgreSQL readiness.** Статус проверен 08.12.2026.
+> Сохранены оценки, варианты и результаты исходного среза; они не описывают
+> текущую установку. Старые SQLite/JDK/role/retention инструкции не применять
+> к рабочему контуру. Пункты плана не считаются выполненными по этому тексту.
+> Актуальное состояние: [обзор](CURRENT_PROJECT_DOCUMENTATION.md); выпуск: [runbook](runbooks/production-launch-checklist.md).
+
 Документ фиксирует итоговый practical status по readiness-части задачи `01-181`.
 
 > **Исторический close-out.** После принятых `01-228` и structural cleanup `01-229` panel-side SQLite runtime полностью retired: `APP_DB_MODE=sqlite` для `spring-panel` отклоняется, first-run SQLite fallback удалён. Ниже сохранён контекст readiness-этапа `01-181`; для текущего состояния используйте `database_distribution.md`, `SQLITE_BOOTSTRAP_PERIMETER.md` и production runbooks.

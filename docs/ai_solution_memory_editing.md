@@ -1,46 +1,40 @@
-# AI Solution Memory Editing
+# Редактирование AI Solution Memory
 
-This document explains how to edit the agent's stored answers.
+Проверено по исходникам 08.12.2026. Это legacy memory в AI Ops; scoped
+KNOWLEDGE/MEMORY бизнесов и reviewed exact rules описаны отдельно в
+[границах AI-данных](runbooks/ai-data-boundaries.md).
 
-## Where to edit
+## В панели
 
-1. Open `Dialogs -> AI Ops`.
-2. Use the `AI Solution Memory` block.
-3. Search by question/answer text (optional).
-4. Edit:
-   - `query_text` (the user question pattern),
-   - `solution_text` (the answer used by AI retrieval).
-5. Click `Save`.
-6. Click `History` to view changes.
-7. In history, click `Rollback to old` to restore a previous version.
+Откройте AI Ops и блок AI Solution Memory, найдите материал по вопросу/ответу,
+измените query_text/solution_text и сохраните. История позволяет посмотреть
+изменения и вернуть выбранную версию. queryKey существующей записи стабилен.
+Пометка review_required оставляет запись в workflow проверки.
 
-## API (if needed)
+Обновлённый текст может участвовать в retrieval, но само редактирование не
+отменяет policy/права, не включает AI в диалоге и не даёт разрешения посылать
+непроверенную переписку или вложения в LLM.
 
-- List:
-  - `GET /api/dialogs/ai-solution-memory?limit=100&query=keyword`
-- Update:
-  - `POST /api/dialogs/ai-solution-memory/{queryKey}`
-  - body:
-    ```json
-    {
-      "query_text": "new question text",
-      "solution_text": "new answer text",
-      "review_required": false
-    }
-    ```
-- History:
-  - `GET /api/dialogs/ai-solution-memory/{queryKey}/history?limit=20`
-- Rollback:
-  - `POST /api/dialogs/ai-solution-memory/{queryKey}/rollback`
-  - body:
-    ```json
-    {
-      "history_id": 123
-    }
-    ```
+## HTTP-контракт
 
-## Notes
+Маршруты реализованы в
+[DialogAiOpsController](../spring-panel/src/main/java/com/example/panel/controller/DialogAiOpsController.java).
+Требуются действующая авторизация, права соответствующего AI-раздела и CSRF
+для изменений; не публиковать эти маршруты как анонимный integration API.
 
-- `queryKey` is stable for an existing memory row.
-- If `review_required=true`, the entry remains marked for review workflows.
-- After update, the agent can use the new answer for matching requests.
+| Операция | Метод и путь |
+| --- | --- |
+| Список/поиск | `GET /api/dialogs/ai-solution-memory?limit=100&query=keyword` |
+| Изменение | `POST /api/dialogs/ai-solution-memory/{queryKey}` |
+| История | `GET /api/dialogs/ai-solution-memory/{queryKey}/history?limit=20` |
+| Возврат версии | `POST /api/dialogs/ai-solution-memory/{queryKey}/rollback` |
+
+Пример тела изменения:
+
+```json
+{"query_text":"Проверенный вопрос","solution_text":"Проверенный ответ","review_required":false}
+```
+
+Тело возврата версии содержит `history_id` выбранной записи. После отказа или
+конфликта перечитайте состояние; не считать сохранение успешным только по
+закрытию формы. Историю и audit сохраняют по политике продукта.

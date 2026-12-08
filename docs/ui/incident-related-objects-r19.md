@@ -1,5 +1,11 @@
 # Поиск связанного объекта и внешний справочник — R19
 
+> **Историческая заметка о выпуске.** Статус проверен 08.12.2026.
+> Описания image, схемы, файлов и выполненных тестов относятся к указанному
+> в тексте срезу. Они не являются текущей конфигурацией или командой deploy.
+> Текущий интерфейс: [руководство оператора](../operator-guide.md);
+> процедура выпуска: [runbook](../runbooks/production-launch-checklist.md).
+
 26.10.2026, задача01-281, 🟣. Код применён, panel-web обновлён, V82 выполнена.
 Commit/push не выполнялись.
 
@@ -127,50 +133,3 @@ Backup/rollback не удалять до приёмки; автоматичес�
 3. Обычным пользователем проверить поиск/выбор без кнопки создания внешнего объекта.
 4. Проверить, что отмена/ошибка не теряет черновик. Это не было выполнено
    агентом с вашей рабочей авторизацией.
-
-## Точный manifest24files и команды владельцу
-
-Этот блок агентом не выполнялся. Запускать из корня после просмотра diff.
-
-```powershell
-$r19Files = @(
-    'ai-context/changelog/2026-10-26_133806_incident-related-objects-r19.md',
-    'ai-context/rules/05-monitoring-policy-and-employee-pickers.md',
-    'ai-context/tasks/task-details/01-281.md',
-    'docs/ui/incident-related-objects-r19.md',
-    'spring-panel/src/main/java/com/example/panel/controller/IncidentRelatedObjectController.java',
-    'spring-panel/src/main/java/com/example/panel/service/IncidentRelatedObjectService.java',
-    'spring-panel/src/main/java/com/example/panel/service/IncidentService.java',
-    'spring-panel/src/main/resources/db/migration/postgresql/V82__incident_external_objects.sql',
-    'spring-panel/src/main/resources/scss/app/_incident-workbench.scss',
-    'spring-panel/src/main/resources/static/css/app.css',
-    'spring-panel/src/main/resources/static/js/incident-relation-picker.js',
-    'spring-panel/src/main/resources/static/js/incidents-workbench.js',
-    'spring-panel/src/main/resources/templates/incidents/index.html',
-    'spring-panel/src/test/java/com/example/panel/controller/IncidentRelatedObjectControllerWebMvcTest.java',
-    'spring-panel/src/test/java/com/example/panel/service/IncidentClosurePostgresqlTest.java',
-    'spring-panel/src/test/java/com/example/panel/service/IncidentPriorityPostgresqlTest.java',
-    'spring-panel/src/test/java/com/example/panel/service/IncidentRelatedObjectPostgresqlTest.java',
-    'spring-panel/src/test/java/com/example/panel/service/IncidentServiceTest.java',
-    'spring-panel/src/test/java/com/example/panel/ui/NeutralOpsPageFamiliesWebMvcTest.java',
-    'spring-panel/src/test/js/incident-descriptions-r13.test.js',
-    'spring-panel/src/test/js/incidents-create-exact-ticket-id-r35.test.js',
-    'tools/incident-related-objects-qa.cjs',
-    'tools/incident-workbench-qa.cjs',
-    'tools/neutral-ops-source-audit.cjs'
-)
-
-git status --short
-if (@(git diff --cached --name-only).Count -ne 0) { throw 'Сначала разберите существующий staging.' }
-git add -- $r19Files
-if ($LASTEXITCODE -ne 0) { throw 'git add failed' }
-git diff --cached --check
-if ($LASTEXITCODE -ne 0) { throw 'Staged diff check failed' }
-$r19Staged = @(git diff --cached --name-only)
-git diff --cached --name-only
-if ($r19Staged.Count -ne $r19Files.Count -or @(Compare-Object $r19Files $r19Staged -CaseSensitive).Count -ne 0) { throw 'Staging manifest mismatch' }
-git commit -m "feat(incidents): добавить поиск связей и внешний справочник #ai"
-if ($LASTEXITCODE -ne 0) { throw 'Commit failed' }
-git push
-if ($LASTEXITCODE -ne 0) { throw 'Push failed' }
-```

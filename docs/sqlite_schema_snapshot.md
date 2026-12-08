@@ -1,5 +1,11 @@
 # SQLite schema snapshot
 
+> **Исторический документ: снимок прежней SQLite-схемы.** Статус проверен 08.12.2026.
+> Сохранены оценки, варианты и результаты исходного среза; они не описывают
+> текущую установку. Старые SQLite/JDK/role/retention инструкции не применять
+> к рабочему контуру. Пункты плана не считаются выполненными по этому тексту.
+> Актуальное состояние: [обзор](CURRENT_PROJECT_DOCUMENTATION.md); выпуск: [runbook](runbooks/production-launch-checklist.md).
+
 This document captures the structure of the legacy SQLite databases shipped with the monorepo. The dumps were produced with `sqlite3 .schema` on the reference data files committed to the repository.
 
 Important: this snapshot is historical and descriptive. Current PostgreSQL-only production ownership is defined in `docs/database_distribution.md`; `docs/database-paths.md` and `docs/db/sqlite-target-topology.md` are retained only as historical/legacy navigation anchors.

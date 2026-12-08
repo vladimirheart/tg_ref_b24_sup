@@ -1,68 +1,51 @@
-# SSE и JDBC-пулы child-ботов
+# SSE и бюджет JDBC-соединений
 
-Задача `01-312`, 25.11.2026.
+Актуально на 08.12.2026.
 
-## Настройки
-
-| Область | Параметры |
+| Область | Текущие defaults Compose/контракта |
 | --- | --- |
-| Panel service JVM | `APP_POSTGRES_POOL_MAX_SIZE=6` |
-| Каждый child bot JVM | `APP_BOT_DB_MIN_IDLE=5`, `APP_BOT_DB_MAX_POOL_SIZE=20`, `APP_BOT_DB_IDLE_TIMEOUT_MS=120000` |
-| PostgreSQL | `max_connections=550`; SQL quota managed child role = 20 после V103 |
-| SSE | heartbeat 25 с, отдельный scheduler, read timeout 180 с, proxy buffering/cache off |
+| panel-web JVM | `APP_PANEL_WEB_DB_MAX_POOL_SIZE=15` |
+| Общий panel service JVM | `APP_POSTGRES_POOL_MAX_SIZE=6`, передаётся как APP_DB_MAX_POOL_SIZE |
+| Каждый child JVM | `APP_BOT_DB_MIN_IDLE=5`, `APP_BOT_DB_MAX_POOL_SIZE=20`, `APP_BOT_DB_IDLE_TIMEOUT_MS=120000` |
+| PostgreSQL | `APP_POSTGRES_MAX_CONNECTIONS=550` |
+| Managed child SQL role | Connection quota20 согласно provisioning послеV103 |
+| SSE | Heartbeat 25s, streaming read timeout180s, buffering/cache off |
 
-Число открытых диалогов не равно числу занятых соединений. Для текущих трёх
-child JVM минимум 15 и максимум 60 соединений. При добавлении каналов необходимо
-пересчитывать общий бюджет с panel/worker/runner и эксплуатационным резервом.
-Рост maximumPoolSize выше 20 требует отдельного изменения SQL role quota.
+Пул ограничивает одновременные JDBC leases, а не активные диалоги или операторов.
+Соединение возвращается после завершения использующего его пути/транзакции;
+idle socket в пуле не означает занятую бизнес-операцию. minimumIdle — целевое
+число тёплых соединений, maximumPoolSize — верхняя граница одной JVM.
+SQL login quota суммируется по всем процессам этого логина.
 
-## Передача параметров
+## Передача настроек
 
-Compose задаёт отдельные APP_BOT_DB_* для supervisor. BotRuntimeContractService
-передаёт child-процессу APP_DB_MIN_IDLE, APP_DB_MAX_POOL_SIZE и APP_DB_IDLE_TIMEOUT_MS.
-Это сохраняет фильтрацию унаследованного окружения и не передаёт control-plane
-credentials. DataSourceConfig проверяет границы до открытия соединений.
+Supervisor передаёт APP_BOT_DB_* в child как разрешённые APP_DB_MIN_IDLE,
+APP_DB_MAX_POOL_SIZE и APP_DB_IDLE_TIMEOUT_MS. Фильтрация environment остаётся.
+Изменение только `.env` без поддержки runtime contract не настраивает child.
+Источник: [DataSourceConfig](../../java-bot/bot-core/src/main/java/com/example/supportbot/config/DataSourceConfig.java).
 
 ## SSE
 
-Адреса: `/api/events/stream`, `/api/general-tickets/events/stream`.
-Nginx direct/HTTP/TLS configs содержат отдельный streaming location.
-Основной endpoint также возвращает `Cache-Control: no-store` и
-`X-Accel-Buffering: no`. Остальные HTTP endpoints сохраняют прежний timeout 60 с.
-UI и GENERAL heartbeat используют два выделенных потока; медленный default
-scheduler или один тип heartbeat не блокируют другой. Session revocation и
-current access checks не обходятся.
+Endpoints: `/api/events/stream`, `/api/general-tickets/events/stream`.
+Web держит локальные emitters, Redis fanout приносит события между процессами.
+Nginx direct/edge используют streaming location; обычный HTTP timeout не
+увеличивается автоматически вместе с SSE. Access/session checks сохраняются.
 
-## Порядок rollout
+Проверяйте соединение дольше 60s, heartbeat примерно раз 25s, отсутствие proxy
+buffering, reconnect и fallback. SSE ускоряет обновление браузера, но не
+заменяет очередь и provider acknowledgement при доставке клиенту.
 
-1. Зафиксировать фактические Compose labels, image IDs и rollback tags.
-2. Собрать полный backend image с обновлёнными bot JAR и V103.
-3. Одноразовым db-migrate того же image применить V103 и проверить exit=0.
-   Меняется функция provisioning и исходные managed child role quotas, без
-   изменений пользовательских таблиц/паролей/прав доступа.
-4. Пересоздать только panel-web и bot-runner новым image через фактическую
-   цепочку overrides, без rebuild/restart PostgreSQL, ops-worker и брокера.
-5. После readiness проверить nginx -t и reload panel-direct.
+## Диагностика нагрузки
 
-## Проверки
+Сопоставляйте Hikari active/idle/pending, PG application_name, длительность
+транзакций, blocker PID и slow SQL. В текущем application.yml OSIV включён;
+не предполагайте, что все HTTP paths отпускают JDBC до формирования ответа.
+Большой pool не устраняет self-deadlock. Увеличение выше role quota даст новые
+ошибки подключения; изменение quota без бюджета создаёт давление на PostgreSQL.
 
-- Startup child logs: `maximumPoolSize=20, minimumIdle=5, idleTimeoutMs=120000`.
-- `pg_roles.rolconnlimit` = 20 для трёх исходных managed roles.
-- В спокойном состоянии pg_stat_activity показывает около 5 соединений на child,
-  не учитывая кратковременную нагрузку/уборку idle connections.
-- Панель и runtime роли healthy; `/actuator/health/readiness` = UP.
-- В авторизованном браузере поток остаётся открыт дольше 60 секунд, ping
-  приходит примерно раз в 25 секунд; сообщения обновляют диалог без reload.
-- Проверить доставку сообщений в обе стороны отдельно: SSE обновляет браузер,
-  а подтверждение мессенджера относится к другому участку доставки.
+До изменения сохраните effective values всех ролей, число child JVM/replicas
+и rollback config. После — проверьте healthy, connection counts и двустороннюю
+доставку. Не применяйте повторноV103 только потому, что она упомянута в инструкции.
 
-## Откат
-
-Runtime checkpoint задачи содержит release/rollback overrides в
-`C:/1C/backup/deploy-feedback-4ca73f33b-20261119/panel-web-sse-pools-20261125-093500/`.
-Последним override подключить `rollback.override.yml`, пересоздать panel-web,
-bot-runner и panel-direct без build/dependency restart; проверить readiness.
-Он возвращает прежние images и прежний Nginx config. Версия БД остаётся V103;
-квота 20 совместима с прежними пулами 10. Старые migrations не переписывать,
-расширения диагностики/права child не удалять. Полное снижение role quota до 16
-выполняется отдельно только после проверки числа открытых соединений.
+[SQL diagnostics](postgresql-query-diagnostics.md) · [транзакции автозакрытия](../architecture/transaction-boundaries.md)
+· [роли](../runtime-deployment-roles.md).

@@ -1,5 +1,9 @@
 # Автоматическая подготовка инфраструктуры ботов — 01-288
 
+> Проверка документа по исходникам: **08.12.2026**. Датированные результаты
+> и advisories ниже относятся к своему срезу, а не к текущему серверу.
+> Перед применением сверяйте выбранный commit, фактическую конфигурацию и состояние.
+
 После выпуска backend с V94 добавление Telegram/MAX/VK-канала в режиме
 `rabbitmq` автоматически готовит отдельный SQL login, RabbitMQ user, две
 очереди, bindings и минимальные permissions. Запуск процесса остаётся отдельной
@@ -72,9 +76,9 @@ SQL/Rabbit identities и очередей остаётся администра�
 ## Проверки
 
 `ChildInfrastructurePostgresTest` использует собственную nonce-checked БД:
-Docker PostgreSQL16 по умолчанию либо `-Dinfra288.jdbc=jdbc:postgresql://127.0.0.1:<port>/infra288`
+Docker PostgreSQL 16 по умолчанию либо `-Dinfra288.jdbc=jdbc:postgresql://127.0.0.1:<port>/infra288`
 и `-Dinfra288.nonce=<32 hex>`. Native кластер должен быть одноразовым, с пользователем
-`infra_test`, trust на loopback только для test-admin (children — SCRAM), портом выше1024 кроме5432 и таблицей
+`infra_test`, trust на loopback только для test-admin (children — SCRAM), портом выше 1024 кроме 5432 и таблицей
 `infra288_owner(nonce text)` с этим nonce. Рабочий datasource не загружается.
 Broker проверки `ChildRabbitProvisionerTest` используют только stateful loopback
 HTTP double. Это не приёмка настоящего RabbitMQ или сообщений Telegram/MAX.

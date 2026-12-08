@@ -1,5 +1,11 @@
 # Neutral Ops R10 — главная, кнопки диалогов и заметки с фото
 
+> **Историческая заметка о выпуске.** Статус проверен 08.12.2026.
+> Описания image, схемы, файлов и выполненных тестов относятся к указанному
+> в тексте срезу. Они не являются текущей конфигурацией или командой deploy.
+> Текущий интерфейс: [руководство оператора](../operator-guide.md);
+> процедура выпуска: [runbook](../runbooks/production-launch-checklist.md).
+
 23.10.2026 · задача 01-281 · `🟣`, ожидается ручная проверка новых изменений.
 
 ## Что изменено
@@ -112,9 +118,9 @@ resize-ручка, CRLF form submission и offscreen мобильный sidebar.
 реальной отправки сообщений или смены пароля.
 
 Снимки:
-[главная](../../spring-panel/target/neutral-ops-r10-acceptance/home-dark-1440.png),
-[заметка с фото](../../spring-panel/target/neutral-ops-r10-acceptance/note-photo-dark-1440.png),
-[поиск в диалоге](../../spring-panel/target/neutral-ops-r10-acceptance/dialog-notes-dark-1440.png).
+главная (исторический локальный артефакт, в репозиторий не входит),
+заметка с фото (исторический локальный артефакт, в репозиторий не входит),
+поиск в диалоге (исторический локальный артефакт, в репозиторий не входит).
 
 Артефакты в `spring-panel/target/neutral-ops-r10-{acceptance,qa,states,feedback,style-audit}/`
 не коммитятся. Воспроизведение после MVC capture:
@@ -159,56 +165,3 @@ Workers остались на `sha256:97ccb6fc7a34ae77af2eb7f264c49d866539357106
 Пакетирование/deploy scripts — `spring-panel/target/neutral-ops-r10-image/`.
 Требуется ручная проверка владельцем после Ctrl+F5, включая реальные доступы
 и загрузку фото в своём рабочем контуре. Staging/commit/push/приёмка не выполнялись.
-
-## Файлы и фиксация
-
-Точный scope — 29 файлов. Не использовать `git add .`.
-Перед staging проверьте, что index не содержит чужих изменений.
-
-```powershell
-$uiFiles = @(
-  'ai-context/changelog/2026-10-23_104736_home-pulse-notes-r10.md'
-  'ai-context/tasks/task-details/01-281.md'
-  'docs/ui/neutral-ops-home-notes-r10.md'
-  'spring-panel/src/main/java/com/example/panel/controller/DialogsController.java'
-  'spring-panel/src/main/java/com/example/panel/controller/HomeController.java'
-  'spring-panel/src/main/resources/scss/app.scss'
-  'spring-panel/src/main/resources/scss/app/_home.scss'
-  'spring-panel/src/main/resources/static/css/app.css'
-  'spring-panel/src/main/resources/static/js/dialogs-details-runtime.js'
-  'spring-panel/src/main/resources/static/js/home-pulse.js'
-  'spring-panel/src/main/resources/static/js/knowledge-note-content.js'
-  'spring-panel/src/main/resources/static/js/knowledge-notes.js'
-  'spring-panel/src/main/resources/templates/dialogs/index.html'
-  'spring-panel/src/main/resources/templates/fragments/navbar.html'
-  'spring-panel/src/main/resources/templates/home/index.html'
-  'spring-panel/src/main/resources/templates/knowledge/note-editor.html'
-  'spring-panel/src/test/java/com/example/panel/controller/HomeControllerWebMvcTest.java'
-  'spring-panel/src/test/java/com/example/panel/controller/HomePulseTest.java'
-  'spring-panel/src/test/java/com/example/panel/runtime/DialogKnowledgeNotesSourceContractTest.java'
-  'spring-panel/src/test/java/com/example/panel/runtime/DialogsColumnWidthsUiSourceContractTest.java'
-  'spring-panel/src/test/java/com/example/panel/runtime/UiNavigationDialogsSourceContractTest.java'
-  'spring-panel/src/test/java/com/example/panel/storage/KnowledgeNotePhotoPersistencePostgresqlTest.java'
-  'spring-panel/src/test/java/com/example/panel/ui/NeutralOpsPageFamiliesWebMvcTest.java'
-  'spring-panel/src/test/js/dialog-details-query-api-r50.test.js'
-  'spring-panel/src/test/js/knowledge-note-content.test.cjs'
-  'tools/neutral-ops-feedback-qa.cjs'
-  'tools/neutral-ops-home-notes-qa.cjs'
-  'tools/neutral-ops-qa.cjs'
-  'tools/neutral-ops-source-audit.cjs'
-)
-git status --short
-if (@(git diff --cached --name-only).Count -ne 0) { throw 'Сначала проверьте существующий index' }
-git add -- $uiFiles
-if ($LASTEXITCODE -ne 0) { throw 'git add failed' }
-git diff --cached --check
-if ($LASTEXITCODE -ne 0) { throw 'staged diff check failed' }
-git diff --cached --name-only
-$actual = @(git -c core.quotePath=false diff --cached --name-only)
-if ($actual.Count -ne $uiFiles.Count -or @(Compare-Object $actual $uiFiles).Count -ne 0) {
-    throw 'Staged paths отличаются от ожидаемого scope'
-}
-git commit -m 'feat(ui): добавить пульс панели и фотографии в заметках #ai'
-# Только после успешного commit:
-git push
-```

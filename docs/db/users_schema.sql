@@ -1,3 +1,8 @@
+-- ИСТОРИЧЕСКИЙ SQLITE SNAPSHOT. Статус проверен 08.12.2026.
+-- Не выполнять в PostgreSQL и не использовать для bootstrap.
+-- Актуальная схема: spring-panel/src/main/resources/db/migration/postgresql/.
+-- Владельцы и миграции: docs/database_distribution.md и docs/db/migration-guide.md.
+
 CREATE TABLE users (
         id INTEGER PRIMARY KEY,
         username TEXT UNIQUE,

@@ -1,6 +1,10 @@
 # Iguana production observability contour
 
-Актуально на `2026-08-26`.
+> Проверка документа по исходникам: **08.12.2026**. Датированные результаты
+> и advisories ниже относятся к своему срезу, а не к текущему серверу.
+> Перед применением сверяйте выбранный commit, фактическую конфигурацию и состояние.
+
+Контракт сверяется с конфигурацией и scripts выбранного выпуска.
 
 ## Назначение
 
@@ -18,7 +22,8 @@ Application-side foundation (Actuator, Micrometer, Prometheus registry, SLI/SLO)
 - RabbitMQ built-in Prometheus endpoint;
 - MinIO internal Prometheus endpoint.
 
-`panel-web` и `ops-worker` продолжают использовать один backend image, но
+`panel-web` и `ops-worker` собираются из backend artifact, но могут иметь
+разные установленные digests при точечных выпусках. При этом
 Prometheus собирает каждый replica независимо через Docker DNS A-record discovery.
 Метрики Spring уже содержат `runtime_role` и `instance_id`, поэтому replica-level
 диагностика не зависит от container name.
@@ -63,7 +68,7 @@ PowerShell:
 .\scripts\docker-production-up.ps1 `
   -Observability `
   -WebReplicas 2 `
-  -WorkerReplicas 2 `
+  -WorkerReplicas 1 `
   -Build
 ```
 
@@ -73,7 +78,7 @@ observability:
 ```powershell
 .\scripts\docker-production-up.ps1 `
   -Observability -Edge -Telegram `
-  -WebReplicas 2 -WorkerReplicas 2
+  -WebReplicas 2 -WorkerReplicas 1
 ```
 
 Linux/macOS:
@@ -82,7 +87,7 @@ Linux/macOS:
 ./scripts/docker-production-up.sh \
   --observability \
   --web-replicas 2 \
-  --worker-replicas 2 \
+  --worker-replicas 1 \
   --build
 ```
 
@@ -158,10 +163,12 @@ observability/prometheus/rules/iguana-alerts.yml
 - PostgreSQL/Redis/RabbitMQ/MinIO metrics availability;
 - Loki/Alloy availability.
 
-Alertmanager в этом slice является durable aggregator/state owner. Его default
-receiver намеренно не содержит нового внешнего webhook/SMTP secret. Реальную
-наружную доставку нужно подключать через уже утвержденный Iguana notification
-boundary, а не заводить ad-hoc credential в infrastructure YAML.
+Alertmanager передаёт `high|critical` события во внутренний endpoint Iguana;
+secrets мессенджеров остаются в приложении. Bearer token читается из отдельного
+read-only secret file, публичный ingress закрыт. Это уже реализованный маршрут,
+а не будущая настройка: [доставка алертов](alertmanager-incident-delivery.md).
+Продуктовые уведомления/эскалации имеют собственную policy; severity Alertmanager
+не является глобальным фильтром всех уведомлений панели.
 
 ## Logs
 
@@ -208,6 +215,5 @@ Smoke проверяет:
 - наличие minimum one healthy WEB target and one healthy WORKER target;
 - Grafana health API.
 
-До реального Docker smoke задача `01-194` остаётся `🟡`.
-После automated runtime verification AI может поставить только `🟣`.
-`🟢` — только после ручной проверки пользователя.
+Результат smoke фиксировать для конкретного source/image и выбранного контура.
+Он не заменяет ручную проверку интерфейса и реальной доставки уведомления.

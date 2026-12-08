@@ -1,6 +1,10 @@
 # Изолированная приёмка доставки feedback
 
-Модуль включается явно и исключён из обычного reactor `java-bot`. Сначала нужно
+> Проверка документа по исходникам: **08.12.2026**. Датированные результаты
+> и advisories ниже относятся к своему срезу, а не к текущему серверу.
+> Перед применением сверяйте выбранный commit, фактическую конфигурацию и состояние.
+
+Текущая сборка требует JDK 25. Модуль включается явно и исключён из обычного reactor `java-bot`. Сначала нужно
 скомпилировать Java-классы панели из **того же checkout**, затем использовать
 репозиторный Maven wrapper с профилем `feedback-chain-acceptance`, выбором
 `:bot-feedback-acceptance` и `-am test`. Модуль не копирует Sass/assets,
@@ -73,7 +77,7 @@ provider message ID до final delivered. `FeedbackReceiptRecoveryTest` пров
 нового admission/SDK; потерянный ответ без квитанции остаётся blocked. Журнал
 не является подтверждением чтения клиентом и не открывает повторную отправку.
 
-## R265: аварийное завершение отдельной delivery JVM
+## Историческая приёмка R265: аварийное завершение отдельной delivery JVM
 
 `FeedbackProcessRestartTest` запускает test-only `FeedbackProcessWorker` в
 отдельной JVM с heap96/Metaspace96MiB. В ней работают production listener,
@@ -108,7 +112,7 @@ application YAML или shared-config. Разрешены только isolated 
 owned schema и фиксированные фиктивные credentials. Main/product код не меняется,
 выпуск test-only модуля в runtime image запрещён; rebuild/restart стенда не нужен.
 
-## R266: сохранение ответа на запрос оценки
+## Историческая приёмка R266: сохранение ответа на запрос оценки
 
 `FeedbackRatingCallbackTest` связывает доставленный prompt с общим bot
 `FeedbackService`, настоящими signed HTTP read/write clients и backend
@@ -150,45 +154,28 @@ launcher/всей fleet или приёмка S6. Это реальный proces
 права, схемы и очереди не меняются. Старые children нельзя смешивать с новой ledger
 логикой; выпуск/откат требуют отдельного schema/backup/cold-fleet gate.
 
-## MAX followup media: текущий запуск R299 (исходная матрица R287/R292)
+## MAX media и child principal: текущий runner
 
-Подготовлены42 media +15 principal случаев PostgreSQL/Rabbit: published BUSINESS/GENERAL batch,
-whole-batch rollback, duplicate/requeue после committed write, real advisory
-quota race и PostgreSQL JSONB outbox lookup. Fixture использует narrow JDBC
-repository adapters и production services/transactions; это не полный JPA/Boot,
-MAX SDK, Redis session, process kill или live acceptance.
-
-R297 на другой runtime-машине:34 contracts и15 Docker principal IT GREEN,
-MAX42 не стартовали из-за internal-only port publication. R298 исправляет fixture:
-69 local contracts/3 suites GREEN, включая35 новых topology/inspect cases. Docker
-здесь недоступен, исправленный MAX42 ещё **не выполнен**. Это не runtime change.
-
-R299 дополнительно исправляет backend channel-lock upgrade:6 старых реальных
-deadlocks,66 новых PG cases GREEN для Telegram/VK/MAX × BUSINESS/GENERAL.
-Actual MAX fixture channel/active JDBC adapters используют typed Mockito
-arguments;6 новых contracts ловят прежний Long/String→Object[] ClassCastException.
-Сейчас75 contracts/4 suites GREEN, полный57 Docker IT ещё не запускался по
-ответу пользователя09 ноября. Runner сам не выпускает новый backend в runtime.
-
-Нужны JDK17 в PATH и запущенный локальный Linux Docker engine. После commit/push
-и обновления checkout, из корня репозитория:
+Для текущего source нужны JDK 25 в PATH и локальный Linux Docker engine.
+Из корня отдельного clean checkout:
 
 ```powershell
-powershell -NoProfile -File .\java-bot\bot-feedback-acceptance\run-max-media-acceptance.ps1
+powershell.exe -NoProfile -File .\java-bot\bot-feedback-acceptance\run-max-media-acceptance.ps1
 ```
 
-Оператор собирает отдельный detached checkout, сначала панель и75 contracts,
-затем раздельно42 media и15 principal IT (API1.44 для Docker29). Application YAML/.env/Compose/working targets не используются.
-Endpoint overrides старого feedback fixture не читаются: только собственные
-nonce-labelled PostgreSQL/Rabbit/internal service network, отдельный ограниченный
-Socat relay/ingress network, random loopback ports только relay на127.0.0.1 и
-фиктивные credentials. Test images могут скачиваться при первом запуске.
-Прежние containers/config hashes проверяются после cleanup.
+Runner проверяет contracts, затем отдельно media и principal IT. На текущей
+ревизии phase marker — R301; старые 34/69/75 counts относились к предыдущим
+версиям fixture. Не объявлять новый прогон GREEN по старому отчёту.
+Для принятия нужны нулевые failures/errors/skips, `IntegrationPassed=true`
+и `ExistingContainersUnchanged=true` в свежем `r292-proof.json`.
 
-Логи, включая failed/startup XML, и `r292-proof.json` (Phase=R299) останутся в новом `.tmp/r287-acceptance-*`.
-Успех полного запуска: `INTEGRATION_GREEN`,57 IT (42+15), failures/errors/skips0,
-`IntegrationPassed=true` и `ExistingContainersUnchanged=true`. Ошибка Docker
-не становится skip/success. `-ValidateOnly` запускает только compile/contracts
-и сохраняет `IntegrationPassed=null`; `-SelfTest` не запускает builds/Docker.
-Оба режима не заменяют интеграционный результат. Полный IT — отдельный явный
-`-Dtest=MaxFollowupMediaChainIT` с nonce от оператора; обычная сборка его не запускает.
+Fixture использует только свои nonce-labelled PostgreSQL/Rabbit, internal
+service network и ограниченный Socat relay/ingress network со случайными
+портами на 127.0.0.1. Application YAML/.env/рабочие targets не читаются;
+overrides старого feedback fixture не подставляются. Images могут скачиваться.
+Existing containers/config hashes сверяются после cleanup.
+
+`-ValidateOnly` выполняет compile/contracts, оставляя `IntegrationPassed=null`;
+`-SelfTest` не выполняет build/Docker. Логи и XML, включая failed/startup,
+сохраняются в собственном каталоге runner. Ошибка Docker не считается skip/успехом.
+Подробное поведение: [MAX media](../../docs/runbooks/max-linked-questionnaire-media.md).

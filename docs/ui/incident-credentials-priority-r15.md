@@ -1,5 +1,11 @@
 # Учётные данные и приоритет инцидента — R15
 
+> **Историческая заметка о выпуске.** Статус проверен 08.12.2026.
+> Описания image, схемы, файлов и выполненных тестов относятся к указанному
+> в тексте срезу. Они не являются текущей конфигурацией или командой deploy.
+> Текущий интерфейс: [руководство оператора](../operator-guide.md);
+> процедура выпуска: [runbook](../runbooks/production-launch-checklist.md).
+
 24.10.2026, задача 01-281. Статус 🟣: реализация и rollout завершены,
 рабочая authenticated-приёмка владельца остаётся. Commit/push не выполнялись.
 
@@ -135,45 +141,3 @@ node tools/incident-credentials-priority-qa.cjs
 его после следующего обычного refresh. Рабочие authenticated PATCH агент не
 выполнял; persistence/concurrency доказаны на isolated PostgreSQL и browser
 fixture, не выдаются за изменение реального инцидента пользователя.
-
-## Точные19 файлов и команды владельцу
-
-Следующий блок не запускался агентом. Сначала просмотрите diff. Он откажется
-смешивать изменения с уже существующим staging; commit/push — действие владельца.
-
-```powershell
-$r15Files = @(
-    'ai-context/changelog/2026-10-24_144925_incident-credentials-priority-r15.md',
-    'ai-context/rules/06-incident-readable-descriptions.md',
-    'ai-context/tasks/task-details/01-281.md',
-    'docs/ui/incident-credentials-priority-r15.md',
-    'spring-panel/src/main/java/com/example/panel/repository/IncidentRepository.java',
-    'spring-panel/src/main/java/com/example/panel/service/CredentialRotationRegistryService.java',
-    'spring-panel/src/main/java/com/example/panel/service/IncidentService.java',
-    'spring-panel/src/main/resources/static/js/credential-rotation-monitoring.js',
-    'spring-panel/src/main/resources/static/js/incident-descriptions.js',
-    'spring-panel/src/main/resources/static/js/incidents-workbench.js',
-    'spring-panel/src/main/resources/templates/analytics/credential-rotation.html',
-    'spring-panel/src/main/resources/templates/incidents/index.html',
-    'spring-panel/src/test/java/com/example/panel/service/CredentialRouteApplicabilityTest.java',
-    'spring-panel/src/test/java/com/example/panel/service/IncidentClosurePostgresqlTest.java',
-    'spring-panel/src/test/java/com/example/panel/service/IncidentPriorityPostgresqlTest.java',
-    'spring-panel/src/test/java/com/example/panel/ui/IncidentWorkbenchCredentialRotationUiContractTest.java',
-    'spring-panel/src/test/js/incident-credentials-r15.test.js',
-    'spring-panel/src/test/js/incident-descriptions-r13.test.js',
-    'tools/incident-credentials-priority-qa.cjs'
-)
-git status --short
-$alreadyStaged = @(git diff --cached --name-only)
-if ($alreadyStaged.Count -ne 0) { throw 'Сначала разберите существующий staging.' }
-git add -- $r15Files
-if ($LASTEXITCODE -ne 0) { throw 'git add failed' }
-git diff --cached --check
-if ($LASTEXITCODE -ne 0) { throw 'Staged diff check failed' }
-$r15Staged = @(git diff --cached --name-only)
-git diff --cached --name-only
-if ($r15Staged.Count -ne $r15Files.Count -or @(Compare-Object $r15Files $r15Staged).Count -ne 0) { throw 'Staging manifest mismatch' }
-git commit -m "fix(incidents): уточнить учётные данные и сохранить ручной приоритет #ai"
-if ($LASTEXITCODE -ne 0) { throw 'Commit failed' }
-git push
-```

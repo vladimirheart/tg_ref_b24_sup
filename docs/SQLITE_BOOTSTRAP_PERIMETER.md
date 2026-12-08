@@ -1,23 +1,17 @@
-# Retired SQLite perimeter after PostgreSQL-only cutover
+# Граница исторических SQLite-данных
 
-This path is retained as a navigation anchor for older task/changelog links. It is not a live bootstrap guide.
+Проверено 08.12.2026. Рабочий SQL runtime — только PostgreSQL.
 
-## Current relational-storage contract
+Приложение и дочерние боты не создают SQLite datasource. Режима
+`APP_DB_MODE=worker` и временного bot-worker SQLite-хранилища нет.
+Если инфраструктура недоступна, штатный запуск завершается ошибкой;
+новая локальная БД не создаётся. Поддерживаемого live import/bootstrap
+из старых `.db` в обычном запуске нет.
 
-- Canonical business/runtime SQL storage is PostgreSQL.
-- `spring-panel`, `java-bot` and dynamic bot children do not create or select a SQLite datasource.
-- There is no `APP_DB_MODE=worker` database mode and no temporary bot-worker SQLite store.
-- There is no first-party legacy SQLite import/recovery bootstrap in the normal repository workflow.
+SQLite может встречаться в датированных аудитах, schema/log snapshots,
+изолированных исторических fixtures и отрицательных тестах запрета режима.
+Наличие таких файлов не меняет startup behavior. SQL-снимки в `docs/db`
+снабжены историческими пометками и не применяются к PostgreSQL.
 
-## Residual references that may remain
-
-SQLite references are acceptable only when they are clearly one of these:
-
-- historical task/changelog or incident evidence;
-- historical schema/log snapshots;
-- test fixtures that do not create a live runtime datasource;
-- negative-contract tests proving that non-PostgreSQL modes are rejected.
-
-Legacy `*.db` files, if retained for audit/history, are evidence only. Their presence must never change startup behavior or become a fallback datasource.
-
-For the current production ownership model use `database_distribution.md` and the production runbooks.
+См. [текущее хранение](database_distribution.md),
+[миграции](db/migration-guide.md) и [архивы восстановления](architecture/recovery-archive.md).

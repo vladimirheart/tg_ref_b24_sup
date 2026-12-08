@@ -1,4 +1,10 @@
 # Архитектурный аудит проекта Iguana CRM
+
+> **Исторический документ: архитектурный аудит апреля.** Статус проверен 08.12.2026.
+> Сохранены оценки, варианты и результаты исходного среза; они не описывают
+> текущую установку. Старые SQLite/JDK/role/retention инструкции не применять
+> к рабочему контуру. Пункты плана не считаются выполненными по этому тексту.
+> Актуальное состояние: [обзор](CURRENT_PROJECT_DOCUMENTATION.md); выпуск: [runbook](runbooks/production-launch-checklist.md).
 **Дата:** 8 апреля 2026  
 **Статус:** Исторический snapshot; текущее runtime/storage состояние superseded последующими задачами, включая `01-277`.
 **Актуализация:** 9 апреля 2026 (см. `docs/ARCHITECTURE_AUDIT_VALIDATION_2026-04-09.md`)  
@@ -1153,7 +1159,7 @@ integration-сценария поверх users/settings runtime boundary всё
 
 - следующим более широким пакетом этот tail тоже вынесен из
   SlaEscalationWebhookNotifier: новый SlaRoutingPolicyService теперь
-  держит uildRoutingPolicySnapshot(...), uildRoutingGovernanceAudit(...)
+  держит \buildRoutingPolicySnapshot(...), \buildRoutingGovernanceAudit(...)
   и связанный rule-definition/governance helper слой; сам notifier после этого
   сжат уже примерно до 350 строк и перестал быть главным runtime hot spot.
 - после этого основной remaining риск в notifier/runtime boundary смещён в

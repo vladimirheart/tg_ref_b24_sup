@@ -1,137 +1,47 @@
-# Изолированные transport principals дочерних ботов — R291
+# Изоляция транспортных доступов child-ботов
 
-Новый source 01-288 автоматизирует подготовку новых каналов после выпуска backend
-с V94. См. [автоматическая подготовка](automatic-bot-infrastructure.md).
-Приведённые ниже ручные команды остаются инструкцией для прежних сборок и
-контролируемых административных операций; существующие principals не пересоздаются.
+Проверено по исходникам 08.12.2026. Нормальный путь подготовки новых каналов —
+[автоматическая инфраструктура](automatic-bot-infrastructure.md). Ручная
+процедура ниже нужна для контролируемого администрирования и старых сборок;
+её не нужно повторять для уже подготовленного канала.
 
-R301: полный изолированный gate выполнен —90 contracts +42 MAX PG/Rabbit
-+15 principal IT GREEN, failures/errors/skips0. Production code/образы прежние.
-После восстановления Docker61 live access checks GREEN, health/readinessUP,
-production-readiness ready, DLQ0; bot-runner restart1, web/worker restart0.
-Это не live provider/S6 приёмка и не повторный provision/migration.
+## Контракт
 
-R295: операторские действия только из панели; child больше не получает
-reopen/activity/relay/operator-edit/support-chat mutations. Новые backend и
-children нужны совместно; [контракт и приёмка](panel-only-operator-actions.md).
+В RabbitMQ-режиме launcher передаёт отдельные API/SQL/Rabbit credentials
+для canonical platform/channel. SQL и Rabbit login — `iguana_child_<channelId>`.
+Ключи выводятся в разных HMAC domains; они не взаимозаменяемы. Master/signing
+configuration должна проходить startup validation. Общие control-plane
+credentials и broker management credentials в child не передаются.
 
-R294 подключает legacy Telegram/VK service-chat summary/relay/unblock/digest
-к тому же signed exact recipient gate, включая Telegram files и fallback.
-Инструкция новой сборки и приёмки: [legacy notifications](legacy-support-chat-delivery.md).
-Build R296 содержит R292/R294/R295; на рабочем тестовом экземпляре они
-активированы в R297. R300 дополнительно выпустил backend lock fix R299 на
-panel-web/ops-worker, сохранив прежний bot-runner и3 children.
-См. [актуальный checkpoint](../../ai-context/tasks/task-details/01-278.md#runtime-r300--2026-11-09-backend-r299-с-исправлением-deadlock-выпущен).
+Backend проверяет подпись, enabled principal, активный channel/platform и
+точный owner/root до replay и ingestion. Служебная отправка дополнительно
+проверяет текущий exact support_chat_id. SQL child имеет FORCE RLS только
+на transport tables, без business tables/DDL/memberships/BYPASSRLS. V103
+поднимает лимит управляемого SQL-login до 20; это не число диалогов.
 
-R292 добавляет linked MAX media и требует также V87; см.
-[max linked media](max-linked-questionnaire-media.md). Ниже transport contract R291.
+AMQP содержит broker-validated user_id и независимую подпись bytes.
+Configure запрещён, write только в inbound exchange, read только своей
+outbound queue, без admin/impersonator tags. Startup проверяет реальные
+права. Снятие доступа не разрешает повтор provider send и не мешает
+сохранить положительную квитанцию уже принятой отправки.
 
-Это повторно используемая инструкция выпуска. Исторический source R291 был
-подготовлен в другой сессии; R297 выполнен на Windows-машине рабочего тестового
-экземпляра. V86/V87 и SQL/Rabbit principals Telegram1/3 и MAX2 уже применены,
-backend и3 children обновлены. Не создавать роли и не повторять миграции только
-из-за старых source checkpoints. Текущий полный Compose snapshot —
-releases/r300-e661588b5-20261109/private/compose.final.json; backups R297 сохранены
-в releases/r297-activation-20261106/private вне Git. Flags прежние, общий
-PG/Rabbit/media/provider/S6 gate ещё не закрыт. Исторический S2B снят R190.
+Это изоляция transport API/SQL/Rabbit, а не полная OS/Redis/storage sandbox.
+Операторские команды из групп отключены:
+[panel-only-operator-actions.md](panel-only-operator-actions.md).
 
-R298 исправляет MAX acceptance fixture для Docker29 с сохранением internal
-service network. R301 завершил общий42+15 gate после исправления inspection
-serializer/query bridge и точных duplicate-root rejection assertions.
-[Команда и границы проверки](max-linked-questionnaire-media.md#исправленная-инфраструктура-r298).
-Это только test tooling: рабочие backend/bots перезапускать или provisioning
-повторять не требуется; текущие runtime images/Compose соответствуют R300.
+## Перед сменой контракта или credentials
 
-## R299: одновременные selected-media записи
+Сохранить source/images, конфигурацию, DB backup и broker definitions.
+Остановить intake/старых child штатно, разобрать outbox/ledger/receipts,
+дождаться согласованного drain. Master, platform и signing secret нельзя
+менять независимо от подписанных сохранённых событий и существующих roles.
+Миграции выполняет db-migrate; затем совместимые backend и child artifacts.
+Не выдавать общие/расширенные права для обхода startup failure.
 
-Child principal удерживает channel/principal FOR SHARE до конца ingress
-transaction. Selected media verifier сохраняет FOR UPDATE для ticket/active,
-но канал читает с FOR SHARE. Повышать channel lock до FOR UPDATE в этом пути
-нельзя: параллельные ingress одного канала взаимно блокируют такое повышение.
-Advisory lock по точному legacy ticket ID сохраняется; последнее свободное
-место в quota выдаётся одному событию. Чужие roots не сериализуются общим
-исключительным channel lock. Изменение platform/is_active и principal revoke
-по-прежнему ждёт окончания текущей транзакции.
-Семантика row locks: [PostgreSQL16](https://www.postgresql.org/docs/16/explicit-locking.html#LOCKING-ROWS).
-
-Proof R299: старый source —6 real deadlocks; новый —66 PG cases для Telegram/VK/
-MAX × BUSINESS/GENERAL без ошибок. Проверены параллельные roots, последний slot,
-реальные DB platform/active/principal/root-channel/business/status changes после
-раннего admission, blocked channel UPDATE во время actual byte read до commit,
-повтор processed event после пересоздания production services без второго file
-read/history/metadata. Узкие JDBC repository adapters, настоящие principal/
-listener/ingestion/transaction/storage/metadata/inbox; это не live broker/SDK,
-Redis/session/process restart и не вся cross-platform приёмка. Всего397 targeted
-JVM cases/13 suites, включая79 actual SQL cases и75 acceptance contracts GREEN.
-
-Source R299 сам не выполнял deployment. R300 на текущей Windows runtime-машине
-пересобрал и обновил panel-web/ops-worker до e661588b5/image348066da11f5,
-включая inbound worker.313 свежих targeted tests/8 suites GREEN,79 actual PG.
-API/DTO/child JAR/schema/flags прежние; V86/V87/provision повторять не нужно.
-Actual Compose — R300 private/compose.final.json, не старый R297/R280 override.
-Bot-runner и3 children не перезапускались; provider send не проверялся.
-
-MAX acceptance adapters также исправлены: generic Mockito argument больше не
-приводится к Object[] на JDBC varargs границе. Текущий runner R301 ожидает90
-contracts и прежние42+15 IT. Два duplicate-root cases требуют точный R291
-AmqpRejectAndDontRequeueException до inbox; отсутствие history/metadata и
-неизменность active profile проверяются. Полный gate R301 GREEN.
-[Команда](max-linked-questionnaire-media.md#r299-sql-concurrency-и-jdbc-adapters).
-
-## Что меняется
-
-В режиме `rabbitmq` launcher больше не передаёт child общий control-plane API
-token, SQL login или RabbitMQ login. Для canonical channel ID/platform он
-вычисляет отдельные API/SQL/Rabbit credentials. SQL и Rabbit login имеют вид
-`iguana_child_<channelId>`. API token содержит platform/channel и отдельный MAC.
-Три ключа имеют разные HMAC domains; одинаковый master не делает их взаимозаменяемыми.
-Настроенный signing secret должен содержать не менее 32 символов; если он пуст,
-это требование относится к master token. Слабая конфигурация останавливает запуск.
-
-Backend проверяет подлинность child, активную canonical channel/platform и
-`bot_child_principals.enabled` в owning transaction до idempotency replay.
-Доступ к root ограничен каналом; история и unblock summary фильтруются в SQL
-до LIMIT. Отправка в служебный чат дополнительно требует текущего точного
-`support_chat_id`; локальный снимок не даёт права послать в старый чат.
-
-V86 включает FORCE RLS на трёх transport tables. Child не получает business
-tables, DDL, role memberships или BYPASSRLS. Startup проверяет фактический SQL
-login/привилегии до запуска обработчиков. Отзыв запрещает новые действия, но
-не мешает сохранить положительную квитанцию уже принятой провайдером отправки.
-Неизвестный исход не даёт права повторной отправки.
-
-AMQP publication имеет `user_id`, который брокер сопоставляет с publisher login,
-и независимую подпись исходных bytes. Backend повторно доказывает channel,
-platform, actual user и exact raw ticket root до ingestion. Ключ в AMQP не
-передаётся. У child нет broker management/impersonator tags или configure rights.
-Проверка `user_id` описана в [RabbitMQ validated user-id](https://www.rabbitmq.com/docs/validated-user-id),
-права ресурсов — в [RabbitMQ access control](https://www.rabbitmq.com/docs/3.13/access-control).
-
-Это изоляция transport API/SQL/Rabbit и соответствующих read/send paths.
-Она не является полной изоляцией ОС/Redis/object storage и не закрывает весь
-первый блок 01-278. MAX forwarded/reply media реализованы sourceR292; legacy
-Telegram/VK operator notifications подключены sourceR294. Остальные legacy/
-inbound group permissions закрыты R295; rollout и общая cross-platform restore/replay/
-rebind/provider приёмка остаются отдельно.
-
-## До выпуска на машине с проектом
-
-1. Зафиксировать source commit/image и отдельный rollback image для backend
-   panel-web/ops-worker и bot-runner/трёх bot jars. Сохранить backup БД и broker
-   definitions, текущие flags и конкретные Compose project/file/env-file.
-2. Отключить auto-start детей и остановить старый intake/детей штатным lifecycle.
-   Разобрать prepared/outbox/ledger/receipt по
-   [feedback delivery recovery](feedback-delivery-recovery.md). Дождаться drain
-   согласованных событий. Не очищать очереди, не публиковать старые события и
-   не повторять provider send автоматически.
-3. Убедиться, что все backend consumers и launcher будут использовать одни
-   точные master/signing secrets. Отдельная смена master, signing secret или
-   platform меняет производные credentials и подписи сохранённых событий.
-   Смешанный выпуск старых и новых детей не поддерживается: старые unsigned
-   inbound события новый backend отклоняет. V86 сама не создаёт LOGIN roles.
-4. Выполнить обычный согласованный backend rollout с V86 и auto-start=false.
-   Проверить Flyway success, доступность API и наличие трёх transport tables
-   с RLS. Только затем provision каждого канала и запуск новых детей.
+В selected-media транзакциях channel читается FOR SHARE, root — FOR UPDATE.
+Не повышать общий channel lock до UPDATE: параллельные ingress будут
+взаимно блокироваться. Проверить replay/rebind/revoke и JDBC release на
+изолированной PostgreSQL, затем отдельно provider smoke.
 
 ## Подготовка файлов для каждого канала
 
@@ -189,7 +99,7 @@ SQL выполняется одной транзакцией, требует exa
 ошибки без проверки роли/привязки. Не использовать `psql -a/-e` или statement
 logging для файла с credentials.
 
-В сборках до 01-288 каждый новый канал требует такого provision до первого запуска. Удаление
+В старых сборках без автоматической подготовки provision нужен до первого запуска. Удаление
 канала удаляет его binding в V86, закрывая API/новые SQL действия; SQL/Rabbit
 login автоматически не удаляется. Отзыв оставшихся подключений и удаление
 неиспользуемых identities выполняет администратор после разбора receipts/drain.
@@ -216,35 +126,20 @@ configure=`^$`, write только inbound exchange и read только own out
 канал. Проверить startup principal gate, обычный intake/ответ, историю только
 данного канала и отказ при чужом channel/root/service-chat. Затем остальные
 каналы и controlled revoke/rebind/restart. Зафиксировать фактические revisions,
-V86, результаты и flags в acceptance checkpoint. Файлы с credentials хранить
+версию схемы, результаты и flags в отчёте проверки. Файлы с credentials хранить
 с закрытыми ACL согласно принятой политике, отдельно от test evidence.
 
-## Автоматическая приёмка и rollback
+## Приёмка и rollback
 
-Для source R291 прошли 1023 JVM tests/43 suites, без failures/errors/
-skips: в том числе 55 SQL/API/inbound/Flyway cases, 8 scoped history SQL cases
-и 15 actual bot startup SQL cases на собственном native PostgreSQL16.15.
-Windows PowerShell5.1 generator checks — 14 GREEN; runner self-test GREEN.
-Loopback HTTP и provider doubles не означают live provider acceptance.
+Изолированные проверки выполняются на текущем source с JDK 25 и отдельным
+Docker/SQL fixture. Команда и ограничения runner:
+[MAX media](max-linked-questionnaire-media.md). Не смешивать прежние counts
+R291/R292/R299 с текущей матрицей R301; итог берётся из свежего отчёта.
+Проверять API/SQL/AMQP principals, replay и параллельный ingress отдельно
+от live provider доставки.
 
-MAX media PG/Rabbit gate остаётся `PENDING_DOCKER`: local engine недоступен.
-R292 расширяет прежние38 cases до42; новый source proof описан в связанном runbook.
-15 principal cases выполнены native, их Docker variant ещё не выполнялся.
-После пользовательского commit на машине с локальным Docker/JDK17:
-
-```powershell
-powershell.exe -NoProfile -File .\java-bot\bot-feedback-acceptance\run-max-media-acceptance.ps1
-```
-
-Оператор создаёт detached checkout и только свои nonce-labelled test containers;
-проверяет неизменность существующих. Текущий итог R292 — 34 contracts +42 media +15 principals,
-без skips, `r292-proof.json`, IntegrationTests=57. `-ValidateOnly` не закрывает
-integration gate. Он не выполняет rollout или операции с рабочими данными.
-
-При неуспехе остановить новый intake/детей, сохранить очередь/outbox/ledger/
-receipts и диагностические факты. Откатить согласованные backend/launcher/bot
-images по сохранённому plan при остановленных детях. Не удалять V86/principals/
-receipts, не выдавать старым детям общие backend credentials для обхода gate.
-Ротация существующих ролей и восстановление старых in-flight envelopes требуют
-отдельного проверенного плана; этот one-time provision их не делает. При
-неопределённом provider outcome повторная отправка запрещена до reconciliation.
+При неуспехе остановить новый intake/детей, сохранить outbox/ledger/receipts,
+вернуть совместимые backend/launcher/bot images по сохранённому плану.
+Не удалять schema/principals/receipts и не выдавать старым детям общий доступ.
+Ротация и восстановление старых in-flight envelopes требуют отдельного
+плана. Неопределённый исход не разрешает повторную отправку.

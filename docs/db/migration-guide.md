@@ -1,27 +1,31 @@
-# PostgreSQL schema and migration guide
+# Миграции PostgreSQL
 
-The project has one supported relational database: PostgreSQL. The canonical Flyway chain is:
+Актуально на 08.12.2026. Единственная рабочая SQL-цепочка находится в
+`spring-panel/src/main/resources/db/migration/postgresql` и управляется Flyway.
+Hibernate не создаёт/обновляет бизнес-схему (`ddl-auto: none`).
 
-`spring-panel/src/main/resources/db/migration/postgresql`
+## Изменение схемы
 
-## Runtime contract
+1. Добавьте новую версионированную SQL migration после существующих номеров.
+2. Не меняйте уже применённую migration ради совпадения checksum.
+3. Проверьте обновление существующей копии БД, constraints, данные и rollback.
+4. Проверьте все использующие схему роли и права scoped child principals.
+5. Применяйте schema change отдельным контролируемым этапом выпуска.
 
-Normal runtime uses `APP_DB_MODE=postgresql` together with the canonical `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME` and `SPRING_DATASOURCE_PASSWORD` values. `spring-panel`, `java-bot` and dynamic bot children do not select an alternative SQL vendor at runtime.
+В split-контуре one-shot `db-migrate` выполняется до сервисов. В локальном
+`all` startup семантика зависит от конфигурации роли; не запускайте две
+независимые цепочки создания schema. На ревизии документации последний SQL-файл
+имеет номер V112; установленное состояние подтверждает `flyway_schema_history`.
 
-## Adding a schema change
+Out-of-order отключён. Автоматический `repair` не является штатным способом
+скрыть несовпадение применённой схемы. Сначала установите причину расхождения.
+Старые SQLite/MySQL/Alembic команды не являются поддерживаемым production migration path.
 
-1. Add the next ordered migration under `spring-panel/src/main/resources/db/migration/postgresql`.
-2. Keep the migration valid for PostgreSQL; do not add parallel SQLite, MySQL or H2 migration chains.
-3. Keep schema ownership backend/Flyway-owned. Bot processes must not create or mutate the canonical business schema.
-4. Add or update PostgreSQL-compatible tests for the changed contract.
-5. Run Flyway validation and the relevant acceptance tests before rollout.
+## Проверка
 
-## Legacy database artifacts
+Проверяйте Flyway history/count/checksum до и после выпуска, восстановление
+backup и фактическую работу изменённых API/очередей. Тестовые миграции выполняйте
+на отдельной PostgreSQL. Наличие файла SQL не подтверждает его применение в рабочей БД.
 
-Legacy SQLite/MySQL/H2 references can remain only as explicit historical evidence, test fixtures or negative-contract assertions. The former SQLite exporter, Alembic compatibility workflow and MySQL-target commands are not a supported operational migration path in the current repository.
-
-If historical data ever requires a new recovery/import procedure, design it as a separate reviewed one-off PostgreSQL migration project. Do not re-enable a legacy runtime mode or restore retired migration tooling as part of normal startup.
-
-## Verification
-
-A valid change must leave PostgreSQL as the only live/selectable SQL backend, keep the PostgreSQL Flyway chain authoritative, and pass the targeted PostgreSQL acceptance contour.
+[Обзор хранилищ](../database_distribution.md) · [rehearsal](../runbooks/postgresql-cutover-rehearsal.md)
+· [выпуск](../runbooks/production-launch-checklist.md).

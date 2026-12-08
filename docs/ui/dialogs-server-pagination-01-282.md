@@ -1,5 +1,11 @@
 # 01-282 — серверная пагинация списка диалогов
 
+> **Историческая заметка о выпуске.** Статус проверен 08.12.2026.
+> Описания image, схемы, файлов и выполненных тестов относятся к указанному
+> в тексте срезу. Они не являются текущей конфигурацией или командой deploy.
+> Текущий интерфейс: [руководство оператора](../operator-guide.md);
+> процедура выпуска: [runbook](../runbooks/production-launch-checklist.md).
+
 Статус: 🟣 AI завершил; ручная приёмка пользователя ожидается. Дата: 26.10.2026.
 
 ## Результат
@@ -63,56 +69,3 @@
 ## Ручная приёмка
 
 Открыть `/dialogs`, при необходимости Ctrl+F5. Проверить переход страниц и размеры 20/100, поиск известного старого обращения по номеру, статус и SLA-фильтры. Открыть прямую ссылку на обращение вне текущей страницы; проверить его заметки/историю/ответ. Убедиться, что число «Мои диалоги» не уменьшается до размера страницы, закрепления сохраняются, групповой выбор не переносится на следующую страницу. Принятие задачи и переход в 🟢 выполняет пользователь.
-
-## Точный manifest и пользовательский commit/push
-
-Агент staging/commit/push не выполнял. Блок проверяет только эту задачу; при несовпадении остановиться и посмотреть пользовательские изменения.
-
-```powershell
-Set-Location C:\Users\SinicinVV\git_h\tg_ref_b24_sup
-$expected = @(
-  'ai-context/changelog/2026-10-26_154121_dialogs-server-pagination-01-282.md'
-  'ai-context/rules/07-dialog-list-pagination.md'
-  'ai-context/tasks/task-details/01-282.md'
-  'ai-context/tasks/task-list.md'
-  'docs/ui/dialogs-server-pagination-01-282.md'
-  'spring-panel/src/main/java/com/example/panel/controller/DialogListController.java'
-  'spring-panel/src/main/java/com/example/panel/controller/DialogsController.java'
-  'spring-panel/src/main/java/com/example/panel/model/dialog/DialogListPage.java'
-  'spring-panel/src/main/java/com/example/panel/model/dialog/DialogListQuery.java'
-  'spring-panel/src/main/java/com/example/panel/service/DialogListPageSql.java'
-  'spring-panel/src/main/java/com/example/panel/service/DialogListReadService.java'
-  'spring-panel/src/main/java/com/example/panel/service/DialogLookupReadService.java'
-  'spring-panel/src/main/java/com/example/panel/service/DialogSlaRuntimeService.java'
-  'spring-panel/src/main/resources/static/js/dialogs-list-runtime.js'
-  'spring-panel/src/main/resources/static/js/dialogs-my-dialogs-runtime.js'
-  'spring-panel/src/main/resources/static/js/dialogs.js'
-  'spring-panel/src/main/resources/templates/dialogs/index.html'
-  'spring-panel/src/test/java/com/example/panel/controller/DialogApiControllerWebMvcTest.java'
-  'spring-panel/src/test/java/com/example/panel/controller/DialogListControllerWebMvcTest.java'
-  'spring-panel/src/test/java/com/example/panel/controller/DialogsControllerWebMvcTest.java'
-  'spring-panel/src/test/java/com/example/panel/runtime/DialogListTimeZoneRenderingSourceContractTest.java'
-  'spring-panel/src/test/java/com/example/panel/runtime/DialogsColumnWidthsUiSourceContractTest.java'
-  'spring-panel/src/test/java/com/example/panel/service/DialogListPaginationPostgresqlTest.java'
-  'spring-panel/src/test/java/com/example/panel/service/DialogListReadServiceTest.java'
-  'spring-panel/src/test/java/com/example/panel/service/DialogSlaRuntimeServiceTest.java'
-  'spring-panel/src/test/js/dialog-ai-query-requests-r54.test.js'
-  'spring-panel/src/test/js/dialogs-pagination.test.js'
-  'tools/dialogs-pagination-qa.cjs'
-)
-git status --short
-if (@(git diff --cached --name-only).Count -ne 0) { throw 'В index уже есть изменения' }
-$actual = @(@(git diff --name-only) + @(git ls-files --others --exclude-standard) | Sort-Object -Unique)
-if (@(Compare-Object ($expected | Sort-Object) $actual).Count -ne 0) { throw 'Manifest изменился' }
-git add -- $expected
-if ($LASTEXITCODE -ne 0) { throw 'git add failed' }
-git diff --cached --check
-if ($LASTEXITCODE -ne 0) { throw 'cached diff check failed' }
-git diff --cached --name-only
-$staged = @(git diff --cached --name-only | Sort-Object)
-if (@(Compare-Object ($expected | Sort-Object) $staged).Count -ne 0) { throw 'Index не совпадает с manifest' }
-# После проверки staged списка выполнить вручную:
-git commit -m 'perf(dialogs): перенести пагинацию и фильтры на сервер #ai'
-if ($LASTEXITCODE -ne 0) { throw 'commit failed' }
-git push
-```

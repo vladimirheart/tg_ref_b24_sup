@@ -1,5 +1,11 @@
 # Async backend command boundary — pre-compose audit
 
+> **Исторический документ: инвентаризация до разделения Compose-ролей.** Статус проверен 08.12.2026.
+> Сохранены оценки, варианты и результаты исходного среза; они не описывают
+> текущую установку. Старые SQLite/JDK/role/retention инструкции не применять
+> к рабочему контуру. Пункты плана не считаются выполненными по этому тексту.
+> Актуальное состояние: [обзор](CURRENT_PROJECT_DOCUMENTATION.md); выпуск: [runbook](runbooks/production-launch-checklist.md).
+
 Date: 2026-08-26
 Task: 01-211
 Status: Phase C blocker inventory.

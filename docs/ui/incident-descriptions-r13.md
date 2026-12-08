@@ -1,5 +1,11 @@
 # Понятные описания инцидентов — R13
 
+> **Историческая заметка о выпуске.** Статус проверен 08.12.2026.
+> Описания image, схемы, файлов и выполненных тестов относятся к указанному
+> в тексте срезу. Они не являются текущей конфигурацией или командой deploy.
+> Текущий интерфейс: [руководство оператора](../operator-guide.md);
+> процедура выпуска: [runbook](../runbooks/production-launch-checklist.md).
+
 24.10.2026, задача 01-281; 🟣 — ручная приёмка владельца остаётся.
 
 ## Результат
@@ -104,31 +110,3 @@ node tools/neutral-ops-source-audit.cjs
 Приёмка: Ctrl+F5 на /incidents. Открыть transport, credential и Alertmanager
 инциденты; проверить понятные тексты, сохранённый технический оригинал,
 ручное описание и historical disclaimer закрытого инцидента.
-
-## Точный Git scope — 10 файлов
-
-Staging/commit/push не выполнялись. Не добавлять JAR/target/PNG/logs.
-
-```powershell
-$files = @(
-  'ai-context/changelog/2026-10-24_114000_incident-descriptions-r13.md'
-  'ai-context/rules/06-incident-readable-descriptions.md'
-  'ai-context/tasks/task-details/01-281.md'
-  'docs/ui/incident-descriptions-r13.md'
-  'spring-panel/src/main/resources/static/js/incident-descriptions.js'
-  'spring-panel/src/main/resources/static/js/incidents-workbench.js'
-  'spring-panel/src/main/resources/templates/incidents/index.html'
-  'spring-panel/src/test/js/fixtures/incident-descriptions-r13.cjs'
-  'spring-panel/src/test/js/incident-descriptions-r13.test.js'
-  'tools/incident-descriptions-qa.cjs'
-)
-if (@(git diff --cached --name-only).Count -ne 0) { throw 'Сначала проверьте уже staged изменения' }
-git status --short
-git add -- $files
-git diff --cached --check
-git diff --cached --name-only
-git commit -m 'fix(incidents): сделать описания проблем понятными #ai'
-git push origin main
-```
-
-Общий статус 01-281 остаётся 🟣; 🟢 выставляет владелец после своей проверки.

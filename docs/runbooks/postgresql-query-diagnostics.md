@@ -1,6 +1,10 @@
 # Диагностика SQL PostgreSQL
 
-Задача: `01-311`. Настройки действуют в production compose-контуре.
+> Проверка документа по исходникам: **08.12.2026**. Датированные результаты
+> и advisories ниже относятся к своему срезу, а не к текущему серверу.
+> Перед применением сверяйте выбранный commit, фактическую конфигурацию и состояние.
+
+Ниже — defaults production Compose. Их применение к существующей внешней БД проверяется отдельно.
 
 ## Что собирается
 
@@ -31,11 +35,11 @@ PostgreSQL с preload; приложение и child-боты не устана�
 5. Дождаться `healthy` и явно создать инфраструктурное расширение:
 
 ```powershell
-docker exec tg_ref_b24_sup-postgres-1 psql -U iguana -d iguana -v ON_ERROR_STOP=1 -f /docker-entrypoint-initdb.d/20-query-diagnostics.sql
+docker exec '<полный ID выбранного PostgreSQL container>' psql -X -U '<DB admin>' -d '<database>' -v ON_ERROR_STOP=1 -f /docker-entrypoint-initdb.d/20-query-diagnostics.sql
 ```
 
-Имя контейнера, база и admin role в примере относятся к текущему локальному
-контуру; для другой среды их необходимо получить из её фактического runtime.
+ID контейнера, database и admin role подставляются из выбранного runtime.
+Не передавать пароль в командной строке и не печатать environment.
 Обычный restart существующего контейнера не перечитывает command Compose.
 
 ## Проверка
@@ -85,7 +89,7 @@ SQL-агрегаты не включают ожидание соединения
 - Эти параметры переданы через command Compose; после изменения требуется
   пересоздать `postgres` тем же фактическим набором Compose-файлов.
 - Полный откат preload: последним Compose override вернуть сохранённый прежний
-  command. Для checkpoint этой задачи это `["postgres", "-c", "max_connections=550"]`.
+  command. Не подставлять command из старого checkpoint: сохранить все остальные параметры выбранной среды.
   Пересоздать только PostgreSQL и проверить readiness зависимых сервисов.
 - Удалять расширение для отключения сбора не требуется; данные приложения
   и Flyway остаются без изменений. Не очищать накопленную статистику без причины.

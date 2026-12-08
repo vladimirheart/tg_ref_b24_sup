@@ -1,5 +1,11 @@
 # Отсутствие новых данных не является инцидентом — R18
 
+> **Историческая заметка о выпуске.** Статус проверен 08.12.2026.
+> Описания image, схемы, файлов и выполненных тестов относятся к указанному
+> в тексте срезу. Они не являются текущей конфигурацией или командой deploy.
+> Текущий интерфейс: [руководство оператора](../operator-guide.md);
+> процедура выпуска: [runbook](../runbooks/production-launch-checklist.md).
+
 25.10.2026, задача01-281, 🟣. Выполнено и развёрнуто; commit/push не выполнялись.
 
 ## Изменённое поведение
@@ -126,54 +132,3 @@ JAR validation, deploy log и post-apply JS).
 в истории видны resolved и причина. В «Мониторинг» доступны три отдельные строки;
 проверить нужный режим. Рабочий policy PATCH агентом не выполнялся.
 Общий статус01-281 остаётся 🟣 до пользовательской приёмки.
-
-## Точные24 файлов и команды владельцу
-
-Запускать из корня после просмотра diff. Этот блок агентом не запускался.
-
-```powershell
-$r18Files = @(
-    'ai-context/changelog/2026-10-25_180156_incident-idle-checkpoint-policy-r18.md',
-    'ai-context/rules/05-monitoring-policy-and-employee-pickers.md',
-    'ai-context/rules/06-incident-readable-descriptions.md',
-    'ai-context/tasks/task-details/01-281.md',
-    'docs/ui/incident-idle-checkpoint-policy-r18.md',
-    'spring-panel/src/main/java/com/example/panel/service/IncidentMonitoringPolicyService.java',
-    'spring-panel/src/main/java/com/example/panel/service/IncidentRouteDeliveryOutboxService.java',
-    'spring-panel/src/main/java/com/example/panel/service/IncidentService.java',
-    'spring-panel/src/main/java/com/example/panel/service/integration/IntegrationTransportHealthSnapshotScheduler.java',
-    'spring-panel/src/main/java/com/example/panel/service/integration/IntegrationTransportIncidentMonitor.java',
-    'spring-panel/src/main/java/com/example/panel/service/integration/IntegrationTransportOpsService.java',
-    'spring-panel/src/main/resources/static/js/incident-descriptions.js',
-    'spring-panel/src/main/resources/static/js/incident-workbench-ui.js',
-    'spring-panel/src/main/resources/templates/incidents/index.html',
-    'spring-panel/src/test/java/com/example/panel/controller/IncidentPolicyAndUserOptionsWebMvcTest.java',
-    'spring-panel/src/test/java/com/example/panel/service/IncidentMonitoringPolicyServiceTest.java',
-    'spring-panel/src/test/java/com/example/panel/service/IncidentRouteDeliveryOutboxServiceTest.java',
-    'spring-panel/src/test/java/com/example/panel/service/MonitoringDirectionGuardsTest.java',
-    'spring-panel/src/test/java/com/example/panel/service/TransportIncidentNoisePostgresqlTest.java',
-    'spring-panel/src/test/java/com/example/panel/service/integration/IntegrationTransportIncidentMonitorTest.java',
-    'spring-panel/src/test/java/com/example/panel/service/integration/IntegrationTransportOpsServiceTest.java',
-    'spring-panel/src/test/js/incident-descriptions-r13.test.js',
-    'spring-panel/src/test/js/incident-runtime-monitors-r18.test.js',
-    'tools/incident-runtime-monitors-qa.cjs'
-)
-
-git status --short
-$alreadyStaged = @(git diff --cached --name-only)
-if ($alreadyStaged.Count -ne 0) { throw 'Сначала разберите существующий staging.' }
-
-git add -- $r18Files
-if ($LASTEXITCODE -ne 0) { throw 'git add failed' }
-
-git diff --cached --check
-if ($LASTEXITCODE -ne 0) { throw 'Staged diff check failed' }
-$r18Staged = @(git diff --cached --name-only)
-git diff --cached --name-only
-if ($r18Staged.Count -ne $r18Files.Count -or @(Compare-Object $r18Files $r18Staged).Count -ne 0) { throw 'Staging manifest mismatch' }
-
-git commit -m "fix(incidents): исключить простой курсоров и разделить проверки #ai"
-if ($LASTEXITCODE -ne 0) { throw 'Commit failed' }
-
-git push
-```

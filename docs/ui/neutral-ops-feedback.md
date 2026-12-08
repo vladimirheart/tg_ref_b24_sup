@@ -1,5 +1,11 @@
 # 01-281 — правки после визуальной приёмки (R8)
 
+> **Историческая заметка о выпуске.** Статус проверен 08.12.2026.
+> Описания image, схемы, файлов и выполненных тестов относятся к указанному
+> в тексте срезу. Они не являются текущей конфигурацией или командой deploy.
+> Текущий интерфейс: [руководство оператора](../operator-guide.md);
+> процедура выпуска: [runbook](../runbooks/production-launch-checklist.md).
+
 ## Результат
 
 - Раскрытие дерева локаций и меню действий строки диалога: 24×24 px для мыши,
@@ -82,34 +88,3 @@ Alias `iguana-panel:local` обновлён. Workers не перезапуска
 Flyway по-прежнему `81`; migrations, backfill и внешние бизнес-записи не выполнялись.
 Оба прежних rollback сохранены; откат не исполнялся. Задача остаётся `🟣` до
 повторной ручной проверки владельца.
-
-## Файлы и фиксация
-
-Staging, commit и push не выполнялись. Перед фиксацией убедитесь, что index не
-содержит чужих изменений. Ожидаемый scope — следующие 14 файлов:
-
-```powershell
-$uiFiles = @(
-  'spring-panel/src/main/resources/scss/app.scss'
-  'spring-panel/src/main/resources/scss/app/_neutral-ops-feedback.scss'
-  'spring-panel/src/main/resources/static/css/app.css'
-  'spring-panel/src/main/resources/static/js/dashboard-activity-trend.js'
-  'spring-panel/src/main/resources/templates/businesses/dialogs.html'
-  'spring-panel/src/main/resources/templates/dashboard/index.html'
-  'spring-panel/src/main/resources/templates/dialogs/index.html'
-  'spring-panel/src/main/resources/templates/settings/index.html'
-  'spring-panel/src/test/java/com/example/panel/runtime/DialogsColumnWidthsUiSourceContractTest.java'
-  'spring-panel/src/test/js/dashboard-activity-trend.test.cjs'
-  'tools/neutral-ops-feedback-qa.cjs'
-  'docs/ui/neutral-ops-feedback.md'
-  'ai-context/tasks/task-details/01-281.md'
-  'ai-context/changelog/2026-10-22_210827_neutral-ops-acceptance-feedback.md'
-)
-git status --short
-git add -- $uiFiles
-git diff --cached --check
-git diff --cached --name-only
-# Только если staged paths точно совпадают со списком выше:
-git commit -m 'fix(ui): доработать Neutral Ops по замечаниям приёмки #ai'
-git push
-```

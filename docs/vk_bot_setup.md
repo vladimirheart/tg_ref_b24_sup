@@ -1,29 +1,28 @@
-# 🔵 Настройка VK-бота (Java)
+# Настройка VK-канала
 
-## 1. Получите токен сообщества
+Актуально на 08.12.2026.
 
-- Перейдите в настройки сообщества VK → «Работа с API» → «Ключи доступа».
-- Создайте ключ с правами на сообщения.
+1. Подготовьте community credentials с нужными провайдеру правами сообщений.
+2. Создайте VK-канал в настройках панели; сохраните токен и идентификаторы
+   сообщества/маршрута в полях соответствующего адаптера.
+3. Назначьте анкету, бизнес/GENERAL policy и права операторов.
+4. Запустите child через штатный supervisor и проверьте его состояние.
 
-## 2. Задайте переменные окружения / канал
+Provider token не заменяет scoped SQL/Rabbit principal и internal auth.
+Ручные platform environment keys относятся к специальному runtime-сценарию;
+обычная настройка active channel выполняется через backend, без отдельной `.db`.
 
-Для ручного runtime используются platform-specific keys, например:
+Обычный supervisor-контур использует long-poll. Edge template сохраняет
+compatibility route `/webhooks/vk/<groupId>` → `bot-vk:8080/callbacks/vk/<groupId>`.
+Static bot-vk отсутствует в canonical Compose: этот route не является готовым
+relay к динамическому child. Для специального callback-развёртывания отдельно
+проверяются topology, confirmation/secret и единственный ingress owner.
+Не публикуйте child-порт напрямую и не запускайте два consumers одного канала.
 
-```bash
-export VK_BOT_ENABLED=true
-export VK_BOT_TOKEN="<your_vk_token>"
-export VK_GROUP_ID=123456
-export VK_OPERATOR_CHAT_ID=0
-```
+После запуска проверьте входящий текст до анкеты, саму анкету, создание и номер
+обращения, видимость в правильной очереди, следующий текст/файл и ответ оператора.
+Отказ API/прокси и неизвестный исход разбирайте по receipt/delivery state;
+повторная отправка не следует автоматически из тайм-аута панели.
 
-В штатном contour канал создаётся и настраивается через «Настройки → Каналы (боты)».
-
-## 3. Запуск через панель
-
-Выберите VK-канал и запустите bot runtime (в production этим владеет bot supervisor). Бот работает как отдельный Java process, но отдельная business SQLite БД для канала не создаётся: business state остаётся в canonical backend/PostgreSQL contour, а transport взаимодействует через текущий queue/API/JDBC contract согласно окружению.
-
-Legacy `bot-<channelId>.db` допускается только как import/diagnostic evidence и не является live source of truth.
-
-## 4. Проверка
-
-Отправьте сообщение в сообщество VK и проверьте, что обращение появляется в панели, а runtime/logs не показывают startup или delivery errors.
+[Runtime contract](BOT_RUNTIME_CONTRACT.md) · [public/internal boundary](integration-contract-hardening.md)
+· [ошибки файлов](runbooks/message-upload-errors.md).

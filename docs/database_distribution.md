@@ -1,36 +1,24 @@
-# Распределение БД в проекте Iguana
+# Данные и хранилища
 
-## Назначение документа
+Актуально на 08.12.2026.
 
-Этот документ фиксирует текущую PostgreSQL-only SQL topology после задачи `01-277`.
-
-## Production runtime
-
-PostgreSQL — единственная SQL/реляционная БД для `spring-panel`, `java-bot` и dynamic bot children. Canonical datasource contract задаётся через:
-
-- `APP_DB_MODE=postgresql`;
-- `SPRING_DATASOURCE_URL`;
-- `SPRING_DATASOURCE_USERNAME`;
-- `SPRING_DATASOURCE_PASSWORD`.
-
-`spring-panel` владеет Flyway schema lifecycle. Bot runtimes получают готовый PostgreSQL datasource contract и не выполняют schema bootstrap/migration.
-
-## Canonical ownership
-
-| Контур | Production owner | Runtime access |
+| Хранилище | Назначение | Входит в восстановление установки |
 | --- | --- | --- |
-| panel/business runtime | PostgreSQL | primary JPA + primary `JdbcTemplate` |
-| identity/auth | PostgreSQL | alias canonical primary datasource |
-| monitoring/read models | PostgreSQL | canonical runtime JDBC |
-| bot runtime | PostgreSQL | canonical datasource + queue/internal API boundary |
-| object passports | PostgreSQL | canonical panel datasource |
+| PostgreSQL | Обращения, сообщения/анкеты, пользователи, права, задачи, проекты, настройки доменов, audit/outbox/receipts, JDBC sessions | Да |
+| RabbitMQ | Очереди и состояние интеграционной доставки | Да, по согласованному recovery сценарию |
+| Redis | Координация, UI fanout, cache/временные sessions | По процедуре роли; не подменяет PostgreSQL |
+| S3/MinIO | Object data и metadata объектов | Да |
+| Каталог attachments | Существующие локальные вложения и поддерживаемые локальные paths | Да, пока есть используемые ссылки |
+| Shared config и encryption key | Конфигурация установки и доступ к encrypted credentials | Да, отдельно и приватно |
 
-Redis, RabbitMQ и MinIO/S3 остаются отдельными infrastructure boundaries и не являются SQL-БД.
+`spring-panel` владеет бизнес-схемой. Child-боты получают scoped transport
+principals и internal API, а не полный набор прав владельца БД.
+`db-migrate` — владелец schema migrations в разделённом Compose-контуре.
+Старые per-channel SQLite-файлы не выбираются как runtime fallback.
 
-## Cleanup status
+Отдельные Java DataSource aliases не доказывают существование отдельных живых
+SQLite-БД: смотрите фактическую PostgreSQL-конфигурацию и подключения.
+Один image/code checkout не содержит всех данных установки.
 
-В рамках `01-277` удалены альтернативные SQL runtime modes, legacy SQL import/recovery tooling, non-PostgreSQL migration chains и SQL test fixtures. Historical changelog/task records могут описывать прежнюю topology, но не являются runtime contract.
-
-## Operational rule
-
-Для production-проверки ориентируйтесь на фактический PostgreSQL datasource contract, readiness probes и container/process env. Любой selectable non-PostgreSQL SQL path считается regression.
+[Миграции](db/migration-guide.md) · [backup/restore](runbooks/production-backup-recovery.md)
+· [пути](database-paths.md) · [lifecycle](IGUANA_DATA_LIFECYCLE_AND_STORAGE_STRATEGY.md).

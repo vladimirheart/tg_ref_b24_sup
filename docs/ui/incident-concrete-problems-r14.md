@@ -1,5 +1,11 @@
 # Конкретные причины за счётчиками — R14
 
+> **Историческая заметка о выпуске.** Статус проверен 08.12.2026.
+> Описания image, схемы, файлов и выполненных тестов относятся к указанному
+> в тексте срезу. Они не являются текущей конфигурацией или командой deploy.
+> Текущий интерфейс: [руководство оператора](../operator-guide.md);
+> процедура выпуска: [runbook](../runbooks/production-launch-checklist.md).
+
 24.10.2026, задача 01-281, 🟣.
 
 ## Результат и границы
@@ -109,33 +115,3 @@ Generated CSS EOL-only noise не включать в commit.
 сравнить сохранённую проверку и датированную текущую выборку, открыть
 ошибочные записи/задачи кнопкой. Убедиться, что просмотр не запускает повторы.
 Само исправление старых ошибок и качества monitoring thresholds не входит в R14.
-
-## Точный Git scope —12 файлов
-
-Staging/commit/push не выполнялись. JAR/target/PNG/logs не добавлять.
-
-```powershell
-$files = @(
-  'ai-context/changelog/2026-10-24_121300_incident-concrete-problems-r14.md'
-  'ai-context/rules/06-incident-readable-descriptions.md'
-  'ai-context/tasks/task-details/01-281.md'
-  'docs/ui/incident-concrete-problems-r14.md'
-  'spring-panel/src/main/resources/static/js/incident-descriptions.js'
-  'spring-panel/src/main/resources/static/js/incidents-workbench.js'
-  'spring-panel/src/main/resources/templates/incidents/index.html'
-  'spring-panel/src/test/js/fixtures/incident-concrete-problems-r14.cjs'
-  'spring-panel/src/test/js/fixtures/incident-descriptions-r13.cjs'
-  'spring-panel/src/test/js/incident-concrete-problems-r14.test.js'
-  'spring-panel/src/test/js/incident-descriptions-r13.test.js'
-  'tools/incident-concrete-problems-qa.cjs'
-)
-if (@(git diff --cached --name-only).Count -ne 0) { throw 'Сначала проверьте уже staged изменения' }
-git status --short
-git add -- $files
-git diff --cached --check
-git diff --cached --name-only
-git commit -m 'fix(incidents): показать конкретные операции за счётчиками #ai'
-git push origin main
-```
-
-Статус01-281 остаётся 🟣; 🟢 выставляет владелец после своей проверки.

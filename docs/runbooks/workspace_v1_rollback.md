@@ -1,5 +1,11 @@
 # Workspace v1 rollback runbook (dry-run ready)
 
+> **Исторический документ: план отката прежнего workspace.** Статус проверен 08.12.2026.
+> Сохранены оценки, варианты и результаты исходного среза; они не описывают
+> текущую установку. Старые SQLite/JDK/role/retention инструкции не применять
+> к рабочему контуру. Пункты плана не считаются выполненными по этому тексту.
+> Актуальное состояние: [обзор](../CURRENT_PROJECT_DOCUMENTATION.md); выпуск: [runbook](production-launch-checklist.md).
+
 Цель: безопасно и быстро отключить `workspace_v1` без деплоя, сохранив triage-поток через legacy `dialogDetailsModal`.
 
 ## 1. Preconditions

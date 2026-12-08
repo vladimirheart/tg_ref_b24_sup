@@ -1,4 +1,8 @@
-# Загрузка файлов и причины отказов — 01-332
+# Загрузка файлов и причины отказов
+
+> Проверка документа по исходникам: **08.12.2026**. Датированные результаты
+> и advisories ниже относятся к своему срезу, а не к текущему серверу.
+> Перед применением сверяйте выбранный commit, фактическую конфигурацию и состояние.
 
 Транспортный лимит размера задаёт принимающая сторона. Указанные ранее пределы
 25 МиБ Nginx, 50 МиБ на файл и 60 МиБ на запрос Spring отключены.
@@ -23,7 +27,7 @@
 
 ## Граница изменения
 
-В 01-333 пользователь подтвердил снятие оставшихся byte caps: анкета,
+В текущем контракте сняты и остальные byte caps: анкета,
 GENERAL документы и внутренняя переписка больше не ограничиваются 10/50 МиБ.
 V110 заменяет две проверки верхнего размера в БД на непустоту и добавляет nullable
 `delivery_error` для очищенной причины отказа отправки GENERAL документа,
@@ -48,15 +52,14 @@ upstream 413 с его собственной причиной и не навя�
 
 Конфигурационные значения:
 [Nginx client_max_body_size](https://nginx.org/en/docs/http/ngx_http_core_module.html#client_max_body_size),
-[Spring MultipartProperties 3.2.5](https://docs.spring.io/spring-boot/docs/3.2.5/api/org/springframework/boot/autoconfigure/web/servlet/MultipartProperties.html),
-[Tomcat maxPostSize/maxSwallowSize](https://tomcat.apache.org/tomcat-10.1-doc/config/http.html).
+[конфигурация Spring multipart](../../spring-panel/src/main/resources/application.yml),
+[настройки embedded Tomcat](../../spring-panel/src/main/resources/application.yml).
 
 Снятие storage caps дополнительно проверяется файлами 61 МиБ в анкете/proof,
 51 МиБ во внутренней переписке и 11 МиБ в durable GENERAL payload. Отказ
 стороннего API хранилища 413 сохраняет его собственный предел из ответа;
 если число не сообщено, оно не выдумывается.
 
-Runtime checkpoint: task 01-333; предыдущий транспортный rollout — task 01-332.
 При image rollback V110 не откатывается автоматически: новые большие файлы
 должны сохраняться. Старый runtime может снова ограничить их обработку;
 автоматический DB restore с потерей новых данных запрещён.

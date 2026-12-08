@@ -1,3 +1,5 @@
+%% Историческая логическая диаграмма SQLite, не текущая PostgreSQL ER schema.
+%% Проверено 08.12.2026. Актуальный DDL задают PostgreSQL Flyway migrations.
 erDiagram
     CHANNELS ||--o{ TICKETS : "has"
     CHANNELS ||--o{ MESSAGES : "collects"

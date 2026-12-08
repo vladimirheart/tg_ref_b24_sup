@@ -1,5 +1,11 @@
 # Ошибки отдельных записей — диагностика, не инцидент: R17
 
+> **Историческая заметка о выпуске.** Статус проверен 08.12.2026.
+> Описания image, схемы, файлов и выполненных тестов относятся к указанному
+> в тексте срезу. Они не являются текущей конфигурацией или командой deploy.
+> Текущий интерфейс: [руководство оператора](../operator-guide.md);
+> процедура выпуска: [runbook](../runbooks/production-launch-checklist.md).
+
 25.10.2026, задача01-281, 🟣. Выполнено и развёрнуто; commit/push не выполнялись.
 
 ## Результат
@@ -105,51 +111,3 @@ deploy log и exact-ID/main JS logs).
 там нет списка четырёх SQL-ошибок; при необходимости записи остаются в
 «Восстановление интеграций». Authenticated рабочие PATCH агентом не выполнялись.
 Общий статус01-281 остаётся 🟣 до приёмки.
-
-## Точные21 файлов и команды владельцу
-
-Запускать из корня после просмотра diff. Этот блок агентом не запускался.
-
-```powershell
-$r17Files = @(
-    'ai-context/changelog/2026-10-25_172215_incident-diagnostic-noise-r17.md',
-    'ai-context/rules/05-monitoring-policy-and-employee-pickers.md',
-    'ai-context/rules/06-incident-readable-descriptions.md',
-    'ai-context/tasks/task-details/01-281.md',
-    'docs/ui/incident-diagnostic-noise-r17.md',
-    'spring-panel/src/main/java/com/example/panel/service/integration/IntegrationTransportIncidentMonitor.java',
-    'spring-panel/src/main/java/com/example/panel/service/integration/IntegrationTransportOpsService.java',
-    'spring-panel/src/main/resources/static/js/incident-descriptions.js',
-    'spring-panel/src/main/resources/static/js/incidents-workbench.js',
-    'spring-panel/src/main/resources/templates/incidents/index.html',
-    'spring-panel/src/test/java/com/example/panel/service/TransportIncidentNoisePostgresqlTest.java',
-    'spring-panel/src/test/java/com/example/panel/service/integration/IntegrationTransportIncidentMonitorTest.java',
-    'spring-panel/src/test/java/com/example/panel/service/integration/IntegrationTransportOpsServiceTest.java',
-    'spring-panel/src/test/js/fixtures/incident-descriptions-r13.cjs',
-    'spring-panel/src/test/js/incident-concrete-problems-r14.test.js',
-    'spring-panel/src/test/js/incident-descriptions-r13.test.js',
-    'spring-panel/src/test/js/incident-noise-policy-r17.test.js',
-    'spring-panel/src/test/js/incident-worker-details-r16.test.js',
-    'tools/incident-concrete-problems-qa.cjs',
-    'tools/incident-noise-policy-qa.cjs',
-    'tools/incident-worker-details-qa.cjs'
-)
-
-git status --short
-$alreadyStaged = @(git diff --cached --name-only)
-if ($alreadyStaged.Count -ne 0) { throw 'Сначала разберите существующий staging.' }
-
-git add -- $r17Files
-if ($LASTEXITCODE -ne 0) { throw 'git add failed' }
-
-git diff --cached --check
-if ($LASTEXITCODE -ne 0) { throw 'Staged diff check failed' }
-$r17Staged = @(git diff --cached --name-only)
-git diff --cached --name-only
-if ($r17Staged.Count -ne $r17Files.Count -or @(Compare-Object $r17Files $r17Staged).Count -ne 0) { throw 'Staging manifest mismatch' }
-
-git commit -m "fix(incidents): исключить ошибки отдельных записей из инцидентов #ai"
-if ($LASTEXITCODE -ne 0) { throw 'Commit failed' }
-
-git push
-```

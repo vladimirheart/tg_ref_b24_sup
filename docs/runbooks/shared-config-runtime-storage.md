@@ -1,5 +1,9 @@
 # Shared config runtime storage
 
+> Проверка документа по исходникам: **08.12.2026**. Датированные результаты
+> и advisories ниже относятся к своему срезу, а не к текущему серверу.
+> Перед применением сверяйте выбранный commit, фактическую конфигурацию и состояние.
+
 Production runtime data must not live in tracked `config/shared` files.
 
 ## Contract

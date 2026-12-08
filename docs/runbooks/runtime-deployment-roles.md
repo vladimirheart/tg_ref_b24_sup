@@ -1,111 +1,50 @@
-# Runtime deployment roles runbook
+# Эксплуатация отдельных ролей
 
-Tasks: `01-211`, `01-237`, `01-238`
-Date: 2026-09-01
+Проверено по исходникам 08.12.2026. Полная матрица находится в
+[описании ролей](../runtime-deployment-roles.md), параметры запуска —
+в [Docker contour](../docker-production-contour.md).
 
-## Normal production roles
+| Сервис | Назначение | Штатное число |
+| --- | --- | ---: |
+| `db-migrate` | Flyway/startup preparation, one-shot | 1 |
+| `panel-web` | HTTP/UI, текущие права и SSE | 1 или больше после проверки |
+| `ops-worker` | фоновые операции, inbox/outbox, schedulers | 1 |
+| `bot-runner` | supervisor дочерних transport JVM | 1 |
 
-| Service | Runtime role | Replicas | Host ingress | Migration owner |
-| --- | --- | ---: | --- | --- |
-| `db-migrate` | `db-migrate` | 1 one-shot | no | yes |
-| `ops-worker` | `ops-worker` | 1+ when `singletonWorkloads=[]` | no | no |
-| `panel-web` | `panel-web` | 1+ | through nginx/panel-direct | no |
-| `bot-runner` | `bot-runner` | exactly 1 | no | no |
+Не увеличивать worker replicas, пока `singletonWorkloads` не пуст и
+соответствующие workloads не получили доказанную распределённую координацию.
+У bot-runner один владелец child lifecycle; второй supervisor может запустить
+конкурирующий ingress для тех же credentials.
 
-## What to inspect
+## Проверка и точечный выпуск
 
-Every backend process exposes:
+В `/actuator/info` смотреть `iguanaRuntime.role`, `instanceId`,
+`enabledWorkloads`, `singletonWorkloads`. Доступность endpoint зависит от
+настроек безопасности; не открывайте actuator наружу ради диагностики.
+У мигратора требуется exit 0; остальные роли не выполняют Flyway сами.
 
-```text
-GET /actuator/info
-```
+Сохранить фактические Compose project/file/env-file, image IDs, mounts и
+runtime settings. Для существующего release использовать его полный набор
+`-f` и закреплённый image, затем `up -d --no-deps <service>`.
+Не запускать голый старый Compose вместо рабочего manifest: так можно
+потерять override и вернуть старые flags/images.
 
-Look at:
+`docker restart` не перечитывает `.env` и не устанавливает новый JAR.
+Изменения образа/окружения требуют recreate нужной роли. Перезапуск web
+не должен останавливать worker/ботов; смена bot artifact требует проверки
+встроенных JAR и штатного перезапуска child через supervisor.
 
-```json
-{
-  "iguanaRuntime": {
-    "role": "web|worker|migrator",
-    "instanceId": "...",
-    "enabledWorkloads": [],
-    "singletonWorkloads": []
-  }
-}
-```
+## Зависшие или повторные операции
 
-Before increasing worker replicas, `singletonWorkloads` must be empty.
+Сопоставить instance ID с Redis leases и `backend_ops_command`:
+status, claimed_by, claimed_at, heartbeat_at, attempt_count, last_error.
+Проверить также JDBC locks и durable inbox/outbox. Истёкший HTTP timeout
+не означает rollback операции. Сначала перечитать карточку и квитанцию.
 
-`bot-runner` нельзя масштабировать. Он читает все active channels из PostgreSQL и запускает по одному дочернему runtime на канал; два supervisor создадут конкурирующий ingress для одного token.
+Для нескольких web-реплик нужны общий JDBC session store, Redis fanout,
+одинаковые секреты и доступ к одной конфигурации/файлам. Локальные bind
+mounts в Compose не превращаются автоматически в multi-host хранилище.
 
-## Duplicate/stuck job diagnostics
-
-1. Check `APP_INSTANCE_ID` in logs/actuator.
-2. Check Redis coordination availability.
-3. For durable manual operations inspect `backend_ops_command`:
-   - `status`
-   - `claimed_by`
-   - `claimed_at`
-   - `heartbeat_at`
-   - `attempt_count`
-   - `last_error`
-4. For leased schedulers check coordination lease logs.
-5. Never solve duplicate execution by giving bot workers direct business JDBC access.
-
-## Migration diagnostics
-
-`panel-web` and `ops-worker` logs must contain a Flyway skip message for their runtime role.
-
-Only `db-migrate` should execute Flyway/startup repair/bootstrap and exit `0`.
-
-If `db-migrate` fails, web/worker must not be forced around it; fix the migration/startup failure and rerun.
-
-## Replica operations
-
-Increase replicas:
-
-```powershell
-.\scripts\docker-production-up.ps1 -WebReplicas 3 -WorkerReplicas 2
-```
-
-Decrease by rerunning with lower counts.
-
-Перезапуск только bot supervisor после изменения bot image или его runtime-конфига:
-
-```powershell
-docker compose -f docker-compose.production-contour.yml up -d --no-deps --force-recreate bot-runner
-docker compose -f docker-compose.production-contour.yml logs --tail 200 bot-runner
-```
-
-Static bot services удалены из canonical production compose. Для аварийной диагностики используйте только `scripts/docker-production-legacy-bots.ps1/.sh` и `docs/runbooks/legacy-static-bot-emergency.md`. Emergency helper требует явного confirmation, блокирует start при запущенном `bot-runner` и повторно проверяет ownership после запуска; raw Compose start не является supported path.
-
-No hardcoded `container_name` is used, so Compose owns instance names.
-
-## Restart semantics
-
-- restarting one worker must not stop operator UI;
-- restarting one web replica must not stop background workers;
-- with 2+ web replicas nginx should keep serving through remaining healthy web peers.
-
-## Multi-host warning
-
-The current proof is single-host Compose. Shared config bind mounts are still a local-host boundary and must be externalized before multi-host orchestration.
-
-## Verified scale smoke — 2026-08-26
-
-Реальный Docker role/scale gate выполнен успешно на topology:
-
-```text
-db-migrate x1
-panel-web x2
-ops-worker x2
-nginx x1
-panel-direct x1
-postgres + redis + rabbitmq + minio
-```
-
-Проверены role/workload isolation, single migration owner, отсутствие host ports у
-`panel-web`/`ops-worker`, public routing только в WEB role, web-replica failover и
-независимый restart worker при доступном UI.
-
-Автоматический gate считается пройденным. До статуса `🟢` остаётся ручная
-browser-проверка пользователем.
+Static bot services не входят в нормальный контур. Аварийный helper:
+[legacy-static-bot-emergency.md](legacy-static-bot-emergency.md); не запускать
+его одновременно с bot-runner.

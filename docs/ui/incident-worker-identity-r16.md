@@ -1,5 +1,11 @@
 # Конкретные операции и названия задач — R16
 
+> **Историческая заметка о выпуске.** Статус проверен 08.12.2026.
+> Описания image, схемы, файлов и выполненных тестов относятся к указанному
+> в тексте срезу. Они не являются текущей конфигурацией или командой deploy.
+> Текущий интерфейс: [руководство оператора](../operator-guide.md);
+> процедура выпуска: [runbook](../runbooks/production-launch-checklist.md).
+
 24.10.2026, задача01-281, 🟣. Реализовано и развёрнуто; commit/push не выполнялись.
 
 ## Что означали примеры владельца
@@ -106,37 +112,3 @@ runtime before/after и jar-validation.json).
 Приёмка владельца: Ctrl+F5; открыть агрегат и INC-225, проверить состав/даты,
 название задачи, отдельный snapshot и переход к её диагностике.
 Рабочие authenticated PATCH агент не выполнял.
-
-## Точные12 файлов и команды владельцу
-
-Запускать из корня репозитория после просмотра diff. Этот блок агентом не запускался.
-
-```powershell
-$r16Files = @(
-    'ai-context/changelog/2026-10-24_151319_incident-worker-identity-r16.md',
-    'ai-context/rules/06-incident-readable-descriptions.md',
-    'ai-context/tasks/task-details/01-281.md',
-    'docs/ui/incident-worker-identity-r16.md',
-    'spring-panel/src/main/resources/static/js/incident-descriptions.js',
-    'spring-panel/src/main/resources/static/js/incidents-workbench.js',
-    'spring-panel/src/main/resources/templates/incidents/index.html',
-    'spring-panel/src/test/js/fixtures/incident-descriptions-r13.cjs',
-    'spring-panel/src/test/js/incident-descriptions-r13.test.js',
-    'spring-panel/src/test/js/incident-worker-details-r16.test.js',
-    'tools/incident-descriptions-qa.cjs',
-    'tools/incident-worker-details-qa.cjs'
-)
-git status --short
-$alreadyStaged = @(git diff --cached --name-only)
-if ($alreadyStaged.Count -ne 0) { throw 'Сначала разберите существующий staging.' }
-git add -- $r16Files
-if ($LASTEXITCODE -ne 0) { throw 'git add failed' }
-git diff --cached --check
-if ($LASTEXITCODE -ne 0) { throw 'Staged diff check failed' }
-$r16Staged = @(git diff --cached --name-only)
-git diff --cached --name-only
-if ($r16Staged.Count -ne $r16Files.Count -or @(Compare-Object $r16Files $r16Staged).Count -ne 0) { throw 'Staging manifest mismatch' }
-git commit -m "fix(incidents): назвать задачи и показать конкретные ошибки первыми #ai"
-if ($LASTEXITCODE -ne 0) { throw 'Commit failed' }
-git push
-```

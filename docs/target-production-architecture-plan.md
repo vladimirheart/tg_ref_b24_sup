@@ -1,5 +1,11 @@
 # План целевой production-архитектуры Iguana
 
+> **Исторический документ: план целевой production-архитектуры.** Статус проверен 08.12.2026.
+> Сохранены оценки, варианты и результаты исходного среза; они не описывают
+> текущую установку. Старые SQLite/JDK/role/retention инструкции не применять
+> к рабочему контуру. Пункты плана не считаются выполненными по этому тексту.
+> Актуальное состояние: [обзор](CURRENT_PROJECT_DOCUMENTATION.md); выпуск: [runbook](runbooks/production-launch-checklist.md).
+
 Документ фиксирует обязательный стартовый audit для задачи `01-181` по фактическому состоянию репозитория на `2026-08-11` и задаёт безопасный порядок перехода к production-архитектуре без параллельного развития двух несовместимых source-of-truth.
 
 > **Исторический roadmap snapshot.** Storage/runtime части этого плана superseded принятыми `01-228` и `01-229`: canonical panel runtime уже PostgreSQL-only, panel SQLite bootstrap/compatibility graph retired. Ниже сохранена эволюционная история `01-181`; для текущего operational contract используйте `database_distribution.md`, `SQLITE_BOOTSTRAP_PERIMETER.md` и production runbooks.

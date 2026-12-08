@@ -1,5 +1,12 @@
 # Стратегия data lifecycle и масштабируемого хранения Iguana
 
+> **Проект стратегии, не конфигурация удаления.** Статус проверен 08.12.2026.
+> Предлагаемые TTL, archive/export modes и этапы ниже не доказывают реализацию.
+> Фактическое хранение задают [данные](database_distribution.md),
+> [backup](runbooks/production-backup-recovery.md) и текущие settings.
+> AI-данные хранятся до ручного удаления: [границы](runbooks/ai-data-boundaries.md).
+> Не применять предлагаемые retention цифры к рабочим данным автоматически.
+
 ## 1. Зачем нужен этот документ
 
 Iguana — stateful support-система с canonical PostgreSQL для relational data и отдельными storage boundaries для файлов/объектов. Одновременно растут:

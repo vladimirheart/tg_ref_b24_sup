@@ -1,5 +1,11 @@
 # Абзацы в технических подробностях и комментариях — R20
 
+> **Историческая заметка о выпуске.** Статус проверен 08.12.2026.
+> Описания image, схемы, файлов и выполненных тестов относятся к указанному
+> в тексте срезу. Они не являются текущей конфигурацией или командой deploy.
+> Текущий интерфейс: [руководство оператора](../operator-guide.md);
+> процедура выпуска: [runbook](../runbooks/production-launch-checklist.md).
+
 26.10.2026,01-281,🟣. Исправление применено в source и рабочем panel-web.
 Git staging/commit/push не выполнялись.
 
@@ -94,41 +100,3 @@ Ignored artifacts: `C:/Users/SinicinVV/git_h/iguana-r20-sandbox/spring-panel/tar
 before/after.json, jar-validation.json, release.ps1, prepare-image.ps1,
 runtime-evidence.cjs, deploy.log, runtime-base.jar/app.jar. Секреты не сохранялись.
 Предыдущие backup/rollback R19 не удалены.
-
-## Точный manifest15files и команды владельцу
-
-Блок агентом не запускался. Выполнить из корня после просмотра diff.
-
-```powershell
-$r20Files = @(
-    'ai-context/changelog/2026-10-26_142401_incident-multiline-r20.md',
-    'ai-context/rules/06-incident-readable-descriptions.md',
-    'ai-context/tasks/task-details/01-281.md',
-    'docs/ui/incident-multiline-r20.md',
-    'spring-panel/src/main/resources/scss/app/_incident-workbench.scss',
-    'spring-panel/src/main/resources/static/css/app.css',
-    'spring-panel/src/main/resources/static/js/incidents-workbench.js',
-    'spring-panel/src/main/resources/templates/incidents/index.html',
-    'spring-panel/src/test/java/com/example/panel/service/IncidentMultilinePostgresqlTest.java',
-    'spring-panel/src/test/java/com/example/panel/ui/NeutralOpsPageFamiliesWebMvcTest.java',
-    'spring-panel/src/test/js/fixtures/incident-multiline-r20.cjs',
-    'spring-panel/src/test/js/incident-descriptions-r13.test.js',
-    'spring-panel/src/test/js/incident-multiline-r20.test.js',
-    'tools/incident-multiline-qa.cjs',
-    'tools/neutral-ops-source-audit.cjs'
-)
-
-git status --short
-if (@(git diff --cached --name-only).Count -ne 0) { throw 'Сначала разберите существующий staging.' }
-git add -- $r20Files
-if ($LASTEXITCODE -ne 0) { throw 'git add failed' }
-git diff --cached --check
-if ($LASTEXITCODE -ne 0) { throw 'Staged diff check failed' }
-$r20Staged = @(git diff --cached --name-only)
-git diff --cached --name-only
-if ($r20Staged.Count -ne $r20Files.Count -or @(Compare-Object $r20Files $r20Staged -CaseSensitive).Count -ne 0) { throw 'Staging manifest mismatch' }
-git commit -m "fix(incidents): сохранить форматирование описаний и комментариев #ai"
-if ($LASTEXITCODE -ne 0) { throw 'Commit failed' }
-git push
-if ($LASTEXITCODE -ne 0) { throw 'Push failed' }
-```

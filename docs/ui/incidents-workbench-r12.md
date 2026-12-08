@@ -1,5 +1,11 @@
 # Инциденты и мониторинг — R12
 
+> **Историческая заметка о выпуске.** Статус проверен 08.12.2026.
+> Описания image, схемы, файлов и выполненных тестов относятся к указанному
+> в тексте срезу. Они не являются текущей конфигурацией или командой deploy.
+> Текущий интерфейс: [руководство оператора](../operator-guide.md);
+> процедура выпуска: [runbook](../runbooks/production-launch-checklist.md).
+
 23.10.2026, задача 01-281. Результат реализован и развёрнут локально;
 статус 🟣, ручная приёмка владельца и Git publication не выполнены.
 
@@ -154,79 +160,3 @@ PLAYWRIGHT_MODULE. Maven generate-resources создаёт derived CSS; не sta
 возобновление. Проверить, что web и worker не запускают проверки направления,
 история сохранена, обычная доставка сообщений продолжает работать.
 В рабочем экземпляре эти настройки агентом намеренно не переключались.
-
-## Точный scope Git: 59 файлов
-
-Git staging/commit/push не выполнялись. Сначала проверить diff; не добавлять
-target/JAR/PNG/logs. Команды владельцу из корня checkout:
-
-```powershell
-$files = @(
-  'ai-context/changelog/2026-10-23_154700_incidents-workbench-monitoring-r12.md'
-  'ai-context/rules/05-monitoring-policy-and-employee-pickers.md'
-  'ai-context/tasks/task-details/01-281.md'
-  'docs/ui/incidents-workbench-r12.md'
-  'spring-panel/src/main/java/com/example/panel/controller/IncidentMonitoringPolicyController.java'
-  'spring-panel/src/main/java/com/example/panel/controller/PanelUserOptionsController.java'
-  'spring-panel/src/main/java/com/example/panel/service/AlertmanagerIngestionService.java'
-  'spring-panel/src/main/java/com/example/panel/service/BackupReadinessMonitoringScheduler.java'
-  'spring-panel/src/main/java/com/example/panel/service/BackupReadinessMonitoringService.java'
-  'spring-panel/src/main/java/com/example/panel/service/CredentialRotationRegistryScheduler.java'
-  'spring-panel/src/main/java/com/example/panel/service/CredentialRotationRegistryService.java'
-  'spring-panel/src/main/java/com/example/panel/service/IikoApiMonitoringScheduler.java'
-  'spring-panel/src/main/java/com/example/panel/service/IikoApiMonitoringService.java'
-  'spring-panel/src/main/java/com/example/panel/service/IncidentMonitoringPolicyService.java'
-  'spring-panel/src/main/java/com/example/panel/service/IncidentRouteDeliveryOutboxService.java'
-  'spring-panel/src/main/java/com/example/panel/service/IncidentService.java'
-  'spring-panel/src/main/java/com/example/panel/service/ProviderDeliveryAlertingScheduler.java'
-  'spring-panel/src/main/java/com/example/panel/service/ProviderDeliveryAlertingService.java'
-  'spring-panel/src/main/java/com/example/panel/service/ProviderHealthMonitoringScheduler.java'
-  'spring-panel/src/main/java/com/example/panel/service/ProviderHealthMonitoringService.java'
-  'spring-panel/src/main/java/com/example/panel/service/PublicIngressMonitoringScheduler.java'
-  'spring-panel/src/main/java/com/example/panel/service/PublicIngressMonitoringService.java'
-  'spring-panel/src/main/java/com/example/panel/service/RmsLicenseMonitoringScheduler.java'
-  'spring-panel/src/main/java/com/example/panel/service/RmsLicenseMonitoringService.java'
-  'spring-panel/src/main/java/com/example/panel/service/SmtpNotificationMonitoringScheduler.java'
-  'spring-panel/src/main/java/com/example/panel/service/SmtpNotificationMonitoringService.java'
-  'spring-panel/src/main/java/com/example/panel/service/SslCertificateMonitoringScheduler.java'
-  'spring-panel/src/main/java/com/example/panel/service/SslCertificateMonitoringService.java'
-  'spring-panel/src/main/java/com/example/panel/service/integration/IntegrationTransportIncidentMonitor.java'
-  'spring-panel/src/main/resources/scss/app.scss'
-  'spring-panel/src/main/resources/scss/app/_employee-picker.scss'
-  'spring-panel/src/main/resources/scss/app/_incident-workbench.scss'
-  'spring-panel/src/main/resources/static/css/app.css'
-  'spring-panel/src/main/resources/static/js/auth-management.js'
-  'spring-panel/src/main/resources/static/js/employee-picker.js'
-  'spring-panel/src/main/resources/static/js/incident-workbench-ui.js'
-  'spring-panel/src/main/resources/static/js/incidents-workbench.js'
-  'spring-panel/src/main/resources/templates/businesses/dialog-assignment.html'
-  'spring-panel/src/main/resources/templates/businesses/dialogs.html'
-  'spring-panel/src/main/resources/templates/businesses/manage.html'
-  'spring-panel/src/main/resources/templates/dialogs/index.html'
-  'spring-panel/src/main/resources/templates/fragments/ui-head.html'
-  'spring-panel/src/main/resources/templates/general/work.html'
-  'spring-panel/src/main/resources/templates/incidents/index.html'
-  'spring-panel/src/main/resources/templates/projects/index.html'
-  'spring-panel/src/main/resources/templates/settings/index.html'
-  'spring-panel/src/main/resources/templates/tasks/index.html'
-  'spring-panel/src/test/java/com/example/panel/controller/IncidentPolicyAndUserOptionsWebMvcTest.java'
-  'spring-panel/src/test/java/com/example/panel/runtime/WorkforceManagementUiSourceContractTest.java'
-  'spring-panel/src/test/java/com/example/panel/service/IncidentClosurePostgresqlTest.java'
-  'spring-panel/src/test/java/com/example/panel/service/IncidentMonitoringPolicyServiceTest.java'
-  'spring-panel/src/test/java/com/example/panel/service/IncidentRouteDeliveryOutboxServiceTest.java'
-  'spring-panel/src/test/java/com/example/panel/service/MonitoringDirectionGuardsTest.java'
-  'spring-panel/src/test/java/com/example/panel/ui/NeutralOpsPageFamiliesWebMvcTest.java'
-  'spring-panel/src/test/js/incidents-create-exact-ticket-id-r35.test.js'
-  'tools/employee-picker-qa.cjs'
-  'tools/incident-notifications-qa.cjs'
-  'tools/incident-workbench-qa.cjs'
-  'tools/neutral-ops-source-audit.cjs'
-)
-if (@(git diff --cached --name-only).Count -ne 0) { throw 'Сначала проверьте уже staged изменения' }
-git add -- $files
-git diff --cached --stat
-git commit -m 'feat(incidents): обновить интерфейс и управление мониторингом #ai'
-git push origin main
-```
-
-Общий статус задачи остаётся 🟣; 🟢 выставляет только владелец после приёмки.

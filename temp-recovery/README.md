@@ -1,5 +1,9 @@
 # Temp Recovery Archive
 
+> Проверка документа по исходникам: **08.12.2026**. Датированные результаты
+> и advisories ниже относятся к своему срезу, а не к текущему серверу.
+> Перед применением сверяйте выбранный commit, фактическую конфигурацию и состояние.
+
 Исторические backup/snapshot-артефакты этого каталога перенесены во внешний архив
 в задаче 01-330. В Git остаются этот указатель и
 [манифест с исходными путями и SHA-256](../docs/architecture/recovery-archive-330.json).
@@ -13,7 +17,7 @@
 - Эти файлы нельзя использовать как canonical fixtures для runtime, UI bootstrap или новых тестов.
 - Legacy-ключи внутри snapshot'ов сохраняются намеренно и не должны "нормализоваться задним числом".
 - Если нужно проверить текущий рабочий контракт, источником истины остаются:
-  - `config/shared/settings.json`
+  - внешний `IGUANA_SHARED_CONFIG_DIR` и [конфигурация](../docs/configuration.md)
   - актуальные runtime/service tests
   - текущие migration/normalization boundary в `spring-panel` и `java-bot`
 

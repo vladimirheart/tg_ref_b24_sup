@@ -1,5 +1,11 @@
 # Neutral Ops — повторная приёмка R9, 22.10.2026
 
+> **Историческая заметка о выпуске.** Статус проверен 08.12.2026.
+> Описания image, схемы, файлов и выполненных тестов относятся к указанному
+> в тексте срезу. Они не являются текущей конфигурацией или командой deploy.
+> Текущий интерфейс: [руководство оператора](../operator-guide.md);
+> процедура выпуска: [runbook](../runbooks/production-launch-checklist.md).
+
 Статус: `🟣`, ожидается проверка владельцем. Этот отчёт дополняет, а не
 переписывает исторические результаты R7/R8.
 
@@ -24,10 +30,10 @@
   а не подменяется демонстрационными значениями.
 
 Примеры тестового наполнения:
-[диалог](../../spring-panel/target/neutral-ops-r9-feedback/dialog-dark-1440.png),
-[каналы](../../spring-panel/target/neutral-ops-r9-feedback/channels-dark-1440.png),
-[рестораны](../../spring-panel/target/neutral-ops-r9-feedback/restaurants-dark-1440.png),
-[сотрудники](../../spring-panel/target/neutral-ops-r9-feedback/staff-dark-1440.png).
+диалог (исторический локальный артефакт, в репозиторий не входит),
+каналы (исторический локальный артефакт, в репозиторий не входит),
+рестораны (исторический локальный артефакт, в репозиторий не входит),
+сотрудники (исторический локальный артефакт, в репозиторий не входит).
 
 ## Аудит оформления всего проекта
 
@@ -138,95 +144,3 @@ Alias `iguana-panel:local` обновлён; rollback tags сохранены, �
 `spring-panel/target/neutral-ops-r9-image/`; секреты в отчёт не сохранялись.
 Остаётся ручная проверка владельцем: Ctrl+F5, диалоги и отчёты с нужным периодом,
 обе темы. Принятие результата не подразумевается.
-
-## Точный scope и фиксация
-
-Staging/commit/push не выполнялись. Ниже все 67 файлов, включая этот отчёт,
-task checkpoint и новый append-only changelog. Не использовать `git add .`.
-
-```powershell
-$uiFiles = @(
-  'ai-context/changelog/2026-10-22_222021_neutral-ops-consistency-r9.md'
-  'ai-context/tasks/task-details/01-281.md'
-  'docs/ui/neutral-ops-consistency-r9.md'
-  'spring-panel/src/main/java/com/example/panel/service/DashboardAnalyticsService.java'
-  'spring-panel/src/main/resources/scss/app.scss'
-  'spring-panel/src/main/resources/scss/app/_neutral-ops-audit.scss'
-  'spring-panel/src/main/resources/scss/app/_neutral-ops-feedback.scss'
-  'spring-panel/src/main/resources/scss/app/dialogs/_list-layout.scss'
-  'spring-panel/src/main/resources/static/css/app.css'
-  'spring-panel/src/main/resources/static/js/dashboard-chart-presentation.js'
-  'spring-panel/src/main/resources/static/js/edit-guard.js'
-  'spring-panel/src/main/resources/templates/analytics/backup-readiness.html'
-  'spring-panel/src/main/resources/templates/analytics/certificates.html'
-  'spring-panel/src/main/resources/templates/analytics/credential-rotation.html'
-  'spring-panel/src/main/resources/templates/analytics/iiko-api-monitoring.html'
-  'spring-panel/src/main/resources/templates/analytics/index.html'
-  'spring-panel/src/main/resources/templates/analytics/provider-delivery.html'
-  'spring-panel/src/main/resources/templates/analytics/provider-health.html'
-  'spring-panel/src/main/resources/templates/analytics/public-ingress.html'
-  'spring-panel/src/main/resources/templates/analytics/rms-control.html'
-  'spring-panel/src/main/resources/templates/analytics/smtp-notifications.html'
-  'spring-panel/src/main/resources/templates/auth/login.html'
-  'spring-panel/src/main/resources/templates/businesses/ai-source.html'
-  'spring-panel/src/main/resources/templates/businesses/ai-sources.html'
-  'spring-panel/src/main/resources/templates/businesses/dialog-ai.html'
-  'spring-panel/src/main/resources/templates/businesses/dialog-assignment.html'
-  'spring-panel/src/main/resources/templates/businesses/dialogs.html'
-  'spring-panel/src/main/resources/templates/businesses/manage.html'
-  'spring-panel/src/main/resources/templates/channels/index.html'
-  'spring-panel/src/main/resources/templates/clients/index.html'
-  'spring-panel/src/main/resources/templates/clients/profile.html'
-  'spring-panel/src/main/resources/templates/clients/unblock_requests.html'
-  'spring-panel/src/main/resources/templates/dashboard/index.html'
-  'spring-panel/src/main/resources/templates/dialogs/ai-ops.html'
-  'spring-panel/src/main/resources/templates/dialogs/index.html'
-  'spring-panel/src/main/resources/templates/error.html'
-  'spring-panel/src/main/resources/templates/error/403.html'
-  'spring-panel/src/main/resources/templates/error/404.html'
-  'spring-panel/src/main/resources/templates/error/500.html'
-  'spring-panel/src/main/resources/templates/general/access.html'
-  'spring-panel/src/main/resources/templates/general/dialogs.html'
-  'spring-panel/src/main/resources/templates/general/new.html'
-  'spring-panel/src/main/resources/templates/general/work.html'
-  'spring-panel/src/main/resources/templates/incidents/index.html'
-  'spring-panel/src/main/resources/templates/knowledge/editor.html'
-  'spring-panel/src/main/resources/templates/knowledge/list.html'
-  'spring-panel/src/main/resources/templates/knowledge/note-editor.html'
-  'spring-panel/src/main/resources/templates/knowledge/notes.html'
-  'spring-panel/src/main/resources/templates/passports/detail.html'
-  'spring-panel/src/main/resources/templates/passports/list.html'
-  'spring-panel/src/main/resources/templates/projects/index.html'
-  'spring-panel/src/main/resources/templates/settings/index.html'
-  'spring-panel/src/main/resources/templates/tasks/index.html'
-  'spring-panel/src/main/resources/templates/ui-kit/index.html'
-  'spring-panel/src/main/resources/templates/users/detail.html'
-  'spring-panel/src/main/resources/templates/users/index.html'
-  'spring-panel/src/main/resources/templates/workforce/check-in.html'
-  'spring-panel/src/test/java/com/example/panel/controller/AnalyticsControllerWebMvcTest.java'
-  'spring-panel/src/test/java/com/example/panel/passports/ObjectPassportEquipmentEditorUiSourceContractTest.java'
-  'spring-panel/src/test/java/com/example/panel/passports/ObjectPassportsListUiSourceContractTest.java'
-  'spring-panel/src/test/java/com/example/panel/runtime/DialogsColumnWidthsUiSourceContractTest.java'
-  'spring-panel/src/test/java/com/example/panel/service/DashboardAnalyticsTimestampTest.java'
-  'spring-panel/src/test/java/com/example/panel/ui/NeutralOpsPageFamiliesWebMvcTest.java'
-  'spring-panel/src/test/js/dashboard-chart-presentation.test.cjs'
-  'tools/neutral-ops-feedback-qa.cjs'
-  'tools/neutral-ops-qa.cjs'
-  'tools/neutral-ops-source-audit.cjs'
-)
-git status --short
-$existingStaged = @(git diff --cached --name-only)
-if ($existingStaged.Count -ne 0) { throw 'Сначала проверьте уже staged изменения' }
-git add -- $uiFiles
-if ($LASTEXITCODE -ne 0) { throw 'git add failed' }
-git diff --cached --check
-if ($LASTEXITCODE -ne 0) { throw 'staged diff check failed' }
-git diff --cached --name-only
-$actual = @(git -c core.quotePath=false diff --cached --name-only)
-if ($actual.Count -ne $uiFiles.Count -or @(Compare-Object $actual $uiFiles).Count -ne 0) {
-  throw 'Staged paths отличаются от ожидаемого scope'
-}
-git commit -m 'fix(ui): согласовать Neutral Ops и восстановить график сотрудников #ai'
-# Только после успешного commit:
-git push
-```

@@ -23,10 +23,6 @@
   "source_files": [
     ".gitignore",
     "README.md",
-    "ai-context/changelog/2026-12-07_142200_java25-security-and-runtime-state.md",
-    "ai-context/rules/08-panel-account-credentials.md",
-    "ai-context/tasks/task-details/01-345.md",
-    "ai-context/tasks/task-list.md",
     "config/shared/settings.example.json",
     "docker/bot.Dockerfile",
     "docker/panel.Dockerfile",
@@ -262,5 +258,7 @@
     "spring-panel/panel_identity.db",
     "spring-panel/panel_runtime.db-shm.corrupt-20260805-171309",
     "spring-panel/panel_runtime.db-wal.corrupt-20260805-171309"
-  ]
+  ],
+  "report_scope": "Historical source validation on prepared_on, not current installed runtime inventory.",
+  "source_files_scope": "Project-facing source paths; report is not an exhaustive Git staging manifest."
 }
