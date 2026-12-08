@@ -272,6 +272,17 @@
       elements.detailsTakeBtn.classList.toggle('d-none', !canTakeOwnership);
     }
 
+    function renderResponsibleIdentity(label, username, avatarUrl) {
+      const name = String(label || '').trim();
+      if (!name || name === '—') {
+        return '<span class="dialog-summary-unassigned" role="img" tabindex="0" aria-label="Ответственный не назначен" data-ui-tooltip="Ответственный не назначен"><i class="bi bi-person-dash" aria-hidden="true"></i></span>';
+      }
+      const identity = username || name;
+      window.EmployeeProfiles?.remember({ username: identity, fullName: name, photo: avatarUrl });
+      return window.EmployeeProfiles?.link(identity, { avatarOnly: true })
+        || `<a class="dialog-summary-operator-icon" href="/users/${encodeURIComponent(identity)}" aria-label="${escapeHtml(name)}" data-ui-tooltip="${escapeHtml(name)}"><i class="bi bi-person" aria-hidden="true"></i></a>`;
+    }
+
     function updateDetailsResponsible(responsible, runtimeOptions = {}) {
       const activeState = getActiveDialogState();
       const safeResponsible = String(responsible || '').trim() || '—';
@@ -285,16 +296,9 @@
         ...activeState.context,
         operatorName: safeResponsible,
       });
-      const responsibleRow = elements.detailsSummary
-        ? Array.from(elements.detailsSummary.querySelectorAll('.d-flex.justify-content-between.gap-2'))
-          .find((row) => row.firstElementChild?.textContent?.trim() === 'Ответственный')
-        : null;
-      const responsibleValue = responsibleRow?.lastElementChild || null;
+      const responsibleValue = elements.detailsSummary?.querySelector('[data-summary-field="responsible"] [data-summary-value]');
       if (responsibleValue) {
-        window.EmployeeProfiles?.remember({ username: rawResponsible, fullName: safeResponsible, photo: avatarUrl });
-        responsibleValue.innerHTML = safeResponsible !== '—'
-          ? (rawResponsible && window.EmployeeProfiles ? window.EmployeeProfiles.link(rawResponsible) : `<a class="dialog-summary-value-link" href="/users/${encodeURIComponent(rawResponsible || safeResponsible)}">${escapeHtml(safeResponsible)}</a>`)
-          : '—';
+        responsibleValue.innerHTML = renderResponsibleIdentity(safeResponsible, rawResponsible, avatarUrl);
         window.EmployeeProfiles?.refresh(responsibleValue);
       }
       updateDetailsTakeButton(rawResponsible || safeResponsible);
@@ -307,11 +311,7 @@
         ...activeState.context,
         status: safeStatus,
       });
-      const statusRow = elements.detailsSummary
-        ? Array.from(elements.detailsSummary.querySelectorAll('.d-flex.justify-content-between.gap-2'))
-          .find((row) => row.firstElementChild?.textContent?.trim() === 'Статус')
-        : null;
-      const statusValue = statusRow?.lastElementChild || null;
+      const statusValue = elements.detailsSummary?.querySelector('[data-summary-field="status"] [data-summary-value]');
       if (statusValue) {
         statusValue.innerHTML = options.renderStatusIcon?.(statusKey, safeStatus, options.resolveSummaryBadgeStyle?.('status', safeStatus)) || escapeHtml(safeStatus);
       }
@@ -534,14 +534,14 @@
           }
         }
         const summaryItems = [
+          ['Статус', statusLabel || '?'],
+          ['Ответственный', responsibleLabel],
           ['Клиент', summary.clientName || summary.username || fallbackRow?.dataset?.client || '—'],
           ['Статус клиента', summary.clientStatus || fallbackRow?.dataset?.clientStatus || '?'],
-          ['Статус', statusLabel || '?'],
           ['Канал', summary.channelName || fallbackRow?.dataset?.channel || '—'],
           ['Бизнес', businessLabel],
           ['Проблема', summary.problem || fallbackRow?.dataset?.problem || '—'],
           ['Категории', categoriesLabel || '—'],
-          ['Ответственный', responsibleLabel],
           ['Создан', createdDisplay || createdLabel],
         ];
         options.setActiveDialogContext?.({
@@ -579,22 +579,18 @@
             if (label === 'Клиент' && safeValue !== '—' && clientUserId) {
               renderedValue = `<a class="dialog-summary-value-link" href="/client/${encodeURIComponent(clientUserId)}" target="_blank" rel="noopener">${escapeHtml(safeValue)}</a>`;
             }
-            if (label === 'Ответственный' && safeValue !== '—') {
-              const identity = responsibleRaw || safeValue;
-              window.EmployeeProfiles?.remember({ username: identity, fullName: safeValue, photo: responsibleAvatarUrl });
-              renderedValue = window.EmployeeProfiles?.link(identity)
-                || `<a class="dialog-summary-value-link" href="/users/${encodeURIComponent(identity)}">${escapeHtml(safeValue)}</a>`;
+            if (label === 'Ответственный') {
+              renderedValue = renderResponsibleIdentity(safeValue, responsibleRaw, responsibleAvatarUrl);
             }
-            const fieldAttr = label === 'Категории'
-              ? ' data-summary-field="categories"'
-              : (label === 'Ответственный' ? ' data-summary-field="responsible"' : '');
+            const iconOnly = label === 'Статус' || label === 'Ответственный';
+            const field = label === 'Категории' ? 'categories' : label === 'Ответственный' ? 'responsible' : label === 'Статус' ? 'status' : '';
+            const fieldAttr = field ? ` data-summary-field="${field}"` : '';
             const valueMarkup = label === 'Категории'
-              ? `<span data-summary-value>${options.renderCategoryBadges?.(safeValue) || escapeHtml(safeValue)}</span>`
-              : label === 'Ответственный' ? `<span data-summary-value>${renderedValue}</span>` : renderedValue;
+              ? (options.renderCategoryBadges?.(safeValue) || escapeHtml(safeValue)) : renderedValue;
             return `
-          <div class="d-flex justify-content-between gap-2"${fieldAttr}>
-            <span>${label}</span>
-            ${valueMarkup}
+          <div class="dialog-summary-field${iconOnly ? ' dialog-summary-field--icon' : ''}"${fieldAttr}>
+            <span${iconOnly ? ' class="visually-hidden"' : ''}>${label}</span>
+            <span data-summary-value>${valueMarkup}</span>
           </div>
         `;
           }).join('');

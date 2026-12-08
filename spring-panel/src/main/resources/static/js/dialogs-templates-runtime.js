@@ -6,7 +6,6 @@
   function createRuntime(options = {}) {
     const elements = options.elements || {};
     const state = {
-      completionHideTimer: null,
       categorySaveTimer: null,
       templateEventsBound: false,
     };
@@ -301,34 +300,24 @@
       listElement.innerHTML = '';
       listElement.classList.add('dialog-emoji-picker');
 
-      groups.forEach((group) => {
-        const section = document.createElement('section');
-        section.className = 'dialog-emoji-group';
-        section.dataset.emojiGroup = group.key;
-
-        const title = document.createElement('div');
-        title.className = 'dialog-emoji-group__title';
-        title.textContent = group.label;
-
-        const grid = document.createElement('div');
-        grid.className = 'dialog-emoji-grid';
-        grid.setAttribute('role', 'group');
-        grid.setAttribute('aria-label', group.label);
-
-        group.items.forEach((item) => {
-          const button = document.createElement('button');
-          button.className = 'dialog-emoji-button';
-          button.type = 'button';
-          button.dataset.emojiValue = item.value;
-          button.textContent = item.value;
-          button.setAttribute('aria-label', item.label);
-          button.setAttribute('title', item.label);
-          grid.appendChild(button);
-        });
-
-        section.append(title, grid);
-        listElement.appendChild(section);
+      const grid = document.createElement('div');
+      grid.className = 'dialog-emoji-grid';
+      grid.setAttribute('role', 'group');
+      grid.setAttribute('aria-label', 'Выбор эмодзи');
+      const seen = new Set();
+      groups.flatMap(group => group.items).forEach(item => {
+        if (seen.has(item.value)) return;
+        seen.add(item.value);
+        const button = document.createElement('button');
+        button.className = 'dialog-emoji-button';
+        button.type = 'button';
+        button.dataset.emojiValue = item.value;
+        button.textContent = item.value;
+        button.setAttribute('aria-label', item.label);
+        button.setAttribute('title', item.label);
+        grid.appendChild(button);
       });
+      listElement.appendChild(grid);
     }
 
     function renderEmojiPanel() {
@@ -619,105 +608,12 @@
 			});
 		}
 
-      if (elements.completionTemplatesSection) {
-			const clearCompletionCloseTimer = () => {
-				if (!state.completionHideTimer) {
-					return;
-				}
-
-				clearTimeout(state.completionHideTimer);
-				state.completionHideTimer = null;
-			};
-
-			const setCompletionOpen = (open) => {
-				const shouldOpen = Boolean(open);
-
-				elements.completionTemplatesSection.classList.toggle(
-					'is-open',
-					shouldOpen
-				);
-
-				if (elements.completionTemplatesToggle) {
-					elements.completionTemplatesToggle.setAttribute(
-						'aria-expanded',
-						shouldOpen ? 'true' : 'false'
-					);
-				}
-			};
-
-			const openCompletion = () => {
-				clearCompletionCloseTimer();
-				setCompletionOpen(true);
-			};
-
-			const scheduleClose = () => {
-				clearCompletionCloseTimer();
-
-				state.completionHideTimer = setTimeout(() => {
-					state.completionHideTimer = null;
-
-					const activeElement = document.activeElement;
-
-					if (
-						activeElement instanceof Node &&
-						elements.completionTemplatesSection.contains(
-							activeElement
-						)
-					) {
-						return;
-					}
-
-					setCompletionOpen(false);
-				}, 2000);
-			};
-
-			elements.completionTemplatesSection.addEventListener(
-				'mouseenter',
-				openCompletion
-			);
-
-			elements.completionTemplatesSection.addEventListener(
-				'mouseleave',
-				scheduleClose
-			);
-
-			elements.completionTemplatesSection.addEventListener(
-				'focusin',
-				openCompletion
-			);
-
-			elements.completionTemplatesSection.addEventListener(
-				'focusout',
-				(event) => {
-					const nextFocus = event.relatedTarget;
-
-					if (
-						nextFocus instanceof Node &&
-						elements.completionTemplatesSection.contains(
-							nextFocus
-						)
-					) {
-						return;
-					}
-
-					scheduleClose();
-				}
-			);
-
-			if (elements.completionTemplatesToggle) {
-				elements.completionTemplatesToggle.addEventListener(
-					'click',
-					() => {
-						clearCompletionCloseTimer();
-
-						setCompletionOpen(
-							!elements.completionTemplatesSection
-								.classList.contains('is-open')
-						);
-					}
-				);
-			}
-		}
+      if (elements.completionTemplatesSection && elements.completionTemplatesToggle) {
+        const syncCompletion = () => elements.completionTemplatesToggle.setAttribute(
+          'aria-expanded', String(elements.completionTemplatesSection.open));
+        elements.completionTemplatesSection.addEventListener('toggle', syncCompletion);
+        syncCompletion();
+      }
     }
 
     return {

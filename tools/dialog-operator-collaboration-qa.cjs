@@ -3,6 +3,8 @@ const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),
 const root=path.resolve(__dirname,'..'),assets=path.join(root,'spring-panel/src/main/resources/static');
 const out=path.join(root,'spring-panel/target/operator-dialog-qa'),capture=path.join(root,'spring-panel/target/dialog-layout-qa/dialogs.html');
 const raw='3350bdc8-8a87-3b53-8047-bdc3eb89954a',pub='a'.repeat(32);
+const selectedWidth=process.env.QA_WIDTH?Number(process.env.QA_WIDTH):null;
+assert(selectedWidth===null||[390,1280,1440].includes(selectedWidth),'Unsupported QA_WIDTH');
 async function main(){
  fs.mkdirSync(out,{recursive:true});assert(fs.existsSync(capture));
  const server=http.createServer((req,res)=>{
@@ -10,17 +12,27 @@ async function main(){
   const file=pathname==='/dialogs'?capture:path.resolve(assets,pathname.slice(1));
   if(file!==capture&&!file.startsWith(assets+path.sep)||!fs.existsSync(file)){res.writeHead(404);return res.end('{}');}
   res.setHeader('Content-Type',({'.html':'text/html; charset=utf-8','.js':'application/javascript','.css':'text/css'})[path.extname(file)]||'application/octet-stream');
-  fs.createReadStream(file).pipe(res);
+  if(['.html','.js','.css'].includes(path.extname(file)))res.end(fs.readFileSync(file,'utf8').replaceAll('\r\n','\n'));
+  else fs.createReadStream(file).pipe(res);
  });
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  const origin='http://127.0.0.1:'+server.address().port;
  const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
  const reports=[],browsers=[];
  try{
-  for(const engine of ['edge','chromium'])for(const [width,height] of [[1440,900],[1280,540],[390,640]]) {
-   const browser=await chromium.launch({headless:true,...(engine==='edge'?{executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'}:{})});
+  for(const engine of ['edge','chromium'])for(const theme of ['light','dark'])for(const [width,height] of [[1440,900],[1280,540],[390,640]]) {
+   if(selectedWidth!==null&&width!==selectedWidth)continue;
+   const browser=await chromium.launch({headless:true,executablePath:engine==='edge'?'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe':process.env.CHROMIUM_PATH});
    browsers.push(browser);
-   const context=await browser.newContext({viewport:{width,height}}),page=await context.newPage();
+   const context=await browser.newContext({viewport:{width,height},colorScheme:theme}),page=await context.newPage();
+   await context.addInitScript(theme => {
+    localStorage.setItem('iguana:theme',theme);localStorage.setItem('iguana:theme-palette','north');
+    let config;
+    Object.defineProperty(window, 'DIALOG_CONFIG', { configurable: true,
+     get: () => config, set: value => { config = { ...value,
+      question_templates: [{ name: 'Уточнения', questions: ['Уточните статус'] }],
+      completion_templates: [{ name: 'Проверка', items: [{ question: 'Проверить результат', action: 'Сверить с клиентом' }] }] }; } });
+   },theme);
    const owner={userId:'1234',ticketId:raw,ticketPublicId:pub,businessId:'11',scopeKind:'BUSINESS'};
    const item={ticketId:raw,ticketPublicId:pub,businessId:11,scopeKind:'BUSINESS',requestNumber:'20261126-001',userId:1234,
     clientName:'Клиент',username:'client',channelId:3,channelName:'Telegram',city:'Москва',locationName:'Кафе',business:'Блинбери',
@@ -99,11 +111,54 @@ async function main(){
    assert(metrics.every(m=>!m.overflow),'Long message overflows');
    await page.locator('#dialogDetailsTakeBtn').click();await page.waitForFunction(()=>document.documentElement.textContent.includes('Диалог назначен на вас'));
    assert.equal(writes[0].kind,'take');assert.deepEqual(writes[0].body,{...owner,revision:'7'});assert.equal(legacy,0);
+   const completion=page.locator('#dialogCompletionTemplatesSection');
+   const completionToggle=page.locator('#dialogCompletionTemplatesToggle');
+   await completionToggle.hover();
+   assert.equal(await completion.evaluate(el=>el.open),false,'Accordion must not open on hover');
+   await completionToggle.focus();await completionToggle.press('Space');
+   await page.waitForFunction(()=>document.querySelector('#dialogCompletionTemplatesSection').open);
+   assert.equal(await completionToggle.getAttribute('aria-expanded'),'true');
+   await page.waitForFunction(()=>!document.querySelector('#dialogCompletionTemplatesSection').dataset.uiDisclosureAnimating);
+   await page.locator('#dialogReplyText').focus();
+   assert.equal(await completion.evaluate(el=>el.open),true,'Accordion must stay open on blur');
+   await completionToggle.focus();await completionToggle.press('Enter');
+   await page.waitForFunction(()=>!document.querySelector('#dialogCompletionTemplatesSection').open);
+   const statusSection=page.locator('#dialogDetailsSummary').locator('..');
+   if(!await statusSection.evaluate(el=>el.open))await statusSection.locator('summary').click();
+   assert.equal(await page.locator('[data-summary-field="responsible"] [data-employee-avatar-only="true"]').count(),1);
+   assert.equal(await page.locator('[data-summary-field="status"] [role="img"]').count(),1);
+   const hiddenNames=await page.locator('[data-summary-field="responsible"] .visually-hidden').evaluateAll(nodes=>nodes.map(el=>{
+    const r=el.getBoundingClientRect(),s=getComputedStyle(el);return {width:r.width,height:r.height,position:s.position,clip:s.clip};
+   }));
+   assert(hiddenNames.length===2&&hiddenNames.every(s=>s.width<=1&&s.height<=1&&s.position==='absolute'&&s.clip!=='auto'),
+    'Labels must stay accessible while clipped out of the visible layout');
+   await page.locator('#dialogReplyText').fill('Абвг');
+   await page.locator('#dialogReplyText').evaluate(el=>el.setSelectionRange(2,2));
+   await page.locator('#dialogReplyEmojiTrigger').click();
+   assert.equal(await page.locator('#dialogEmojiPanel .dialog-emoji-picker-head, #dialogEmojiPanel .dialog-emoji-group__title').count(),0);
+   const mainEmoji=page.locator('#dialogEmojiList [data-emoji-value]').first();
+   const emojiValue=await mainEmoji.getAttribute('data-emoji-value');await mainEmoji.click();
+   assert.equal(await page.locator('#dialogReplyText').inputValue(),'Аб'+emojiValue+'вг');
+   await page.locator('[data-template-toggle="question"]').click();
+   await page.locator('#dialogQuestionTemplateList [data-question-template-item]').first().click();
+   assert((await page.locator('#dialogReplyText').inputValue()).includes('Уточните статус'),'Question template insertion must remain bound');
    const internal=page.locator('#dialogInternalChat');
-   await internal.locator('[data-internal-unread]:not([hidden])').waitFor();
-   assert.equal(await internal.locator('[data-internal-unread]').innerText(),'12');
-   await internal.locator('summary').click();
+   const internalToggle=page.locator('#dialogInternalToggle');
+   await internalToggle.locator('[data-internal-unread]:not([hidden])').waitFor();
+   assert.equal(await internalToggle.locator('[data-internal-unread]').innerText(),'12');
+   assert.equal(await internal.isVisible(),false,'Closed internal panel occupies no space');
+   await internalToggle.click();
    await internal.locator('textarea:enabled').waitFor();
+   assert.equal(await internalToggle.getAttribute('aria-expanded'),'true');
+   assert.equal(await internal.locator('summary').isVisible(),false,'No visible internal header');
+   const accent=await internal.evaluate(el=>{const s=getComputedStyle(el);return {background:s.backgroundImage,size:s.backgroundSize,border:s.borderRightWidth};});
+   assert(accent.background.includes('linear-gradient')&&accent.size.includes('25%')&&accent.border==='3px','Private panel needs quarter-edge gradient');
+   const privateBounds=await internal.boundingBox();
+   assert(privateBounds.y>=0&&privateBounds.y+privateBounds.height<=height,'Opened private panel must be in view');
+   const sendBounds=await internal.locator('#dialogInternalSend').boundingBox();
+   assert(sendBounds.y>=privateBounds.y&&sendBounds.y+sendBounds.height<=privateBounds.y+privateBounds.height,
+    'Private send button must fit inside the panel without being clipped');
+   await page.screenshot({path:path.join(out,engine+'-'+theme+'-'+width+'-internal.png')});
    assert(await internal.locator('[data-internal-status]').isHidden(),'No permanent explanatory row');
    assert((await internal.locator('.dialog-internal-message .small').first().innerText()).startsWith('Иван Иванов'));
    await internal.locator('[data-internal-thread]').scrollIntoViewIfNeeded();
@@ -114,6 +169,13 @@ async function main(){
    await internal.locator('[data-internal-emoji-toggle]').click();
    await internal.locator('.dialog-internal-emoji').first().click();
    assert.equal(await internal.locator('textarea').inputValue(),'😀');
+   await internal.locator('[data-internal-close]').click();
+   await page.waitForFunction(()=>!document.querySelector('#dialogInternalChat').open);
+   await page.waitForFunction(()=>document.activeElement?.id==='dialogInternalToggle');
+   assert.equal(await internalToggle.getAttribute('aria-expanded'),'false');
+   assert(await internalToggle.evaluate(el=>document.activeElement===el),'Close returns focus to the entry icon');
+   await internalToggle.click();await internal.locator('textarea:enabled').waitFor();
+   assert.equal(await internal.locator('textarea').inputValue(),'😀','Closing preserves the internal draft');
    await internal.locator('#dialogInternalSendModeControl [data-dialog-send-mode-toggle]').click();
    await internal.locator('#dialogInternalSendModeControl [data-dialog-send-mode-option="enter"]').click();
    await internal.locator('textarea').press('Enter');
@@ -176,7 +238,7 @@ async function main(){
    await page.waitForFunction(()=>document.querySelector('#dialogLocationBusinessError').textContent.includes('Обновите диалог'));
    assert.equal(writes.filter(w=>w.kind==='business').length,1,'No automatic retry after conflict');
    assert.equal(writes.find(w=>w.kind==='business').body.businessTargetId,'22');
-   await page.screenshot({path:path.join(out,engine+'-'+width+'.png')});
+   await page.screenshot({path:path.join(out,engine+'-'+theme+'-'+width+'.png')});
    await page.locator('#dialogLocationBusinessModal [data-bs-dismiss="modal"]').first().click();
    // Simulate the body class being removed when a nested modal closes.
    await page.evaluate(()=>{document.body.classList.remove('modal-open');document.body.style.overflow='';});
@@ -196,9 +258,9 @@ async function main(){
     const move=new Event('touchmove',{bubbles:true,cancelable:true});Object.defineProperty(move,'touches',{value:[{clientY:100}]});
     return !target.dispatchEvent(move);
    }),'Short-history touch cannot chain to the page');
-   assert.deepEqual(errors,[]);reports.push({engine,width,metrics,writes,legacy,errors});await browser.close();
+   assert.deepEqual(errors,[]);reports.push({engine,theme,width,metrics,writes,legacy,errors});await browser.close();
   }
-  fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(reports,null,2));console.log('GREEN: '+reports.length+' actual UI scenarios');
+  fs.writeFileSync(path.join(out,selectedWidth===null?'report.json':'report-'+selectedWidth+'.json'),JSON.stringify(reports,null,2));console.log('GREEN: '+reports.length+' actual UI scenarios');
  }finally{await Promise.allSettled(browsers.map(browser=>browser.close()));await new Promise(resolve=>server.close(resolve));}
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

@@ -522,15 +522,35 @@
 }
 
 .dialog-internal-chat {
+  position: relative;
   border: 1px solid var(--color-border);
-  border-left: 3px solid var(--primary);
+  border-inline-end: 3px solid var(--primary);
   border-radius: var(--radius-md);
-  padding: 0.5rem 0.75rem;
+  margin: 0.5rem 1rem 0;
+  padding: 0.75rem;
+  background:
+    linear-gradient(to left, var(--primary), transparent) right top / 25% 2px no-repeat,
+    linear-gradient(to left, var(--primary), transparent) right bottom / 25% 2px no-repeat,
+    var(--surface-card);
   flex: 0 0 auto;
   max-height: 45vh;
   overflow-y: auto;
 }
-.dialog-internal-chat summary { cursor: pointer; font-weight: 600; }
+.dialog-internal-chat:not([open]), .dialog-internal-chat > summary { display: none; }
+@media (max-width: 575.98px) {
+  // The mobile composer wraps its send controls onto another line.
+  .dialog-internal-chat { max-height: 65dvh; }
+}
+.dialog-internal-toggle { position: relative; }
+.dialog-internal-toggle.is-active { color: var(--primary); background: var(--surface-selected); }
+.dialog-internal-unread:not([hidden]) {
+  position: absolute; inset-block-start: -0.3rem; inset-inline-end: -0.25rem;
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 1rem; height: 1rem; padding-inline: 0.15rem;
+  border-radius: 1rem; background: var(--color-danger, #b42318); color: #fff;
+  font-size: 0.6rem; font-weight: 700; line-height: 1;
+  pointer-events: none;
+}
 .dialog-internal-thread { max-height: 18vh; overflow: auto; overflow-wrap: anywhere; overscroll-behavior: contain; }
 .dialog-internal-message { border-bottom: 1px solid var(--color-border); padding: 0.5rem 0; }
 .dialog-internal-body { white-space: pre-wrap; }

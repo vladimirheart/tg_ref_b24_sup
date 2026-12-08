@@ -25,6 +25,10 @@
   Root overlays задают шрифт в своём компоненте: они могут находиться вне `<body>`.
 - Исторические recovery snapshots не возвращать в Git. Проверка/восстановление:
   `docs/architecture/recovery-archive.md`. Рабочие БД не являются архивными артефактами.
+- Шаблоны действий диалога используют общий native `details.ui-disclosure-native`,
+  без hover/focus таймеров. Вход во внутреннюю переписку — кнопка с tooltip и unread
+  у composer; раскрытие не прокручивает основную страницу. Icon-only подписи
+  остаются доступны с клавиатуры/экранному диктору, EmployeeProfiles сохраняет ФИО.
 
 При изменении этих границ: Node composition tests, соответствующие browser QA,
 targeted Java tests и сравнение ресурсов готового JAR. Для общих стилей использовать

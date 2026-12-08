@@ -35,18 +35,20 @@
 
   const panel = document.getElementById('dialogInternalChat');
   if (!panel) return;
+  const toggle = document.getElementById('dialogInternalToggle');
   const thread = panel.querySelector('[data-internal-thread]');
   const text = panel.querySelector('textarea');
   const send = panel.querySelector('[data-internal-send]');
   const older = panel.querySelector('[data-internal-older]');
   const status = panel.querySelector('[data-internal-status]');
-  const badge = panel.querySelector('[data-internal-unread]');
+  const badge = toggle?.querySelector('[data-internal-unread]') || panel.querySelector('[data-internal-unread]');
   const jump = panel.querySelector('[data-internal-jump]');
   const emojiToggle = panel.querySelector('[data-internal-emoji-toggle]');
   const emojis = panel.querySelector('[data-internal-emojis]');
   const picker = panel.querySelector('[data-internal-files]');
   const attach = panel.querySelector('[data-internal-attach]');
   const filePreview = panel.querySelector('[data-internal-file-preview]');
+  const close = panel.querySelector('[data-internal-close]');
   const cache = new Map(), drafts = new Map(), pending = new Map(), unread = new Map(), fileDrafts = new Map();
   let fileSerial = 0, previewUrls = [], following = true;
   const stagedFiles = () => fileDrafts.get(key()) || [];
@@ -140,7 +142,16 @@
       const item = unread.get(r?.dataset.ticketPublicId);
       return item?.ownerKey === unreadOwnerKey(r) ? item.unreadCount : '0';
     };
-    setBadge(badge, countFor(row()));
+    const activeCount = countFor(row());
+    setBadge(badge, activeCount);
+    if (toggle) {
+      const label = 'Внутренняя переписка — клиент не видит'
+        + (idValue(activeCount) > 0n ? '. Непрочитанных: ' + activeCount : '');
+      if (toggle.getAttribute('aria-label') !== label) {
+        toggle.setAttribute('aria-label', label); toggle.dataset.uiTooltip = label;
+        toggle.dispatchEvent(new CustomEvent('ui:tooltipchange', { bubbles: true }));
+      }
+    }
     for (const r of document.querySelectorAll('#dialogsTable tbody tr[data-ticket-public-id]')) {
       const cell = r.querySelector('[data-column-key="client"]');
       if (!cell) continue;
@@ -315,7 +326,29 @@
   }
   send.addEventListener('click', sendMessage);
   text.addEventListener('input', () => { if (key()) drafts.set(key(), text.value); });
-  panel.addEventListener('toggle', () => { if (panel.open) load(false, true); });
+  function revealInModal(node) {
+    const scroller = panel.closest('.modal-body');
+    if (!node || !scroller || scroller.scrollHeight <= scroller.clientHeight + 1) return;
+    const frame = scroller.getBoundingClientRect(), bounds = node.getBoundingClientRect();
+    const top = Math.max(frame.top, 0) + 8, bottom = Math.min(frame.bottom, window.innerHeight) - 8;
+    // Scroll only the dialog body. Do not propagate a programmatic jump to the page.
+    if (bounds.bottom > bottom) scroller.scrollTop += bounds.bottom - bottom;
+    else if (bounds.top < top) scroller.scrollTop += bounds.top - top;
+  }
+  toggle?.addEventListener('click', () => { panel.open = !panel.open; });
+  close?.addEventListener('click', () => {
+    panel.open = false;
+    requestAnimationFrame(() => { revealInModal(toggle); toggle?.focus({ preventScroll: true }); });
+  });
+  panel.addEventListener('toggle', () => {
+    toggle?.setAttribute('aria-expanded', String(panel.open));
+    toggle?.classList.toggle('is-active', panel.open);
+    if (panel.open) {
+      load(false, true).then(() => { if (panel.open) requestAnimationFrame(() => revealInModal(panel)); });
+      requestAnimationFrame(() => revealInModal(panel));
+    }
+    else { emojis.hidden = true; emojiToggle.setAttribute('aria-expanded', 'false'); }
+  });
   older.addEventListener('click', () => load(true));
   jump.addEventListener('click', () => { scrollBottom(); acknowledge(); });
   thread.addEventListener('scroll', () => { following = atBottom(); if (following) { jump.hidden = true; acknowledge(); } }, { passive: true });

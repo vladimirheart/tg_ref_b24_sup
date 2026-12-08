@@ -976,37 +976,6 @@ body[data-ui-page=dialogs][data-ui-density=comfortable] .workspace-shell-card .c
   display: block;
 }
 
-.dialog-templates-dropdown {
-  position: relative;
-}
-
-.dialog-templates-toggle {
-  width: 100%;
-  border: none;
-  background: transparent;
-  text-align: left;
-  font-weight: 600;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0;
-}
-
-.dialog-templates-caret {
-  font-size: 0.9rem;
-  color: var(--color-text-muted);
-}
-
-.dialog-templates-menu {
-  margin-top: 0.75rem;
-  display: none;
-}
-
-.dialog-templates-dropdown.is-open .dialog-templates-menu {
-  display: block;
-}
-
 .dialog-completion-template-item {
   border-color: var(--color-border) !important;
   background: var(--surface-card);
@@ -2321,18 +2290,53 @@ body[data-ui-page=dialogs] .dialog-sla-timing {
 }
 
 .dialog-internal-chat {
+  position: relative;
   border: 1px solid var(--color-border);
-  border-left: 3px solid var(--primary);
+  border-inline-end: 3px solid var(--primary);
   border-radius: var(--radius-md);
-  padding: 0.5rem 0.75rem;
+  margin: 0.5rem 1rem 0;
+  padding: 0.75rem;
+  background: linear-gradient(to left, var(--primary), transparent) right top/25% 2px no-repeat, linear-gradient(to left, var(--primary), transparent) right bottom/25% 2px no-repeat, var(--surface-card);
   flex: 0 0 auto;
   max-height: 45vh;
   overflow-y: auto;
 }
 
-.dialog-internal-chat summary {
-  cursor: pointer;
-  font-weight: 600;
+.dialog-internal-chat:not([open]), .dialog-internal-chat > summary {
+  display: none;
+}
+
+@media (max-width: 575.98px) {
+  .dialog-internal-chat {
+    max-height: 65dvh;
+  }
+}
+.dialog-internal-toggle {
+  position: relative;
+}
+
+.dialog-internal-toggle.is-active {
+  color: var(--primary);
+  background: var(--surface-selected);
+}
+
+.dialog-internal-unread:not([hidden]) {
+  position: absolute;
+  inset-block-start: -0.3rem;
+  inset-inline-end: -0.25rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1rem;
+  height: 1rem;
+  padding-inline: 0.15rem;
+  border-radius: 1rem;
+  background: var(--color-danger, #b42318);
+  color: #fff;
+  font-size: 0.6rem;
+  font-weight: 700;
+  line-height: 1;
+  pointer-events: none;
 }
 
 .dialog-internal-thread {
@@ -3616,49 +3620,22 @@ html.resizing * {
 }
 
 .dialog-emoji-panel {
-  padding: 0.8rem !important;
-}
-
-.dialog-emoji-picker-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.75rem;
-  margin-bottom: 0.7rem;
+  width: min(100%, 26rem);
+  padding: 0.5rem !important;
 }
 
 .dialog-emoji-picker {
   display: grid;
-  gap: 0.85rem;
-  max-height: min(20rem, 42vh);
+  max-height: min(14rem, 32vh);
   padding-right: 0.2rem;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
 
-.dialog-emoji-group {
-  display: grid;
-  gap: 0.4rem;
-}
-
-.dialog-emoji-group + .dialog-emoji-group {
-  padding-top: 0.7rem;
-  border-top: 1px solid var(--color-border);
-}
-
-.dialog-emoji-group__title {
-  color: var(--color-text-muted);
-  font-size: 0.7rem;
-  font-weight: 800;
-  line-height: 1.2;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-}
-
 .dialog-emoji-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(2.55rem, 1fr));
-  gap: 0.35rem;
+  grid-template-columns: repeat(auto-fill, minmax(2rem, 1fr));
+  gap: 0.2rem;
 }
 
 .dialog-emoji-button {
@@ -3667,7 +3644,7 @@ html.resizing * {
   justify-content: center;
   width: 100%;
   min-width: 0;
-  min-height: 2.55rem;
+  min-height: 2rem;
   aspect-ratio: 1;
   padding: 0.2rem;
   border: 1px solid transparent;
@@ -3697,14 +3674,13 @@ html.resizing * {
 }
 
 @media (max-width: 575.98px) {
-  .dialog-emoji-picker-head {
-    display: block;
-  }
-  .dialog-emoji-picker-head .text-muted {
-    margin-top: 0.15rem;
-  }
   .dialog-emoji-grid {
     grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+@media (pointer: coarse) {
+  .dialog-emoji-button {
+    min-height: 44px;
   }
 }
 /* Dialog workspace composer parity v23 */
@@ -17295,15 +17271,14 @@ body[data-ui-page=dialogs] #dialogDetailsModal .dialog-details-sidebar {
   border-right: 1px solid var(--color-border);
 }
 body[data-ui-page=dialogs] #dialogDetailsModal .dialog-details-sidebar-scroll {
-  gap: 0;
-  padding: 0;
+  gap: 8px;
+  padding: 10px;
 }
 body[data-ui-page=dialogs] #dialogDetailsModal .dialog-details-section {
-  padding: 14px;
-  border: 0;
-  border-bottom: 1px solid var(--color-border);
-  border-radius: 0;
-  background: transparent;
+  padding: 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--surface-card);
 }
 body[data-ui-page=dialogs] #dialogDetailsModal .dialog-details-disclosure > summary {
   padding: 0;
@@ -17337,7 +17312,77 @@ body[data-ui-page=dialogs] #dialogDetailsModal .dialog-details-rail {
   background: var(--surface-soft);
 }
 body[data-ui-page=dialogs] #dialogDetailsModal .dialog-details-rail-scroll {
-  padding: 0;
+  padding: 10px;
+}
+body[data-ui-page=dialogs] #dialogDetailsModal .dialog-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+body[data-ui-page=dialogs] #dialogDetailsModal .dialog-summary-field {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: 8px;
+  align-items: start;
+  padding: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--surface-soft);
+  min-width: 0;
+  line-height: 1.4;
+  font-size: 0.75rem;
+}
+body[data-ui-page=dialogs] #dialogDetailsModal .dialog-summary-field > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+body[data-ui-page=dialogs] #dialogDetailsModal .dialog-summary-field > span:first-child {
+  color: var(--color-text-muted);
+}
+body[data-ui-page=dialogs] #dialogDetailsModal .dialog-summary-field > [data-summary-value] {
+  text-align: end;
+}
+body[data-ui-page=dialogs] #dialogDetailsModal .dialog-summary-field .text-dark {
+  color: var(--color-text) !important;
+}
+body[data-ui-page=dialogs] #dialogDetailsModal .dialog-summary-field .employee-identity, body[data-ui-page=dialogs] #dialogDetailsModal .dialog-summary-field .dialog-summary-operator-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+body[data-ui-page=dialogs] #dialogDetailsModal .dialog-summary-field--icon {
+  grid-column: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 50px;
+}
+body[data-ui-page=dialogs] #dialogDetailsModal .dialog-summary-field--icon .employee-identity, body[data-ui-page=dialogs] #dialogDetailsModal .dialog-summary-field--icon .dialog-summary-operator-icon, body[data-ui-page=dialogs] #dialogDetailsModal .dialog-summary-field--icon .dialog-summary-unassigned {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+}
+body[data-ui-page=dialogs] #dialogDetailsModal .dialog-summary-field--icon .employee-avatar {
+  width: 32px;
+  height: 32px;
+  flex-basis: 32px;
+}
+body[data-ui-page=dialogs] #dialogDetailsModal .dialog-summary-field--icon .dialog-summary-unassigned {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-muted);
+}
+body[data-ui-page=dialogs] #dialogDetailsModal .dialog-details-sidebar .form-control, body[data-ui-page=dialogs] #dialogDetailsModal .dialog-details-sidebar .form-select,
+body[data-ui-page=dialogs] #dialogDetailsModal .dialog-composer-textarea textarea {
+  border-color: color-mix(in srgb, var(--color-text-muted) 70%, var(--surface-card));
+}
+body[data-ui-page=dialogs] #dialogDetailsModal .dialog-details-sidebar .form-control:focus, body[data-ui-page=dialogs] #dialogDetailsModal .dialog-details-sidebar .form-select:focus,
+body[data-ui-page=dialogs] #dialogDetailsModal .dialog-composer-textarea textarea:focus {
+  border-color: var(--primary);
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
 }
 body[data-ui-page=dialogs] #dialogDetailsModal #dialogDetailsHistory {
   padding: 20px clamp(16px, 3vw, 40px);

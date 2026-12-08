@@ -109,37 +109,6 @@
     display: block;
 }
 
-.dialog-templates-dropdown {
-    position: relative;
-}
-
-.dialog-templates-toggle {
-    width: 100%;
-    border: none;
-    background: transparent;
-    text-align: left;
-    font-weight: 600;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    padding: 0;
-}
-
-.dialog-templates-caret {
-    font-size: 0.9rem;
-    color: var(--color-text-muted);
-}
-
-.dialog-templates-menu {
-    margin-top: 0.75rem;
-    display: none;
-}
-
-.dialog-templates-dropdown.is-open .dialog-templates-menu {
-    display: block;
-}
-
 .dialog-completion-template-item {
     border-color: var(--color-border) !important;
     background: var(--surface-card);

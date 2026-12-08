@@ -27,7 +27,7 @@
     <link rel="stylesheet" href="/vendor/bootstrap-icons/1.10.5/bootstrap-icons.css">
     <link rel="stylesheet" th:href="@{/css/style.css(v='20261127-modules-330')}">
     <script src="/js/dialog-embedded-runtime.js?v=20261123-profile-dialog"></script>
-    <link rel="stylesheet" th:href="@{/css/app.css(v='20261207-quiet-349')}">
+    <link rel="stylesheet" th:href="@{/css/app.css(v='20261208-dialog-352')}">
 	<link rel="stylesheet" th:href="@{/css/sidebar.css(v='20261119-refined-r1')}">
     <style data-dialogs-first-paint>
         html.dialogs-list-preparing .dialogs-table-card { position: relative; min-height: 14rem; }
@@ -779,7 +779,7 @@
                                         <span class="fw-semibold">Статус</span>
                                         <span class="dialog-details-disclosure-caret" aria-hidden="true">▾</span>
                                     </summary>
-                                    <div class="dialog-details-disclosure-body d-flex flex-column gap-1" id="dialogDetailsSummary"></div>
+                                    <div class="dialog-details-disclosure-body dialog-summary-grid" id="dialogDetailsSummary"></div>
                                 </details>
                                 <div class="dialog-details-section">
                                     <div class="fw-semibold mb-2">Проблема</div>
@@ -805,16 +805,15 @@
 									</div>
                                     <div class="d-flex flex-column gap-2 mt-2 d-none" id="dialogDetailsAiList"></div>
                                 </div>
-                                <div class="dialog-details-section dialog-templates-dropdown" id="dialogCompletionTemplatesSection">
-                                    <button class="dialog-templates-toggle"
-											type="button"
+                                <details class="dialog-details-section dialog-details-disclosure ui-disclosure-native dialog-templates-dropdown" id="dialogCompletionTemplatesSection">
+                                    <summary class="dialog-details-disclosure-toggle"
 											id="dialogCompletionTemplatesToggle"
 											aria-controls="dialogCompletionTemplatesMenu"
 											aria-expanded="false">
-										Шаблоны действий
-										<span class="dialog-templates-caret" aria-hidden="true">▾</span>
-									</button>
-                                    <div class="dialog-templates-menu" id="dialogCompletionTemplatesMenu">
+                                        <span class="fw-semibold">Шаблоны действий</span>
+                                        <span class="dialog-details-disclosure-caret" aria-hidden="true">▾</span>
+                                    </summary>
+                                    <div class="dialog-details-disclosure-body" id="dialogCompletionTemplatesMenu">
                                         <div class="d-flex align-items-center justify-content-between mb-2">
                                             <div class="fw-semibold small">Набор шаблонов</div>
                                             <select class="form-select form-select-sm w-auto" id="dialogCompletionTemplateSelect"></select>
@@ -822,7 +821,7 @@
                                         <div class="d-flex flex-column gap-2 small" id="dialogCompletionTemplateList"></div>
                                         <div class="text-muted small d-none" id="dialogCompletionTemplateEmpty">Шаблоны действий не настроены.</div>
                                     </div>
-                                </div>
+                                </details>
                             </div>
                         <div class="dialog-details-resize-handle" id="dialogDetailsResizeHandle" aria-hidden="true"></div>
                     </div>
@@ -830,8 +829,8 @@
                         <div class="card h-100 dialog-details-history-card">
                             <div class="card-body d-flex flex-column">
                                 <div class="d-flex flex-column chat-history flex-grow-1" id="dialogDetailsHistory"></div>
-                                <details id="dialogInternalChat" class="dialog-internal-chat mt-2">
-                                    <summary>Внутренняя переписка · клиент не видит <span class="badge bg-warning text-dark ms-2" data-internal-unread hidden></span></summary>
+                                <details id="dialogInternalChat" class="dialog-internal-chat" aria-labelledby="dialogInternalToggle">
+                                    <summary hidden aria-hidden="true" tabindex="-1"></summary>
                                     <div class="small text-muted my-2" data-internal-status aria-live="polite" hidden></div>
                                     <button type="button" class="btn btn-outline-secondary btn-sm" data-internal-older hidden>Предыдущие сообщения</button>
                                     <div class="dialog-internal-thread" data-internal-thread></div>
@@ -841,6 +840,7 @@
                                         <div class="dialog-composer-textarea">
                                             <textarea class="form-control" id="dialogInternalText" rows="2" maxlength="10000" aria-label="Внутреннее сообщение операторам" placeholder="Сообщение сотрудникам…" disabled></textarea>
                                             <div class="dialog-composer-overlay">
+                                                <button type="button" class="dialog-template-icon" data-internal-close aria-label="Свернуть внутреннюю переписку" data-ui-tooltip="Свернуть внутреннюю переписку"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
                                                 <button type="button" class="dialog-template-icon" data-internal-emoji-toggle aria-label="Добавить эмодзи во внутреннее сообщение" aria-expanded="false" disabled>☺</button>
                                                 <button type="button" class="dialog-template-icon" data-internal-attach aria-label="Прикрепить файлы сотрудникам" title="Прикрепить файлы" disabled>📎</button>
                                             </div>
@@ -853,10 +853,6 @@
                                 <div class="dialog-details-composer mt-2">
                                                                         <div class="dialog-composer-panels">
                                         <div class="dialog-template-panel dialog-emoji-panel" id="dialogEmojiPanel">
-                                            <div class="dialog-emoji-picker-head">
-                                                <div class="fw-semibold">Эмодзи</div>
-                                                <div class="small text-muted">Вставляются в позицию курсора</div>
-                                            </div>
                                             <div id="dialogEmojiList"></div>
                                         </div>
                                         <div class="dialog-template-panel" id="dialogQuestionTemplatesSection">
@@ -892,6 +888,12 @@
     <div class="dialog-composer-textarea">
         <textarea class="form-control" id="dialogReplyText" rows="2" placeholder="Введите ответ..." aria-label="Ответ клиенту"></textarea>
         <div class="dialog-composer-overlay">
+            <button class="dialog-template-icon dialog-internal-toggle" type="button" id="dialogInternalToggle"
+                    aria-label="Внутренняя переписка — клиент не видит" aria-controls="dialogInternalChat"
+                    aria-expanded="false" data-ui-tooltip="Внутренняя переписка — клиент не видит">
+                <i class="bi bi-chat-square-text" aria-hidden="true"></i>
+                <span class="dialog-internal-unread" data-internal-unread hidden></span>
+            </button>
             <button class="dialog-template-icon"
 					type="button"
 					data-template-toggle="question"
@@ -1346,16 +1348,16 @@
 <script th:src="@{/js/dialogs-ai-runtime.js(v='20261125-employee-preview-r1')}"></script>
 <script th:src="@{/js/dialogs-details-history-runtime.js(v='20261202-view-context-r335')}"></script>
 <script th:src="@{/js/knowledge-note-content.js(v='20261124-note-viewer')}"></script>
-<script th:src="@{/js/dialogs-details-runtime.js(v='20261207-quiet-348')}"></script>
+<script th:src="@{/js/dialogs-details-runtime.js(v='20261208-dialog-352')}"></script>
 <script th:src="@{/js/dialogs-workspace-runtime.js(v='20261202-view-context-r335')}"></script>
-<script th:src="@{/js/dialogs-operator-collaboration.js(v='20261204-internal-push-r343')}"></script>
+<script th:src="@{/js/dialogs-operator-collaboration.js(v='20261208-dialog-352')}"></script>
 <script th:src="@{/js/dialog-request-progress.js(v='20261203-progress-r339')}"></script>
 <script th:src="@{/js/dialogs-actions-runtime.js(v='20261207-quiet-348')}"></script>
 <script th:src="@{/js/dialogs-participants-runtime.js(v='20261207-quiet-349')}"></script>
 <script th:src="@{/js/dialogs-my-dialogs-runtime.js(v=${dialogsAssetVersion})}"></script>
 <script th:src="@{/js/dialogs-macro-runtime.js(v=${dialogsAssetVersion})}"></script>
 <script th:src="@{/js/dialogs-notifications-runtime.js(v=${dialogsAssetVersion})}"></script>
-<script th:src="@{/js/dialogs-templates-runtime.js(v='20261012-01-278-r55')}"></script>
+<script th:src="@{/js/dialogs-templates-runtime.js(v='20261208-dialog-352')}"></script>
 <script th:src="@{/js/dialogs-flow-runtime.js(v='20261120-passport-overlay-r2')}"></script>
 <script th:src="@{/js/dialogs-experiment-runtime.js(v=${dialogsAssetVersion})}"></script>
 <script th:src="@{/js/dialogs-media-composer-enhancements.js(v='20261126-internal-r323')}"></script>
