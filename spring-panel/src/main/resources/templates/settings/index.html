@@ -81,29 +81,7 @@
               </div>
               <i class="bi bi-arrow-up-right settings-tile__open" aria-hidden="true"></i>
             </div>
-            <p class="card-text text-muted" data-reporting-summary>Настройте регулярные отчёты для групп и пользователей.</p>
-          </div>
-        </div>
-      </div>
-
-      <div class="col" th:if="${settingsBlocks.input_formatting}">
-        <div
-          class="card settings-tile settings-tile--accent h-100"
-          role="button"
-          tabindex="0"
-          data-settings-overview-target="inputFormattingModal"
-        >
-          <div class="card-body">
-            <div class="settings-tile__head">
-              <div class="settings-tile__lead">
-                <div class="tile-icon"><i class="bi bi-input-cursor-text"></i></div>
-                <h5 class="card-title">Настройка вводимых данных</h5>
-              </div>
-              <i class="bi bi-arrow-up-right settings-tile__open" aria-hidden="true"></i>
-            </div>
-            <p class="card-text text-muted">
-              Централизуйте требования для телефонов, e-mail и адресов.
-            </p>
+            <p class="card-text text-muted" data-reporting-summary>Соберите подробный реестр обращений и выгрузите его в CSV.</p>
           </div>
         </div>
       </div>
@@ -302,7 +280,6 @@
     </div>    <!-- Настройка вводимых данных -->
 
     <th:block th:replace="~{settings/fragments/backup-recovery :: backupRecoveryWorkspace}"></th:block>
-    <th:block th:replace="~{settings/fragments/input-formatting :: inputFormattingWorkspace}"></th:block>
 
     <th:block th:replace="~{settings/fragments/users-access :: usersAccess}"></th:block>
 
@@ -353,7 +330,7 @@
     <script src="/js/modal-helpers.js"></script>
     <script src="/js/settings-page-callback-registry.js"></script>
     <script src="/js/settings-runtime-access.js"></script>
-    <script src="/js/settings-page-shell.js?v=20261125-employee-preview-r1"></script>
+    <script src="/js/settings-page-shell.js?v=20261208-settings-354"></script>
     <script src="/js/settings-production-readiness.js"></script>
     <script src="/js/settings-save-runtime.js?v=20261125-access-318"></script>
     <script src="/js/settings-appearance-runtime.js"></script>
@@ -386,11 +363,12 @@
     <script src="/js/settings-netbox-sync-runtime.js"></script>
     <script src="/js/settings-locations-tree-runtime.js?v=20261007-closed-filter-r32"></script>
     <script src="/js/settings-location-wizard-runtime.js"></script>
-    <script src="/js/settings-reporting-manager-bindings.js?v=20261125-access-318"></script>
+    <script src="/js/settings-report-register.js?v=20261208-settings-354"></script>
+    <script src="/js/settings-reporting-manager-bindings.js?v=20261208-settings-354"></script>
     <script src="/js/settings-admin-shell-runtime.js"></script>
     <script src="/js/settings-page-config-runtime.js"></script>
     <script src="/js/settings-page-bootstrap-runtime.js"></script>
-    <script src="/js/settings-page-init-runtime.js"></script>
+    <script src="/js/settings-page-init-runtime.js?v=20261208-settings-354"></script>
     <script id="settingsPageInitPayload" type="application/json" data-settings-page-init-payload th:inline="javascript">
 {
   "dialog": {
@@ -459,7 +437,6 @@
       </div>
     </div>
 </main>
-  <script src="/js/input-settings.js"></script>
   <script src="/js/settings-permissions.js?v=20261203-initial-338"></script>
   <script src="/js/permission-editor.js?v=20261127-permissions-329"></script>
   <script src="/js/user-permissions.js?v=20261127-permissions-329"></script>

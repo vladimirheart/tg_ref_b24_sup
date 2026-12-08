@@ -996,7 +996,8 @@ public class SupportBot extends TelegramLongPollingBot {
         if (filePath == null || filePath.isBlank()) {
             throw new TelegramApiException("Telegram returned empty file path for fileId=" + fileId);
         }
-        String downloadUrl = TelegramApiEndpointSupport.normalizeRootUrl(env("TELEGRAM_BOT_API_BASE_URL"))
+        String downloadUrl = TelegramApiEndpointSupport.normalizeRootUrl(getOptions() == null
+                ? env("TELEGRAM_BOT_API_BASE_URL") : getOptions().getBaseUrl())
                 + "/file/bot"
                 + getBotToken()
                 + "/"
@@ -1267,7 +1268,7 @@ public class SupportBot extends TelegramLongPollingBot {
                 return com.example.supportbot.service.ProviderSendResult.unknown();
             return com.example.supportbot.service.ProviderSendResult.accepted(response.getMessageId().toString());
         }catch(TelegramApiException failure){
-            log.warn("Telegram provider receipt unavailable");
+            log.warn("Telegram provider receipt unavailable: {}", TelegramEndpointOptions.describe(failure));
             return com.example.supportbot.service.ProviderSendResult.unknown();
         }
     }
@@ -2366,9 +2367,21 @@ public class SupportBot extends TelegramLongPollingBot {
         return properties.getToken();
     }
 
+    @Override
+    public <T extends java.io.Serializable, Method extends org.telegram.telegrambots.meta.api.methods.BotApiMethod<T>> T execute(Method method)
+            throws TelegramApiException {
+        if (getOptions() instanceof TelegramEndpointOptions options) {
+            boolean readOnly = method instanceof GetMe || method instanceof GetFile
+                    || method instanceof org.telegram.telegrambots.meta.api.methods.updates.GetWebhookInfo;
+            return options.execute(readOnly, () -> super.execute(method));
+        }
+        return super.execute(method);
+    }
+
     private static DefaultBotOptions resolveTelegramBotOptionsFromEnv() {
-        DefaultBotOptions options = new DefaultBotOptions();
-        options.setBaseUrl(resolveTelegramBotApiBaseUrlFromEnv());
+        DefaultBotOptions options = new TelegramEndpointOptions(resolveTelegramBotApiBaseUrlFromEnv());
+        options.setRequestConfig(org.apache.http.client.config.RequestConfig.custom()
+                .setConnectTimeout(5000).setConnectionRequestTimeout(5000).setSocketTimeout(60000).build());
         String networkMode = env("APP_NETWORK_MODE").toLowerCase(Locale.ROOT);
         if (!"proxy".equals(networkMode)) {
             options.setProxyType(DefaultBotOptions.ProxyType.NO_PROXY);

@@ -33,6 +33,7 @@ README и текущие руководства описывают контра�
 | [Работа оператора в панели](operator-guide.md) | `operator-guide.md` |
 | [Изменения текущей линии Iguana](release-notes.md) | `release-notes.md` |
 | [Настройка VK-канала](vk_bot_setup.md) | `vk_bot_setup.md` |
+| [Задержки Telegram и доставка оценки](runbooks/telegram-delivery-recovery.md) | `runbooks/telegram-delivery-recovery.md` |
 | [Запуск на Windows](windows_setup.md) | `windows_setup.md` |
 
 ## Конфигурация и справочники

@@ -10,7 +10,6 @@ import org.springframework.stereotype.Component;
 import org.telegram.telegrambots.meta.TelegramBotsApi;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 import org.telegram.telegrambots.meta.generics.BotSession;
-import org.telegram.telegrambots.updatesreceivers.DefaultBotSession;
 
 @Component
 public class TelegramLongPollingLifecycle implements SmartLifecycle {
@@ -103,7 +102,7 @@ public class TelegramLongPollingLifecycle implements SmartLifecycle {
             return;
         }
         try {
-            botsApi = new TelegramBotsApi(DefaultBotSession.class);
+            botsApi = new TelegramBotsApi(ResilientTelegramBotSession.class);
             botSession = botsApi.registerBot(supportBot);
             log.info("Telegram long polling became active ingress owner. username={}", supportBot.getBotUsername());
         } catch (TelegramApiException e) {

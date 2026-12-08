@@ -54,6 +54,7 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 @AutoConfigureMockMvc
 @Import({com.example.panel.security.SecurityConfig.class, NavigationService.class, BotSettingsPayloadNormalizer.class, AutoCloseConfigNormalizer.class, ObjectPassportPageModelAssembler.class})
 class ManagementControllerWebMvcTest {
+    @MockitoBean private com.example.panel.service.ClientsService clientsService;
     @MockitoBean(name = "usersJdbcTemplate")
     private org.springframework.jdbc.core.JdbcTemplate usersJdbc;
     @MockitoBean
@@ -121,10 +122,14 @@ class ManagementControllerWebMvcTest {
 
     @Test
     void settingsPageIncludesUiHeadBootstrapAndExplicitPagePreset() throws Exception {
+        when(clientsService.loadKnownClientStatuses()).thenReturn(List.of("VIP"));
         stubNavigationDefaults();
         when(appSettingRepository.findAll()).thenReturn(List.of());
         when(settingsParameterRepository.findAll()).thenReturn(List.of());
         when(sharedConfigService.loadSettings()).thenReturn(Map.of(
+                "business_cell_styles",Map.of("БлинБери",Map.of("background_color","#ffffff","text_color","#000000")),
+                "client_status_colors",Map.of("VIP","#ff0000"),
+                "reporting_config",Map.of("format","appeal_register_v1","enabled",false,"period_days",7,"frequency","weekly","send_at","09:00","channel_id",2),
                 "auto_close_config", Map.of(
                         "templates", List.of(
                                 Map.of("id", "auto-template-1", "hours", 1, "description", "primary")

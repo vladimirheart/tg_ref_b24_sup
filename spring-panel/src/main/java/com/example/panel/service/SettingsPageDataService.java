@@ -65,7 +65,9 @@ public class SettingsPageDataService {
                     "notificationChannels", channels == null ? List.of() : channels.findAll().stream()
                             .filter(channel -> channel.getId() != null)
                             .map(channel -> Map.of("id", channel.getId().toString(), "channel_name",
-                                    java.util.Objects.requireNonNullElse(channel.getChannelName(), "Канал"))).toList(),
+                                    java.util.Objects.requireNonNullElse(channel.getChannelName(), "Канал"),
+                                    "platform",java.util.Objects.requireNonNullElse(channel.getPlatform(),"telegram"),
+                                    "active",Boolean.TRUE.equals(channel.getActive()))).toList(),
                     "managerLocationBindings", settings.getOrDefault("manager_location_bindings", List.of())
             );
             case "channels" -> {

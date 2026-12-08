@@ -1,62 +1,46 @@
-<th:block xmlns:th="http://www.thymeleaf.org" th:fragment="reportingWorkspace"><div class="modal fade settings-primary-modal settings-task-modal settings-task-modal--reporting" id="reportingModal" tabindex="-1" aria-labelledby="reportingModalLabel" aria-hidden="true">
-      <div class="modal-dialog modal-xl modal-dialog-scrollable">
-        <div class="modal-content">
-          <div class="modal-header">
-            <h5 class="modal-title" id="reportingModalLabel">Конструктор автоотчётов</h5>
-            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+<th:block xmlns:th="http://www.thymeleaf.org" th:fragment="reportingWorkspace">
+  <div class="modal fade settings-primary-modal settings-task-modal settings-task-modal--reporting" id="reportingModal" tabindex="-1" aria-labelledby="reportingModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable"><div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title" id="reportingModalLabel">Конструктор автоотчётов</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button></div>
+      <div class="modal-body">
+        <p>Подробный реестр: одна строка на обращение. Скачайте CSV или настройте его отправку в Telegram.</p>
+        <div class="alert alert-info d-none" role="alert" data-reporting-feedback></div>
+        <fieldset class="mb-3"><legend class="h6">Состав реестра</legend>
+          <div class="row g-3">
+            <div class="col-md-5"><label class="form-label" for="reportingBusiness">Бизнес</label><select class="form-select" id="reportingBusiness" data-reporting-business><option value="">Все доступные бизнесы</option></select></div>
+            <div class="col-md-3"><label class="form-label" for="reportingPeriod">Период, дней</label><input type="number" min="1" max="366" required class="form-control" id="reportingPeriod" data-reporting-period></div>
+            <div class="col-md-4"><label class="form-label" for="reportingStatus">Статус обращения</label><select class="form-select" id="reportingStatus" data-reporting-status><option value="">Все статусы</option><option value="pending">Новое</option><option value="open">В работе</option><option value="resolved">Решено</option><option value="closed">Закрыто</option></select></div>
           </div>
-          <div class="modal-body">
-            <div class="settings-modal-lead" role="note">
-              <i class="bi bi-graph-up-arrow" aria-hidden="true"></i>
-              <div class="settings-modal-lead__text">Соберите шаблон автоотчёта: период, канал доставки и источники данных. Конфигурация сохраняется для выбранного бота.</div>
-            </div>
-            <div class="alert alert-info d-none" role="alert" data-reporting-feedback></div>
-            <div class="form-check form-switch mb-3">
-              <input class="form-check-input" type="checkbox" role="switch" id="reportingEnabled" data-reporting-enabled>
-              <label class="form-check-label" for="reportingEnabled">Включить автоматическую отправку</label>
-            </div>
+        </fieldset>
+        <details class="ui-disclosure-native mb-3"><summary>Поля файла и ограничения</summary><div class="pt-2 small text-muted">
+          Номер обращения, бизнес, канал, город, локация, клиент, логин и статус клиента, статус обращения, ответственный, даты создания и закрытия, категории, описание.
+          Только доступные вам бизнесы; очередь «Без бизнеса» в этот реестр не входит. Максимум 1000 строк, период — до 366 дней, описание — первые 10000 знаков. Переписка и внутренний чат не выгружаются.
+          CSV в UTF-8 открывается в Excel. Все даты — по МСК. При скачивании период включает сегодня; автоотчёт содержит полные дни до даты отправки, заканчиваясь вчера.
+        </div></details>
+        <div class="d-flex flex-wrap gap-2 mb-3"><button type="button" class="btn btn-outline-secondary" data-report-register-preview><i class="bi bi-eye me-1" aria-hidden="true"></i>Предпросмотр</button><button type="button" class="btn btn-outline-primary" data-report-register-export><i class="bi bi-download me-1" aria-hidden="true"></i>Скачать CSV</button></div>
+        <div class="small mb-2" role="status" data-report-register-feedback></div>
+        <div class="table-responsive d-none mb-3" data-report-register-preview-wrap><table class="table table-sm align-middle"><thead><tr><th>Обращение</th><th>Бизнес / локация</th><th>Клиент</th><th>Статус</th><th>Создано (МСК)</th></tr></thead><tbody data-report-register-rows></tbody></table></div>
+        <div class="border-top pt-3">
+          <div class="form-check form-switch mb-3"><input class="form-check-input" type="checkbox" role="switch" id="reportingEnabled" data-reporting-enabled><label class="form-check-label" for="reportingEnabled">Автоматическая отправка CSV</label></div>
+          <details class="ui-disclosure-native" data-report-delivery-options><summary>Расписание и получатель</summary><div class="pt-3">
             <div class="row g-3">
-              <div class="col-md-6">
-                <label class="form-label" for="reportingPeriod">Период отчёта, дней</label>
-                <input type="number" min="1" class="form-control" id="reportingPeriod" data-reporting-period>
-              </div>
-              <div class="col-md-6">
-                <label class="form-label" for="reportingFrequency">Периодичность</label>
-                <select class="form-select" id="reportingFrequency" data-reporting-frequency>
-                  <option value="daily">Ежедневно</option>
-                  <option value="weekly">Еженедельно</option>
-                  <option value="monthly">Ежемесячно</option>
-                </select>
-              </div>
-              <div class="col-md-6">
-                <label class="form-label" for="reportingTime">Время отправки</label>
-                <input type="time" class="form-control" id="reportingTime" data-reporting-time>
-              </div>
-              <div class="col-md-6">
-                <label class="form-label" for="reportingChannel">Группа (канал)</label>
-                <select class="form-select" id="reportingChannel" data-reporting-channel>
-                  <option value="">Подобрать автоматически</option>
-                </select>
-              </div>
-              <div class="col-md-6">
-                <label class="form-label" for="reportingRecipientUser">Пользователь-получатель</label>
-                <input type="text" class="form-control" id="reportingRecipientUser" data-reporting-recipient-user placeholder="username или ID">
-              </div>
-              <div class="col-12">
-                <label class="form-label d-block">Источники данных отчёта</label>
-                <div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" id="reportingIncludeAppeals" data-reporting-include-appeals checked><label class="form-check-label" for="reportingIncludeAppeals">Обращения</label></div>
-                <div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" id="reportingIncludeTasks" data-reporting-include-tasks checked><label class="form-check-label" for="reportingIncludeTasks">Задачи</label></div>
-                <div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" id="reportingIncludeChanges" data-reporting-include-changes checked><label class="form-check-label" for="reportingIncludeChanges">Изменения системы</label></div>
-              </div>
+              <div class="col-md-6"><label class="form-label" for="reportingFrequency">Периодичность</label><select class="form-select" id="reportingFrequency" data-reporting-frequency><option value="daily">Ежедневно</option><option value="weekly">Еженедельно</option><option value="monthly">Ежемесячно</option></select></div>
+              <div class="col-md-6"><label class="form-label" for="reportingTime">Время отправки, МСК</label><input type="time" required class="form-control" id="reportingTime" data-reporting-time></div>
+              <div class="col-md-6" data-reporting-weekday-wrap><label class="form-label" for="reportingWeekday">День недели</label><select class="form-select" id="reportingWeekday" data-reporting-weekday><option value="1">Понедельник</option><option value="2">Вторник</option><option value="3">Среда</option><option value="4">Четверг</option><option value="5">Пятница</option><option value="6">Суббота</option><option value="7">Воскресенье</option></select></div>
+              <div class="col-md-6 d-none" data-reporting-monthday-wrap><label class="form-label" for="reportingMonthday">День месяца, 1–28</label><input type="number" min="1" max="28" required class="form-control" id="reportingMonthday" data-reporting-monthday></div>
+              <div class="col-md-6"><label class="form-label" for="reportingChannel">Telegram-бот</label><select class="form-select" id="reportingChannel" data-reporting-channel><option value="">Не выбран</option></select></div>
+              <div class="col-md-6"><label class="form-label" for="reportingRecipientUser">Chat ID получателя</label><input type="text" inputmode="numeric" pattern="-?[1-9][0-9]{0,18}" class="form-control" id="reportingRecipientUser" data-reporting-recipient-user placeholder="Например: -1001234567890"></div>
             </div>
-          </div>
-          <div class="modal-footer">
-            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Отмена</button>
-            <button type="button" class="btn btn-primary" data-reporting-save>Сохранить</button>
-          </div>
+            <p class="small text-muted mt-3 mb-0">Бот должен иметь доступ к чату и право отправлять документы. В личном чате получатель должен разрешить боту писать. Ограничения мессенджера и прокси показываются в результате отправки.</p>
+          </div></details>
+          <p class="small text-muted mt-3 mb-2">Расписание действует после сохранения, со следующего времени отправки. Данные берутся с текущими правами сотрудника, сохранившего шаблон. Изменение или отключение шаблона отменяет ожидающие отправки.</p>
+          <div class="d-flex align-items-start gap-2"><div class="small flex-grow-1" role="status" data-report-delivery-status></div><button type="button" class="btn btn-outline-secondary btn-sm" data-report-delivery-refresh aria-label="Обновить статус отправки" data-ui-tooltip="Обновить статус отправки"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i></button></div>
         </div>
       </div>
-    </div></th:block>
+      <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Закрыть</button><button type="button" class="btn btn-primary" data-reporting-save>Сохранить</button></div>
+    </div></div>
+  </div>
+</th:block>
 
 <th:block xmlns:th="http://www.thymeleaf.org" th:fragment="managerBindingsWorkspace"><div class="modal fade settings-primary-modal settings-task-modal settings-task-modal--bindings" id="managerBindingsModal" tabindex="-1" aria-labelledby="managerBindingsModalLabel" aria-hidden="true">
       <div class="modal-dialog modal-xl modal-dialog-scrollable">

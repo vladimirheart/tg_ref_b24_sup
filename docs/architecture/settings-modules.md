@@ -61,3 +61,18 @@ users fragment создаёт `PermissionEditorsRenderTest`. Credentials/session
 используют локальный CDP, не работающую панель.
 
 Архивы и восстановление: [recovery-archive.md](recovery-archive.md).
+
+## Готовность страницы и автоотчёты
+
+Shell запускает domain bootstrap и deep link только после `settings:runtime-ready`,
+когда PageInitRuntime создал владельцев состояния. Порядок регистрации
+DOMContentLoaded не заменяет этот контракт готовности. Повторная инициализация
+обработчиков отчётов защищена от дублирования.
+
+`settings-reporting-manager-bindings.js` владеет конфигурацией формы и её сохранением.
+`settings-report-register.js` читает её через live getter и владеет выборкой бизнесов,
+предпросмотром, скачиванием и статусом. Списки опций не сбрасывают сохранённый выбор.
+`ReportScheduleConfig` задаёт серверную owner identity и новую revision при сохранении;
+не принимает owner/revision клиента. `DialogRegisterReportService` проверяет бизнесы
+и живую учётку в SQL. `DialogRegisterDeliveryService` хранит снимок задания и проверяет
+права/состав бизнесов перед отправкой. Лимиты/поведение описаны в руководстве оператора.

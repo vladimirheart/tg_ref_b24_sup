@@ -51,3 +51,9 @@ contracts совместимы; это решение фиксируется д�
 [RuntimeRoleSafetyValidator](../spring-panel/src/main/java/com/example/panel/runtime/RuntimeRoleSafetyValidator.java),
 [startup ownership](runtime-startup-ownership.md),
 [операционный runbook](runbooks/runtime-deployment-roles.md).
+
+Реестр обращений: HTTP/CSV обслуживает web, расписание `dialog-register-delivery`
+принадлежит worker и выполняется раз в минуту. Для очереди нужен V113 от db-migrate.
+Claim фиксируется до формирования файла и обращения к Telegram. Сетевой запрос
+не держит внешнюю транзакцию/borrowed JDBC connection. Перезапуск в фазе отправки
+оставляет результат `unknown`, чтобы не дублировать неподтверждённое сообщение.

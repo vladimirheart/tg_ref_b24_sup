@@ -193,6 +193,7 @@
 
     const runtime = createRuntime(options);
     window.__settingsPageInitRuntime = runtime;
+    document.dispatchEvent(new CustomEvent('settings:runtime-ready'));
     return runtime;
   }
 

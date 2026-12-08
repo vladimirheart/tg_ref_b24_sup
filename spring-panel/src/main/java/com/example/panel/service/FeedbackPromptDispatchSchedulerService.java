@@ -53,7 +53,7 @@ public class FeedbackPromptDispatchSchedulerService {
         this.ticketRepository = ticketRepository;
     }
 
-    @Scheduled(cron = "0 */2 * * * *")
+    @Scheduled(fixedDelayString = "${panel.feedback-prompts.dispatch-interval-ms:5000}")
     @Transactional
     public void dispatchPendingFeedbackRequests() {
         runtimeCoordinationService.runWithLease("feedback-prompt-dispatch", java.time.Duration.ofMinutes(3), this::dispatchPendingFeedbackRequestsInternal);

@@ -42,6 +42,7 @@ public class SettingsPageController {
     private final BotSettingsPayloadNormalizer botSettingsPayloadNormalizer;
     private final MultibusinessFeatureFlags multibusinessFlags;
     private final com.example.panel.service.SharedWorkAccessService sharedAccess;
+    private final com.example.panel.service.ClientsService clientsService;
 
     public SettingsPageController(NavigationService navigationService,
                                   AppSettingRepository appSettingRepository,
@@ -53,7 +54,8 @@ public class SettingsPageController {
                                   PermissionService permissionService,
                                   AutoCloseConfigNormalizer autoCloseConfigNormalizer,
                                   BotSettingsPayloadNormalizer botSettingsPayloadNormalizer,
-                                  MultibusinessFeatureFlags multibusinessFlags, com.example.panel.service.SharedWorkAccessService sharedAccess) {
+                                  MultibusinessFeatureFlags multibusinessFlags, com.example.panel.service.SharedWorkAccessService sharedAccess,
+                                  com.example.panel.service.ClientsService clientsService) {
         this.navigationService = navigationService;
         this.appSettingRepository = appSettingRepository;
         this.projectRepository = projectRepository;
@@ -66,6 +68,7 @@ public class SettingsPageController {
         this.botSettingsPayloadNormalizer = botSettingsPayloadNormalizer;
         this.multibusinessFlags = multibusinessFlags;
         this.sharedAccess = sharedAccess;
+        this.clientsService = clientsService;
     }
 
     @GetMapping("/settings")
@@ -86,6 +89,15 @@ public class SettingsPageController {
             model.addAttribute("appSettings", appSettings);
             model.addAttribute("systemParameters", systemParameters);
             Map<String, Object> settings = new LinkedHashMap<>(sharedConfigService.loadSettings());
+            if (com.example.panel.security.PanelAccessPolicy.canEdit(authentication,"appearance")) {
+                java.util.LinkedHashSet<String> statuses = new java.util.LinkedHashSet<>();
+                if (settings.get("client_statuses") instanceof List<?> saved)
+                    saved.stream().filter(java.util.Objects::nonNull).map(Object::toString).map(String::strip).filter(s->!s.isEmpty()).forEach(statuses::add);
+                if (settings.get("client_status_colors") instanceof Map<?,?> colors)
+                    colors.keySet().stream().filter(java.util.Objects::nonNull).map(Object::toString).map(String::strip).filter(s->!s.isEmpty()).forEach(statuses::add);
+                statuses.addAll(clientsService.loadKnownClientStatuses());
+                settings.put("client_statuses",List.copyOf(statuses));
+            }
             Map<String, Object> normalizedAutoCloseConfig = autoCloseConfigNormalizer.normalize(settings.get("auto_close_config"));
             settings.put("auto_close_config", normalizedAutoCloseConfig);
             settings.put("bot_settings", botSettingsPayloadNormalizer.normalize(settings.get("bot_settings")));

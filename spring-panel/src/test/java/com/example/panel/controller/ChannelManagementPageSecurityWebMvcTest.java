@@ -29,6 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WebMvcTest({ManagementController.class, SettingsPageController.class})
 @Import({SecurityConfig.class, NavigationService.class, PermissionService.class, BotSettingsPayloadNormalizer.class, AutoCloseConfigNormalizer.class})
 class ChannelManagementPageSecurityWebMvcTest {
+    @MockitoBean private com.example.panel.service.ClientsService clientsService;
     @Autowired private MockMvc mvc;
     @MockitoBean(name = "usersJdbcTemplate") private org.springframework.jdbc.core.JdbcTemplate usersJdbc;
     @MockitoBean private TaskRepository tasks;

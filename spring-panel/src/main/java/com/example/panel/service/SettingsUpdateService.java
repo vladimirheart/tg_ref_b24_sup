@@ -20,22 +20,46 @@ public class SettingsUpdateService {
     private final SettingsTopLevelUpdateService settingsTopLevelUpdateService;
     private final SettingsLocationsUpdateService settingsLocationsUpdateService;
     private final QuestionTemplateSettingsService questionTemplateSettingsService;
+    private final com.example.panel.repository.ChannelRepository reportChannels;
 
     public SettingsUpdateService(SharedConfigService sharedConfigService,
                                  SettingsDialogConfigUpdateService settingsDialogConfigUpdateService,
                                  SettingsTopLevelUpdateService settingsTopLevelUpdateService,
                                  SettingsLocationsUpdateService settingsLocationsUpdateService,
                                  QuestionTemplateSettingsService questionTemplateSettingsService) {
+        this(sharedConfigService,settingsDialogConfigUpdateService,settingsTopLevelUpdateService,
+                settingsLocationsUpdateService,questionTemplateSettingsService,null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public SettingsUpdateService(SharedConfigService sharedConfigService,
+                                 SettingsDialogConfigUpdateService settingsDialogConfigUpdateService,
+                                 SettingsTopLevelUpdateService settingsTopLevelUpdateService,
+                                 SettingsLocationsUpdateService settingsLocationsUpdateService,
+                                 QuestionTemplateSettingsService questionTemplateSettingsService,
+                                 com.example.panel.repository.ChannelRepository reportChannels) {
         this.sharedConfigService = sharedConfigService;
         this.settingsDialogConfigUpdateService = settingsDialogConfigUpdateService;
         this.settingsTopLevelUpdateService = settingsTopLevelUpdateService;
         this.settingsLocationsUpdateService = settingsLocationsUpdateService;
         this.questionTemplateSettingsService = questionTemplateSettingsService;
+        this.reportChannels = reportChannels;
     }
 
     public Map<String, Object> updateSettings(Map<String, Object> payload,
                                               Authentication authentication) {
         try {
+            if (payload.get("reporting_config") instanceof Map<?,?> raw
+                    && ReportScheduleConfig.FORMAT.equals(raw.get("format"))) {
+                var normalized = ReportScheduleConfig.normalize(raw,authentication);
+                if (Boolean.TRUE.equals(normalized.get("enabled")) && reportChannels != null) {
+                    var channel = reportChannels.findById((Long)normalized.get("channel_id")).orElse(null);
+                    if (channel == null || !"telegram".equalsIgnoreCase(channel.getPlatform()) || !Boolean.TRUE.equals(channel.getActive()))
+                        throw new IllegalArgumentException("Для автоотправки нужен активный Telegram-бот.");
+                }
+                payload = new LinkedHashMap<>(payload);
+                payload.put("reporting_config",normalized);
+            }
             Map<String, Object> previous = sharedConfigService.loadSettings();
             Map<String, Object> settings = new LinkedHashMap<>(previous);
             List<String> updateWarnings = new ArrayList<>();
@@ -58,6 +82,12 @@ public class SettingsUpdateService {
 
             settingsLocationsUpdateService.applyLocationsUpdate(payload);
 
+            if (payload.get("reporting_config") instanceof Map<?,?> raw && ReportScheduleConfig.FORMAT.equals(raw.get("format"))) {
+                Map<String,Object> result = new LinkedHashMap<>();
+                result.put("success",true);result.put("reporting_config",settings.get("reporting_config"));
+                if (!updateWarnings.isEmpty()) result.put("warnings",updateWarnings);
+                return result;
+            }
             if (!updateWarnings.isEmpty()) {
                 return Map.of("success", true, "warnings", updateWarnings);
             }

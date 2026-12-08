@@ -1707,8 +1707,15 @@
     initSettingsModalCloseRequests();
     initSettingsModalDefaultTabs();
     initSettingsModalFocusTargets();
-    runSettingsDomainBootstrap();
-    openRequestedSettingsModalFromUrl();
+    const startDomains = () => {
+      runSettingsDomainBootstrap();
+      openRequestedSettingsModalFromUrl();
+    };
+    if (window.__settingsPageInitRuntime) {
+      startDomains();
+    } else {
+      document.addEventListener('settings:runtime-ready', startDomains, { once: true });
+    }
     updateSettingsModalBodyLock();
   }
 

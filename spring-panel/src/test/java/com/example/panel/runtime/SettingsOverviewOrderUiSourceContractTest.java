@@ -19,7 +19,6 @@ class SettingsOverviewOrderUiSourceContractTest {
     private static final List<String> EXPECTED_ORDER = List.of(
         "channelsModal",
         "reportingModal",
-        "inputFormattingModal",
         "categoriesModal",
         "panelDesignSettingsModal",
         "parametersModal",
@@ -50,10 +49,10 @@ class SettingsOverviewOrderUiSourceContractTest {
 
         assertThat(actual).containsExactlyElementsOf(EXPECTED_ORDER);
         assertThat(overview)
-            .contains("th:if=\"${canManageChannels}\"")
-            .contains("th:if=\"${canManageUsers}\"")
-            .contains("th:if=\"${canRunStorageInventory}\"")
-            .contains("<h5 class=\"card-title\">Настройка вводимых данных</h5>")
+            .contains("th:if=\"${settingsBlocks.channels or settingsBlocks.bot_templates or settingsBlocks.auto_close or settingsBlocks.network_profiles}\"")
+            .contains("th:if=\"${canManageUsers or settingsBlocks.organization or settingsBlocks.workforce}\"")
+            .contains("th:if=\"${settingsBlocks.backup and canRunStorageInventory}\"")
+            .doesNotContain("data-settings-overview-target=\"inputFormattingModal\"")
             .contains("<h5 class=\"card-title\">Юридические лица</h5>")
             .contains("<h5 class=\"card-title\">Backup &amp; recovery</h5>");
     }

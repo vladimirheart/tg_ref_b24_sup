@@ -59,6 +59,7 @@ final class SettingsWritePermissionFilter extends OncePerRequestFilter {
         if (path.startsWith("/api/settings/locations-sync")) return "locations";
         if (path.startsWith("/api/settings/notification-routing")) return "notification_routing";
         if (path.startsWith("/api/settings/client-statuses")) return "appearance";
+        if (path.startsWith("/api/settings/report-register/")) return "reporting";
         if (path.startsWith("/api/settings/it-connection-categories")) return "it_connections";
         if (path.startsWith("/api/settings/integration-network")) return "network_profiles";
         if (path.startsWith("/api/settings/") && !path.matches("/api/settings/parameters(?:/[^/]+)?/?")) return "__unclassified";

@@ -39,3 +39,8 @@
 targeted Java tests и сравнение ресурсов готового JAR. Для общих стилей использовать
 `tools/shared-ui-style-qa.cjs` с pinned `UI_BASELINE_REF`; разрешать только явно
 обоснованные изменения вычисленных стилей.
+
+- Shell domain bootstrap/deep-link ждёт события `settings:runtime-ready` от PageInitRuntime;
+  фабрики и callbacks должны существовать до init. Не заменять готовность таймером.
+- Настройками отчёта владеет reporting-manager-bindings, выборкой/CSV/status —
+  report-register с live getter. Owner/revision задаёт сервер; legacy enabled не запускает очередь.

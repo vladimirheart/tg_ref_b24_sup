@@ -10,9 +10,6 @@
     send_at: '09:00',
     channel_id: null,
     recipient_user: '',
-    include_appeals: true,
-    include_tasks: true,
-    include_changes: true,
   });
 
   function normalizeReportingConfig(raw) {
@@ -20,7 +17,8 @@
       return { ...DEFAULT_REPORTING_CONFIG };
     }
     return {
-      enabled: Boolean(raw.enabled),
+      format: 'appeal_register_v1',
+      enabled: raw.format === 'appeal_register_v1' && raw.enabled === true,
       period_days: Math.max(1, Number.parseInt(raw.period_days, 10) || DEFAULT_REPORTING_CONFIG.period_days),
       frequency: ['daily', 'weekly', 'monthly'].includes(raw.frequency)
         ? raw.frequency
@@ -30,9 +28,10 @@
         : DEFAULT_REPORTING_CONFIG.send_at,
       channel_id: raw.channel_id ?? DEFAULT_REPORTING_CONFIG.channel_id,
       recipient_user: typeof raw.recipient_user === 'string' ? raw.recipient_user : '',
-      include_appeals: raw.include_appeals !== false,
-      include_tasks: raw.include_tasks !== false,
-      include_changes: raw.include_changes !== false,
+      business_id: raw.business_id ?? null,
+      status: raw.status || '',
+      weekday: Number(raw.weekday) || 1,
+      monthday: Number(raw.monthday) || 1,
     };
   }
 
@@ -151,6 +150,8 @@
     const reportingState = {
       config: normalizeReportingConfig(options.reportingConfigInitial || {}),
       channelsLoaded: false,
+      channelsPromise: null,
+      saving: false,
     };
 
     const managerBindingsState = {
@@ -173,12 +174,12 @@
       time: document.querySelector('[data-reporting-time]'),
       channel: document.querySelector('[data-reporting-channel]'),
       recipientUser: document.querySelector('[data-reporting-recipient-user]'),
-      includeAppeals: document.querySelector('[data-reporting-include-appeals]'),
-      includeTasks: document.querySelector('[data-reporting-include-tasks]'),
-      includeChanges: document.querySelector('[data-reporting-include-changes]'),
       feedback: document.querySelector('[data-reporting-feedback]'),
       saveBtn: document.querySelector('[data-reporting-save]'),
+      weekday: document.querySelector('[data-reporting-weekday]'),
+      monthday: document.querySelector('[data-reporting-monthday]'),
     };
+    const register = window.SettingsReportRegister?.create({ getConfig: () => reportingState.config });
 
     const managerBindingsEls = {
       summary: document.querySelector('[data-manager-bindings-summary]'),
@@ -227,11 +228,14 @@
         return;
       }
       reportingEls.summary.textContent = !config.enabled
-        ? 'Отправка выключена.'
-        : `${config.frequency}, период ${config.period_days} д. в ${config.send_at}`;
+        ? `Реестр за ${config.period_days} д. · Автоотправка выключена.`
+        : `Реестр за ${config.period_days} д. · ${{ daily: 'Ежедневно', weekly: 'Еженедельно', monthly: 'Ежемесячно' }[config.frequency]} в ${config.send_at} МСК`;
     }
 
     function hydrateReportingForm(config) {
+      register?.hydrate(config);
+      if (reportingEls.weekday) reportingEls.weekday.value = String(config.weekday);
+      if (reportingEls.monthday) reportingEls.monthday.value = String(config.monthday);
       if (reportingEls.enabled instanceof HTMLInputElement) {
         reportingEls.enabled.checked = !!config.enabled;
       }
@@ -250,15 +254,20 @@
       if (reportingEls.recipientUser instanceof HTMLInputElement) {
         reportingEls.recipientUser.value = config.recipient_user || '';
       }
-      if (reportingEls.includeAppeals instanceof HTMLInputElement) {
-        reportingEls.includeAppeals.checked = config.include_appeals !== false;
-      }
-      if (reportingEls.includeTasks instanceof HTMLInputElement) {
-        reportingEls.includeTasks.checked = config.include_tasks !== false;
-      }
-      if (reportingEls.includeChanges instanceof HTMLInputElement) {
-        reportingEls.includeChanges.checked = config.include_changes !== false;
-      }
+      syncScheduleFields();
+    }
+
+    function syncScheduleFields() {
+      const enabled = !!reportingEls.enabled?.checked && window.SettingsPermissions?.canEdit('reporting') !== false;
+      const deliveryOptions = document.querySelector('[data-report-delivery-options]');
+      if (deliveryOptions) deliveryOptions.open = enabled;
+      for (const control of [reportingEls.frequency, reportingEls.time, reportingEls.channel, reportingEls.recipientUser,
+        reportingEls.weekday, reportingEls.monthday]) if (control) control.disabled = !enabled;
+      if (reportingEls.recipientUser) reportingEls.recipientUser.required = enabled;
+      if (reportingEls.channel) reportingEls.channel.required = enabled;
+      if (reportingEls.channel) reportingEls.channel.disabled = !enabled || !reportingState.channelsLoaded;
+      document.querySelector('[data-reporting-weekday-wrap]')?.classList.toggle('d-none', reportingEls.frequency?.value !== 'weekly');
+      document.querySelector('[data-reporting-monthday-wrap]')?.classList.toggle('d-none', reportingEls.frequency?.value !== 'monthly');
     }
 
     function showReportingFeedback(message, tone = 'info') {
@@ -274,57 +283,102 @@
       if (!(reportingEls.channel instanceof HTMLSelectElement) || reportingState.channelsLoaded) {
         return;
       }
-      reportingState.channelsLoaded = true;
-      try {
-        const response = await fetch('/api/settings/page-data/admin');
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || 'Нет доступа к настройкам отчётов');
+      if (reportingState.channelsPromise) return reportingState.channelsPromise;
+      reportingState.channelsPromise = (async () => {
+        const response = await fetch('/api/settings/page-data/admin', {
+          credentials: 'same-origin', signal: AbortSignal.timeout(15000),
+        });
+        const data = await readReportingResponse(response);
         const channels = Array.isArray(data.data?.notificationChannels) ? data.data.notificationChannels : [];
-        const optionsHtml = ['<option value="">Подобрать автоматически</option>'];
-
+        const selected = String(reportingState.config.channel_id ?? '');
+        const optionsHtml = ['<option value="">Не выбран</option>'];
+        let selectedExists = !selected;
         channels.forEach((channel) => {
+          if (channel.platform !== 'telegram' || channel.active !== true) return;
           const id = channel.id ?? channel.channel_id;
-          if (!id) {
-            return;
-          }
+          if (id == null || id === '') return;
+          selectedExists ||= String(id) === selected;
           const name = channel.channel_name || channel.channelName || channel.name || `Канал #${id}`;
           optionsHtml.push(`<option value="${escapeHtml(id)}">${escapeHtml(name)}</option>`);
         });
-
+        if (!selectedExists) {
+          optionsHtml.push(`<option value="${escapeHtml(selected)}">Сохранённый канал недоступен</option>`);
+        }
         reportingEls.channel.innerHTML = optionsHtml.join('');
-      } catch (error) {
-        showReportingFeedback(`Не удалось загрузить каналы: ${error.message}`, 'danger');
+        reportingEls.channel.value = selected;
+        reportingState.channelsLoaded = true;
+      })().finally(() => { reportingState.channelsPromise = null; syncScheduleFields(); });
+      return reportingState.channelsPromise;
+    }
+
+    async function readReportingResponse(response) {
+      const data = await response.json().catch(() => null);
+      if (response.status === 401) throw new Error('Сессия истекла. Войдите в панель заново.');
+      if (response.status === 403) throw new Error('Нет доступа к настройкам автоотчётов.');
+      if (!data || !response.ok || data.success !== true) {
+        throw new Error(data?.error || `Сервер не подтвердил действие (HTTP ${response.status}).`);
       }
+      return data;
     }
 
     async function saveReportingConfig() {
-      const payload = {
-        enabled: Boolean(reportingEls.enabled?.checked),
-        period_days: Number.parseInt(reportingEls.period?.value, 10) || 7,
-        frequency: reportingEls.frequency?.value || 'weekly',
-        send_at: reportingEls.time?.value || '09:00',
-        channel_id: reportingEls.channel?.value || null,
-        recipient_user: reportingEls.recipientUser?.value || '',
-        include_appeals: Boolean(reportingEls.includeAppeals?.checked),
-        include_tasks: Boolean(reportingEls.includeTasks?.checked),
-        include_changes: Boolean(reportingEls.includeChanges?.checked),
-      };
-
-      const response = await fetch('/settings', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ reporting_config: payload }),
-      });
-      const data = await response.json();
-
-      if (!response.ok || data.success === false) {
-        showReportingFeedback(data.error || 'Ошибка сохранения', 'danger');
-        return;
+      if (reportingState.saving) return;
+      const modal = document.getElementById('reportingModal');
+      const invalid = Array.from(modal?.querySelectorAll('input, select') || [])
+        .find(control => !control.checkValidity());
+      if (invalid) { invalid.reportValidity(); return; }
+      reportingState.saving = true;
+      const originalLabel = reportingEls.saveBtn?.innerHTML;
+      if (reportingEls.saveBtn) {
+        reportingEls.saveBtn.disabled = true;
+        reportingEls.saveBtn.setAttribute('aria-busy', 'true');
+        reportingEls.saveBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Сохранение…';
       }
+      showReportingFeedback('Сохраняем настройки…');
+      try {
+        await Promise.all([loadReportingChannels(), register?.loadBusinesses()]);
+        const payload = {
+          format: 'appeal_register_v1',
+          ...register?.collect(),
+          weekday: Number(reportingEls.weekday?.value) || 1,
+          monthday: Number(reportingEls.monthday?.value) || 1,
+          enabled: Boolean(reportingEls.enabled?.checked),
+          period_days: Number.parseInt(reportingEls.period?.value, 10) || 7,
+          frequency: reportingEls.frequency?.value || 'weekly',
+          send_at: reportingEls.time?.value || '09:00',
+          channel_id: reportingEls.channel?.value || null,
+          recipient_user: reportingEls.recipientUser?.value || '',
+        };
 
-      reportingState.config = normalizeReportingConfig(payload);
-      renderReportingSummary(reportingState.config);
-      showReportingFeedback('Настройки сохранены', 'success');
+        const response = await fetch('/settings', {
+          method: 'POST',
+          credentials: 'same-origin',
+          signal: AbortSignal.timeout(15000),
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ reporting_config: payload }),
+        });
+        const data = await readReportingResponse(response);
+
+        reportingState.config = normalizeReportingConfig(data.reporting_config || payload);
+        const access = window.SettingsRuntimeAccess;
+        const cached = access?.getCachedPageDataSection?.('admin');
+        if (cached) access.primePageDataSection('admin', { ...cached, reportingConfig: payload });
+        renderReportingSummary(reportingState.config);
+        showReportingFeedback('Настройки сохранены', 'success');
+        register?.refreshStatus();
+      } catch (error) {
+        const message = error?.name === 'TimeoutError'
+          ? 'Истекло время ожидания. Проверьте сохранённые значения перед повтором.'
+          : error?.message || 'Не удалось сохранить настройки. Повторите попытку.';
+        showReportingFeedback(message, 'danger');
+      } finally {
+        reportingState.saving = false;
+        if (reportingEls.saveBtn) {
+          reportingEls.saveBtn.disabled = false;
+          reportingEls.saveBtn.removeAttribute('aria-busy');
+          reportingEls.saveBtn.innerHTML = originalLabel;
+        }
+      }
     }
 
     async function loadManagerBindingOrgOptions() {
@@ -436,9 +490,14 @@
       renderManagerBindingsRows();
     }
 
-    function prepareReportingSettingsModal() {
+    async function prepareReportingSettingsModal() {
       hydrateReportingForm(reportingState.config);
-      loadReportingChannels();
+      try {
+        await Promise.all([loadReportingChannels(), register?.loadBusinesses()]);
+      } catch (error) {
+        showReportingFeedback(`Не удалось загрузить каналы: ${error.message}`, 'danger');
+      }
+      register?.refreshStatus();
     }
 
     async function prepareManagerBindingsSettingsModal() {
@@ -447,8 +506,14 @@
       renderManagerBindingsRows();
     }
 
+    let initialized = false;
     function initReporting() {
+      if (initialized) return;
+      initialized = true;
+      register?.init();
       renderReportingSummary(reportingState.config);
+      reportingEls.enabled?.addEventListener('change', syncScheduleFields);
+      reportingEls.frequency?.addEventListener('change', syncScheduleFields);
 
       reportingEls.saveBtn?.addEventListener('click', saveReportingConfig);
       managerBindingsEls.add?.addEventListener('click', () => {
