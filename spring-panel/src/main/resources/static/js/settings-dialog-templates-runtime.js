@@ -72,17 +72,6 @@
       return forms[2];
     }
 
-    function buildPreview(values, limit = 3) {
-      if (!Array.isArray(values) || !values.length) {
-        return '';
-      }
-      const slice = values.slice(0, limit);
-      const preview = slice.join(', ');
-      if (values.length > limit) {
-        return `${preview}...`;
-      }
-      return preview;
-    }
 
     function findDialogTemplateCard(source) {
       if (!(source instanceof HTMLElement)) {
@@ -111,19 +100,36 @@
         shouldShow = editor.classList.contains('d-none');
       }
       editor.classList.toggle('d-none', !shouldShow);
-      if (card.matches('[data-auto-close-template]')) {
-        const actionLabel = shouldShow ? 'Свернуть' : 'Редактировать';
-        toggleBtn.setAttribute('aria-label', actionLabel);
-        toggleBtn.setAttribute('title', actionLabel);
-        toggleBtn.innerHTML = shouldShow
-          ? '<i class="bi bi-chevron-up" aria-hidden="true"></i><span class="visually-hidden">Свернуть</span>'
-          : '<i class="bi bi-pencil" aria-hidden="true"></i><span class="visually-hidden">Редактировать</span>';
-      } else {
-        toggleBtn.textContent = shouldShow ? 'Свернуть' : 'Настроить';
-      }
+      const actionLabel = shouldShow ? 'Свернуть' : 'Редактировать';
+      toggleBtn.classList.add('ui-icon-button');
+      toggleBtn.setAttribute('aria-label', actionLabel);
+      toggleBtn.dataset.uiTooltip = actionLabel;
+      toggleBtn.removeAttribute('title');
+      toggleBtn.innerHTML = `<i class="bi bi-${shouldShow ? 'chevron-up' : 'pencil'}" aria-hidden="true"></i>`;
       toggleBtn.dataset.expanded = shouldShow ? 'true' : 'false';
       toggleBtn.setAttribute('aria-expanded', shouldShow ? 'true' : 'false');
       editor.setAttribute('aria-hidden', shouldShow ? 'false' : 'true');
+    }
+
+    function updateTemplatePreview(card, caption, values, kind = 'list') {
+      const summary = card.querySelector('[data-dialog-template-summary], [data-auto-close-summary]');
+      if (!summary) return;
+      let figure = card.querySelector('[data-template-preview]');
+      if (!figure) {
+        figure = document.createElement('figure'); figure.className = 'settings-preview'; figure.dataset.templatePreview = '';
+        summary.parentElement.parentElement.insertAdjacentElement('afterend', figure);
+      }
+      figure.replaceChildren();
+      const title = document.createElement('figcaption'); title.textContent = `Предпросмотр · ${caption}`;
+      const body = document.createElement('div'); body.className = 'settings-preview__body';
+      const items = values.filter(Boolean).slice(0, 3);
+      if (!items.length) { body.textContent = 'Заполните поля, чтобы увидеть результат.'; }
+      for (const value of items) {
+        const item = document.createElement('div'); item.className = kind === 'message' ? 'settings-preview__message' : 'settings-preview__item';
+        item.textContent = value; body.append(item);
+      }
+      if (values.filter(Boolean).length > 3) { const more = document.createElement('small'); more.textContent = `Ещё: ${values.filter(Boolean).length - 3}`; body.append(more); }
+      figure.append(title, body);
     }
 
     function updateCategoryTemplateSummary(card) {
@@ -147,10 +153,10 @@
           summaryEl.textContent = 'Нет категорий. Добавьте элементы в шаблон.';
         } else {
           const countText = `${categories.length} ${pluralizeRussian(categories.length, ['категория', 'категории', 'категорий'])}`;
-          const preview = buildPreview(categories);
-          summaryEl.textContent = preview ? `${countText} · ${preview}` : countText;
+          summaryEl.textContent = countText;
         }
       }
+      updateTemplatePreview(card, 'Выбор категории в диалоге', Array.from(card.querySelectorAll('.category-item-input')).map(input => { const priority = input.closest('.input-group')?.querySelector('.category-item-priority')?.value; return input.value.trim() ? [input.value.trim(), priority].filter(Boolean).join(' · ') : ''; }));
     }
 
     function updateQuestionTemplateSummary(card) {
@@ -170,10 +176,10 @@
           summaryEl.textContent = 'Нет вопросов. Добавьте их в редактор ниже.';
         } else {
           const countText = `${questions.length} ${pluralizeRussian(questions.length, ['вопрос', 'вопроса', 'вопросов'])}`;
-          const preview = buildPreview(questions);
-          summaryEl.textContent = preview ? `${countText} · ${preview}` : countText;
+          summaryEl.textContent = countText;
         }
       }
+      updateTemplatePreview(card, 'Вопросы оператору', Array.from(card.querySelectorAll('.question-item-input')).map(input => input.value.trim()));
     }
 
     function updateCompletionTemplateSummary(card) {
@@ -199,10 +205,10 @@
           summaryEl.textContent = 'Нет действий. Добавьте контрольные вопросы и шаги.';
         } else {
           const countText = `${items.length} ${pluralizeRussian(items.length, ['шаг', 'шага', 'шагов'])}`;
-          const preview = buildPreview(items);
-          summaryEl.textContent = preview ? `${countText} · ${preview}` : countText;
+          summaryEl.textContent = countText;
         }
       }
+      updateTemplatePreview(card, 'Действия после завершения', Array.from(card.querySelectorAll('[data-completion-item]')).map(row => [row.querySelector('.completion-question-input')?.value.trim(), row.querySelector('.completion-action-input')?.value.trim()].filter(Boolean).join(' → ')));
     }
 
     function updateMacroTemplateSummary(card) {
@@ -266,6 +272,7 @@
           summaryEl.textContent = meta ? `${baseSummary} · ${meta}` : baseSummary;
         }
       }
+      updateTemplatePreview(card, 'Текст ответа клиенту', [card.querySelector('.macro-template-message')?.value.trim()], 'message');
     }
 
     function addCategoryTemplate(template) {
@@ -283,14 +290,14 @@
       card.innerHTML = `
         <div class="card-body">
           <div class="d-flex flex-column flex-lg-row justify-content-between align-items-start gap-3">
-            <div>
+            <div class="dialog-template-card__heading">
               <h6 class="mb-1" data-dialog-template-title>Шаблон категорий</h6>
               <div class="small text-muted dialog-template-summary" data-dialog-template-summary>Нет категорий. Добавьте элементы в шаблон.</div>
             </div>
-            <div class="d-flex flex-column align-items-lg-end gap-2 w-100 w-lg-auto">
+            <div class="d-flex flex-column align-items-lg-end gap-2">
               <div class="btn-group btn-group-sm align-self-start align-self-lg-end">
                 <button class="btn btn-outline-primary" type="button" data-dialog-template-toggle>Настроить</button>
-                <button class="btn btn-outline-danger" type="button" data-category-template-remove>Удалить</button>
+                <button class="btn btn-outline-danger ui-icon-button" type="button" data-category-template-remove aria-label="Удалить шаблон" data-ui-tooltip="Удалить шаблон" data-ui-tooltip-dismiss-on-click><i class="bi bi-trash3" aria-hidden="true"></i></button>
               </div>
             </div>
           </div>
@@ -300,7 +307,7 @@
               <input type="text" class="form-control form-control-sm category-template-name" id="category-template-${templateId}" placeholder="Название шаблона" value="">
             </div>
             <div class="d-flex flex-column gap-2" data-category-items></div>
-            <button class="btn btn-sm btn-outline-primary mt-3" type="button" data-category-row-add>+ Категория</button>
+            <button class="btn btn-sm btn-outline-primary mt-3 ui-icon-button" type="button" data-category-row-add aria-label="Добавить категорию" data-ui-tooltip="Добавить категорию" data-ui-tooltip-dismiss-on-click><i class="bi bi-plus-lg" aria-hidden="true"></i></button>
           </div>
         </div>
       `;
@@ -397,14 +404,14 @@
       card.innerHTML = `
         <div class="card-body">
           <div class="d-flex flex-column flex-lg-row justify-content-between align-items-start gap-3">
-            <div>
+            <div class="dialog-template-card__heading">
               <h6 class="mb-1" data-dialog-template-title>Шаблон вопросов</h6>
               <div class="small text-muted dialog-template-summary" data-dialog-template-summary>Нет вопросов. Добавьте их в редактор ниже.</div>
             </div>
-            <div class="d-flex flex-column align-items-lg-end gap-2 w-100 w-lg-auto">
+            <div class="d-flex flex-column align-items-lg-end gap-2">
               <div class="btn-group btn-group-sm align-self-start align-self-lg-end">
                 <button class="btn btn-outline-primary" type="button" data-dialog-template-toggle>Настроить</button>
-                <button class="btn btn-outline-danger" type="button" data-question-template-remove>Удалить</button>
+                <button class="btn btn-outline-danger ui-icon-button" type="button" data-question-template-remove aria-label="Удалить шаблон" data-ui-tooltip="Удалить шаблон" data-ui-tooltip-dismiss-on-click><i class="bi bi-trash3" aria-hidden="true"></i></button>
               </div>
             </div>
           </div>
@@ -414,7 +421,7 @@
               <input type="text" class="form-control form-control-sm question-template-name" id="question-template-${templateId}" placeholder="Название шаблона" value="">
             </div>
             <div class="d-flex flex-column gap-2" data-question-items></div>
-            <button class="btn btn-sm btn-outline-primary mt-3" type="button" data-question-row-add>+ Вопрос</button>
+            <button class="btn btn-sm btn-outline-primary mt-3 ui-icon-button" type="button" data-question-row-add aria-label="Добавить вопрос" data-ui-tooltip="Добавить вопрос" data-ui-tooltip-dismiss-on-click><i class="bi bi-plus-lg" aria-hidden="true"></i></button>
           </div>
         </div>
       `;
@@ -498,14 +505,14 @@
       card.innerHTML = `
         <div class="card-body">
           <div class="d-flex flex-column flex-lg-row justify-content-between align-items-start gap-3">
-            <div>
+            <div class="dialog-template-card__heading">
               <h6 class="mb-1" data-dialog-template-title>Шаблон действий</h6>
               <div class="small text-muted dialog-template-summary" data-dialog-template-summary>Нет действий. Добавьте контрольные вопросы и шаги.</div>
             </div>
-            <div class="d-flex flex-column align-items-lg-end gap-2 w-100 w-lg-auto">
+            <div class="d-flex flex-column align-items-lg-end gap-2">
               <div class="btn-group btn-group-sm align-self-start align-self-lg-end">
                 <button class="btn btn-outline-primary" type="button" data-dialog-template-toggle>Настроить</button>
-                <button class="btn btn-outline-danger" type="button" data-completion-template-remove>Удалить</button>
+                <button class="btn btn-outline-danger ui-icon-button" type="button" data-completion-template-remove aria-label="Удалить шаблон" data-ui-tooltip="Удалить шаблон" data-ui-tooltip-dismiss-on-click><i class="bi bi-trash3" aria-hidden="true"></i></button>
               </div>
             </div>
           </div>
@@ -515,7 +522,7 @@
               <input type="text" class="form-control form-control-sm completion-template-name" id="completion-template-${templateId}" placeholder="Название шаблона" value="">
             </div>
             <div class="d-flex flex-column gap-3" data-completion-items></div>
-            <button class="btn btn-sm btn-outline-primary mt-3" type="button" data-completion-row-add>+ Действие</button>
+            <button class="btn btn-sm btn-outline-primary mt-3 ui-icon-button" type="button" data-completion-row-add aria-label="Добавить действие" data-ui-tooltip="Добавить действие" data-ui-tooltip-dismiss-on-click><i class="bi bi-plus-lg" aria-hidden="true"></i></button>
           </div>
         </div>
       `;
@@ -628,14 +635,14 @@
       card.innerHTML = `
         <div class="card-body">
           <div class="d-flex flex-column flex-lg-row justify-content-between align-items-start gap-3">
-            <div>
+            <div class="dialog-template-card__heading">
               <h6 class="mb-1" data-dialog-template-title>Макрос</h6>
               <div class="small text-muted dialog-template-summary" data-dialog-template-summary>Нет текста. Добавьте сообщение для быстрого ответа.</div>
             </div>
-            <div class="d-flex flex-column align-items-lg-end gap-2 w-100 w-lg-auto">
+            <div class="d-flex flex-column align-items-lg-end gap-2">
               <div class="btn-group btn-group-sm align-self-start align-self-lg-end">
                 <button class="btn btn-outline-primary" type="button" data-dialog-template-toggle>Настроить</button>
-                <button class="btn btn-outline-danger" type="button" data-macro-template-remove>Удалить</button>
+                <button class="btn btn-outline-danger ui-icon-button" type="button" data-macro-template-remove aria-label="Удалить шаблон" data-ui-tooltip="Удалить шаблон" data-ui-tooltip-dismiss-on-click><i class="bi bi-trash3" aria-hidden="true"></i></button>
               </div>
             </div>
           </div>
@@ -676,7 +683,7 @@
             </div>
             <div class="small text-muted mb-3" data-macro-review-state>${reviewStateLabel}</div>
             <div class="d-flex flex-column gap-2" data-macro-tags></div>
-            <button class="btn btn-sm btn-outline-primary mt-3" type="button" data-macro-tag-row-add>+ Тег</button>
+            <button class="btn btn-sm btn-outline-primary mt-3 ui-icon-button" type="button" data-macro-tag-row-add aria-label="Добавить тег" data-ui-tooltip="Добавить тег" data-ui-tooltip-dismiss-on-click><i class="bi bi-plus-lg" aria-hidden="true"></i></button>
           </div>
         </div>
       `;
@@ -871,6 +878,7 @@
             : `Закрытие через ${hoursText}.`;
         }
       }
+      updateTemplatePreview(card, 'Правило автозакрытия', [Number.isFinite(hoursValue) && hoursValue > 0 ? `Закрыть после ${Math.min(hoursValue, 720)} ч без ответа` : '', description]);
     }
 
     function addAutoCloseTemplate(template) {

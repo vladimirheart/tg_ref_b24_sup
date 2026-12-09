@@ -80,7 +80,7 @@
       window.showPopup(message, type);
       return;
     }
-    window.alert(message);
+    window.PanelDialogs.alert(message);
   }
 
   function getCookieValue(name) {
@@ -315,7 +315,7 @@
   }
 
   async function deleteMonitor(monitorId) {
-    if (!window.confirm('Удалить SMTP relay monitor?')) return;
+    if (!(await window.PanelDialogs.confirm('Удалить SMTP relay monitor?'))) return;
     try {
       await requestJson(`/api/monitoring/smtp-notifications/monitors/${monitorId}`, { method: 'DELETE' });
       await loadMonitors();

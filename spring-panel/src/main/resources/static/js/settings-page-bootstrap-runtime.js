@@ -87,8 +87,8 @@
       showPopup: (message) => showPopup(message),
       escapeHtml,
       requestSettingsModalClose: (source) => requestSettingsModalClose(source),
-      confirmDialog: (message) => confirmDialog(message),
-      promptDialog: (message, defaultValue) => promptDialog(message, defaultValue),
+      confirmDialog: async (message) => (await confirmDialog(message)),
+      promptDialog: async (message, defaultValue) => (await promptDialog(message, defaultValue)),
       buildLocationsTree: () => settingsLocationsTreeRuntime?.buildLocationsTree(),
     }) || null;
 
@@ -97,12 +97,12 @@
       escapeHtml,
       showPopup: (message) => showPopup(message),
       requestSettingsModalClose: (source) => requestSettingsModalClose(source),
-      confirmDialog: (message) => confirmDialog(message),
+      confirmDialog: async (message) => (await confirmDialog(message)),
     }) || null;
     const settingsAppearanceRuntime = window.SettingsRuntimeAccess?.mountRuntime?.('SettingsAppearanceRuntime', {
       config: appearance,
       showPopup: (message, type) => showPopup(message, type),
-      confirmDialog: (message) => confirmDialog(message),
+      confirmDialog: async (message) => (await confirmDialog(message)),
       escapeHtml,
     }) || null;
 
@@ -124,8 +124,8 @@
       config: locations,
       loadParameters: () => settingsParametersShellRuntime?.loadParameters(),
       showPopup: (message, type) => showPopup(message, type),
-      confirmDialog: (message) => confirmDialog(message),
-      promptDialog: (message, defaultValue) => promptDialog(message, defaultValue),
+      confirmDialog: async (message) => (await confirmDialog(message)),
+      promptDialog: async (message, defaultValue) => (await promptDialog(message, defaultValue)),
       serializeLocationsIikoServerSources: () => settingsLocationsIikoRuntime?.serializeLocationsIikoServerSources?.() || [],
       serializeLocationsIikoSyncSettings: () => settingsLocationsIikoRuntime?.serializeLocationsIikoSyncSettings?.() || {},
       markLocationsIikoServerSourcesSaved: () => settingsLocationsIikoRuntime?.markLocationsIikoServerSourcesSaved?.(),
@@ -167,7 +167,7 @@
       requestSettingsModalClose: (source) => requestSettingsModalClose(source),
       showPopup: (message) => showPopup(message),
       showNotification,
-      confirmDialog: (message) => confirmDialog(message),
+      confirmDialog: async (message) => (await confirmDialog(message)),
     }) || null;
 
     const settingsAdminShellRuntime = window.SettingsRuntimeAccess?.mountRuntime?.('SettingsAdminShellRuntime', {

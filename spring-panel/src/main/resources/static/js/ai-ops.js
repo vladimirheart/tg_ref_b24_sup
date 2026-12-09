@@ -796,7 +796,7 @@
     const row = button.closest('[data-memory-row]');
     const stateRowEl = row?.querySelector('[data-memory-row-state]');
     if (!key || !row) return;
-    const confirmed = window.confirm('Отключить эту запись? Она останется в истории, но перестанет участвовать в подсказках и автоответах.');
+    const confirmed = (await window.PanelDialogs.confirm('Отключить эту запись? Она останется в истории, но перестанет участвовать в подсказках и автоответах.'));
     if (!confirmed) return;
     button.disabled = true;
     if (stateRowEl) stateRowEl.textContent = 'disabling...';

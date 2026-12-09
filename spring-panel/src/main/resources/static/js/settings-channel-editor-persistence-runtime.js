@@ -49,9 +49,9 @@
       console.log(message);
     }
 
-    function confirmDialog(message) {
+    async function confirmDialog(message) {
       if (typeof options.confirmDialog === 'function') {
-        return Boolean(options.confirmDialog(message));
+        return Boolean((await options.confirmDialog(message)));
       }
       return false;
     }
@@ -271,7 +271,7 @@
     }
 
     async function removeChannel(id) {
-      if (!confirmDialog('Удалить канал? Действие необратимо.')) {
+      if (!(await confirmDialog('Удалить канал? Действие необратимо.'))) {
         return;
       }
       try {

@@ -90,7 +90,7 @@
       window.showPopup(message, type);
       return;
     }
-    window.alert(message);
+    window.PanelDialogs.alert(message);
   }
 
   function formatDateTime(value) {
@@ -480,7 +480,7 @@
   }
 
   async function deleteMonitor(monitorId) {
-    if (!window.confirm('Удалить этот монитор iiko API?')) {
+    if (!(await window.PanelDialogs.confirm('Удалить этот монитор iiko API?'))) {
       return;
     }
     try {

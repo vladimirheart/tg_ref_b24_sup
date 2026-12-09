@@ -224,11 +224,11 @@
       }
     }
 
-    function confirmAction(message) {
+    async function confirmAction(message) {
       if (typeof options.confirmDialog === 'function') {
-        return Boolean(options.confirmDialog(message));
+        return Boolean((await options.confirmDialog(message)));
       }
-      return window.confirm(message);
+      return (await window.PanelDialogs.confirm(message));
     }
 
     function normalize(value) {
@@ -448,7 +448,7 @@
               ${serial ? `<span><small>SN</small>${escapeHtml(serial)}</span>` : ''}
             </div>
             ${accessories ? `<p class="it-equipment-catalog-card__accessories">${escapeHtml(accessories)}</p>` : '<p class="it-equipment-catalog-card__accessories text-muted">Комплектация не указана</p>'}
-            ${(links[0] || discovered) ? `<div class="it-equipment-catalog-card__actions">${links[0] ? `<a class="btn btn-sm btn-outline-secondary" href="${escapeHtml(links[0])}" target="_blank" rel="noopener">Открыть</a>` : ''}${discovered ? '<button class="btn btn-sm btn-primary" type="button" data-it-equipment-action="promote">Добавить в каталог</button>' : ''}</div>` : ''}
+            ${(links[0] || discovered) ? `<div class="it-equipment-catalog-card__actions">${links[0] ? `<a class="btn btn-sm btn-outline-secondary" href="${escapeHtml(links[0])}" target="_blank" rel="noopener">Открыть</a>` : ''}${discovered ? '<button class="btn btn-sm btn-primary ui-icon-button" type="button" data-it-equipment-action="promote" aria-label="Добавить в каталог" data-ui-tooltip="Добавить в каталог" data-ui-tooltip-dismiss-on-click><i class="bi bi-plus-lg" aria-hidden="true"></i></button>' : ''}</div>` : ''}
           </div>
           ${Number.isFinite(id) ? `<span class="it-equipment-catalog-card__id">#${id}</span>` : ''}
         </article>
@@ -481,9 +481,9 @@
       )) || null;
     }
 
-    function promptHierarchy(message, defaultValue = '') {
-      if (typeof options.promptDialog === 'function') return options.promptDialog(message, defaultValue);
-      return typeof window.prompt === 'function' ? window.prompt(message, defaultValue) : null;
+    async function promptHierarchy(message, defaultValue = '') {
+      if (typeof options.promptDialog === 'function') return (await options.promptDialog(message, defaultValue));
+      return await window.PanelDialogs.prompt(message, defaultValue);
     }
 
     async function requestHierarchy(path, options = {}) {
@@ -528,9 +528,9 @@
           const vendorActions = vendorBranch
             ? `<button class="btn btn-sm btn-outline-secondary" type="button" data-it-equipment-hierarchy-action="rename" data-branch-id="${vendorBranch.id}">Переименовать</button><button class="btn btn-sm btn-outline-danger" type="button" data-it-equipment-hierarchy-action="delete" data-branch-id="${vendorBranch.id}">Удалить</button>`
             : '<button class="btn btn-sm btn-outline-secondary" type="button" data-it-equipment-hierarchy-action="manage-vendor">Сделать локальным</button>';
-          return `<div class="d-flex flex-wrap align-items-center gap-2 ms-3 mt-2"><strong class="small">${escapeHtml(vendor)}</strong>${vendorActions}<button class="btn btn-sm btn-outline-primary" type="button" data-it-equipment-hierarchy-action="add-model" data-equipment-type="${escapeHtml(type)}" data-equipment-vendor="${escapeHtml(vendor)}">+ Модель</button></div>`;
+          return `<div class="d-flex flex-wrap align-items-center gap-2 ms-3 mt-2"><strong class="small">${escapeHtml(vendor)}</strong>${vendorActions}<button class="btn btn-sm btn-outline-primary ui-icon-button" type="button" data-it-equipment-hierarchy-action="add-model" data-equipment-type="${escapeHtml(type)}" data-equipment-vendor="${escapeHtml(vendor)}" aria-label="Добавить модель" data-ui-tooltip="Добавить модель" data-ui-tooltip-dismiss-on-click><i class="bi bi-plus-lg" aria-hidden="true"></i></button></div>`;
         }).join('');
-        return `<section class="border rounded p-2"><div class="d-flex flex-wrap align-items-center gap-2"><strong>${escapeHtml(type)}</strong>${typeActions}<button class="btn btn-sm btn-outline-primary" type="button" data-it-equipment-hierarchy-action="add-vendor" data-equipment-type="${escapeHtml(type)}">+ Производитель</button><button class="btn btn-sm btn-outline-primary" type="button" data-it-equipment-hierarchy-action="add-model" data-equipment-type="${escapeHtml(type)}">+ Модель без производителя</button></div>${vendorRows}</section>`;
+        return `<section class="border rounded p-2"><div class="d-flex flex-wrap align-items-center gap-2"><strong>${escapeHtml(type)}</strong>${typeActions}<button class="btn btn-sm btn-outline-primary ui-icon-button" type="button" data-it-equipment-hierarchy-action="add-vendor" data-equipment-type="${escapeHtml(type)}" aria-label="Добавить производитель" data-ui-tooltip="Добавить производитель" data-ui-tooltip-dismiss-on-click><i class="bi bi-plus-lg" aria-hidden="true"></i></button><button class="btn btn-sm btn-outline-primary ui-icon-button" type="button" data-it-equipment-hierarchy-action="add-model" data-equipment-type="${escapeHtml(type)}" aria-label="Добавить модель без производителя" data-ui-tooltip="Добавить модель без производителя" data-ui-tooltip-dismiss-on-click><i class="bi bi-plus-lg" aria-hidden="true"></i></button></div>${vendorRows}</section>`;
       }).join('');
     }
 
@@ -551,23 +551,23 @@
         } else if (action === 'manage-vendor') {
           await ensureBranch('vendor', type, vendor);
         } else if (action === 'add-vendor') {
-          const value = cleanEquipmentValue(promptHierarchy('Название производителя', ''));
+          const value = cleanEquipmentValue((await promptHierarchy('Название производителя', '')));
           if (value) await ensureBranch('vendor', type, value);
         } else if (action === 'rename') {
           const branch = getBranches().find((item) => String(item && item.id) === String(button.dataset.branchId));
           if (!branch) return;
           const previous = normalize(branch.node_kind) === 'vendor' ? branch.equipment_vendor : branch.equipment_type;
-          const value = cleanEquipmentValue(promptHierarchy('Новое название', previous));
+          const value = cleanEquipmentValue((await promptHierarchy('Новое название', previous)));
           if (value && normalize(value) !== normalize(previous)) {
             await requestHierarchy(`/branches/${encodeURIComponent(button.dataset.branchId)}`, {
               method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: value }),
             });
           }
         } else if (action === 'delete') {
-          if (!confirmAction('Удалить пустую ветку иерархии?')) return;
+          if (!(await confirmAction('Удалить пустую ветку иерархии?'))) return;
           await requestHierarchy(`/branches/${encodeURIComponent(button.dataset.branchId)}`, { method: 'DELETE' });
         } else if (action === 'add-model') {
-          const model = cleanEquipmentValue(promptHierarchy('Название модели', ''));
+          const model = cleanEquipmentValue((await promptHierarchy('Название модели', '')));
           if (!model) return;
           const response = await fetch('/api/settings/it-equipment', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -1165,7 +1165,9 @@
       if (addModal.title) addModal.title.textContent = editing ? 'Карточка модели оборудования' : 'Новое оборудование';
       if (addModal.submitButton) {
         addModal.submitButton.disabled = !hasOptions;
-        addModal.submitButton.textContent = editing ? 'Сохранить' : 'Добавить';
+        addModal.submitButton.innerHTML = `<i class="bi bi-${editing ? 'check-lg' : 'plus-lg'}" aria-hidden="true"></i>`;
+        addModal.submitButton.setAttribute('aria-label', editing ? 'Сохранить оборудование' : 'Добавить оборудование');
+        addModal.submitButton.dataset.uiTooltip = editing ? 'Сохранить оборудование' : 'Добавить оборудование';
       }
     }
 
@@ -1211,7 +1213,7 @@
       const id = Number.parseInt(item && item.id, 10);
       if (!Number.isFinite(id)) return;
       const title = [(item && item.equipment_vendor) || '', (item && item.equipment_model) || ''].filter(Boolean).join(' ');
-      if (!confirmAction(`Удалить ${title || 'оборудование'} из каталога?`)) return;
+      if (!(await confirmAction(`Удалить ${title || 'оборудование'} из каталога?`))) return;
       try {
         const response = await fetch(`/api/settings/it-equipment/${id}`, { method: 'DELETE' });
         const data = await response.json();
@@ -1332,10 +1334,10 @@
       }
 
       const button = addModal.submitButton;
-      const originalText = button ? button.textContent : '';
+      const originalText = button ? button.innerHTML : '';
       if (button) {
         button.disabled = true;
-        button.textContent = '...';
+        button.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span>';
       }
       try {
         const editId = state.editingId;
@@ -1357,7 +1359,7 @@
       } finally {
         if (button) {
           button.disabled = false;
-          button.textContent = originalText || (state.editingId ? 'Сохранить' : 'Добавить');
+          button.innerHTML = originalText;
         }
       }
     }

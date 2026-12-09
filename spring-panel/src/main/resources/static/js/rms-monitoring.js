@@ -211,7 +211,7 @@
       window.showPopup(message, type);
       return;
     }
-    window.alert(message);
+    window.PanelDialogs.alert(message);
   }
 
   function formatDateTime(value) {
@@ -1121,7 +1121,7 @@
   }
 
   async function deleteSite(siteId) {
-    if (!window.confirm('Убрать RMS из списка мониторинга? Запись сохранится в базе и сможет быть возвращена повторным добавлением.')) return;
+    if (!(await window.PanelDialogs.confirm('Убрать RMS из списка мониторинга? Запись сохранится в базе и сможет быть возвращена повторным добавлением.'))) return;
     try {
       await requestJson(`/api/monitoring/rms/sites/${siteId}`, { method: 'DELETE' });
       await loadSites(false);

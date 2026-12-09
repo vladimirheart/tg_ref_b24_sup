@@ -381,7 +381,7 @@
     document.execCommand('formatBlock', false, type || 'p');
   }
 
-  function runCommand(surface, button, savedRange) {
+  async function runCommand(surface, button, savedRange) {
     const command = button.dataset.editorCommand;
     if (!command) {
       return false;
@@ -391,10 +391,13 @@
     restoreRange(surface, savedRange);
     if (command === 'createLink') {
       const existing = selectionLink(surface, window.getSelection());
-      const url = window.prompt('Адрес ссылки', existing?.getAttribute('href') || 'https://');
+      const linkRange = savedRange?.cloneRange() || (window.getSelection()?.rangeCount ? window.getSelection().getRangeAt(0).cloneRange() : null);
+      const url = (await window.PanelDialogs.prompt('Адрес ссылки', existing?.getAttribute('href') || 'https://'));
       if (!url) {
         return false;
       }
+      surface.focus({ preventScroll: true });
+      restoreRange(surface, linkRange);
       document.execCommand('createLink', false, url);
       return true;
     }
@@ -602,9 +605,9 @@
       submitting = false;
     }
 
-    function cancelEditing() {
+    async function cancelEditing() {
       const isNew = root.dataset.editorAutostart === 'true';
-      if (hasUnsavedChanges() && !window.confirm('Отменить несохранённые изменения?')) {
+      if (hasUnsavedChanges() && !(await window.PanelDialogs.confirm('Отменить несохранённые изменения?'))) {
         return;
       }
       if (isNew) {
@@ -715,8 +718,8 @@
       button.addEventListener('mousedown', (event) => {
         event.preventDefault();
       });
-      button.addEventListener('click', () => {
-        const changed = runCommand(surface, button, savedRange);
+      button.addEventListener('click', async () => {
+        const changed = (await runCommand(surface, button, savedRange));
         if (changed) {
           contentDirty = true;
         }
@@ -904,7 +907,7 @@
     }
     root.querySelectorAll('[data-editor-command]').forEach(button => {
       button.addEventListener('mousedown',event=>event.preventDefault());
-      button.addEventListener('click',()=>{ if(editable() && runCommand(surface,button,range)) change(); update(); });
+      button.addEventListener('click',async ()=>{ if(editable() && (await runCommand(surface,button,range))) change(); update(); });
     });
     toolbar.querySelector('select').addEventListener('change',event=>{ if(!editable())return; surface.focus(); restoreRange(surface,range); applyBlockType(surface,event.target.value); change(); update(); });
     menu.querySelectorAll('button').forEach(button=>{button.addEventListener('mousedown',event=>event.preventDefault());button.addEventListener('click',()=>applySlash(button));});

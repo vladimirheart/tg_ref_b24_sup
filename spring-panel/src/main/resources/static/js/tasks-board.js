@@ -233,7 +233,7 @@
   async function renameColumn(columnId) {
     const column = (state.board?.columns || []).find(item => String(item.id) === String(columnId));
     if (!column) return;
-    const name = window.prompt('Название колонки', column.name || '');
+    const name = (await window.PanelDialogs.prompt('Название колонки', column.name || ''));
     if (name == null || !name.trim() || name.trim() === column.name) return;
     await boardMutation(`/api/task-boards/${state.board.id}/columns/${columnId}`, 'PATCH', { name: name.trim() });
   }
@@ -251,7 +251,7 @@
     if (!column) return;
     const accepted = typeof showConfirmActionModal === 'function'
       ? await showConfirmActionModal({ title: 'Удалить колонку', message: `Удалить колонку «${column.name}»? Она должна быть пустой.`, confirmText: 'Удалить', confirmVariant: 'danger' })
-      : window.confirm(`Удалить колонку «${column.name}»?`);
+      : (await window.PanelDialogs.confirm(`Удалить колонку «${column.name}»?`));
     if (!accepted) return;
     await boardMutation(`/api/task-boards/${state.board.id}/columns/${columnId}`, 'DELETE');
   }
@@ -309,7 +309,7 @@
   scopeSelect.addEventListener('change', loadBoard);
   addColumnBtn?.addEventListener('click', async () => {
     if (!state.board?.id) return;
-    const name = window.prompt('Название новой колонки');
+    const name = (await window.PanelDialogs.prompt('Название новой колонки'));
     if (name == null || !name.trim()) return;
     await boardMutation(`/api/task-boards/${state.board.id}/columns`, 'POST', { name: name.trim() });
   });

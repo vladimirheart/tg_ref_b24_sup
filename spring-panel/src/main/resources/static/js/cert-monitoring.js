@@ -64,7 +64,7 @@
       window.showPopup(message, type);
       return;
     }
-    window.alert(message);
+    window.PanelDialogs.alert(message);
   }
 
   function formatDateTime(value) {
@@ -456,7 +456,7 @@
   }
 
   async function deleteSite(siteId) {
-    if (!window.confirm('Удалить сайт из мониторинга сертификатов?')) {
+    if (!(await window.PanelDialogs.confirm('Удалить сайт из мониторинга сертификатов?'))) {
       return;
     }
     try {

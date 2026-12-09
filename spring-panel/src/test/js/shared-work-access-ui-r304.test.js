@@ -60,7 +60,7 @@ function fixture(options={}){
     createElement:tag=>new Element(tag),
     createTextNode:value=>{const text=new Element('#text');text.textContent=value;return text;}
   };
-  const window={dispatchEvent:event=>events.push(event),confirm:()=>options.confirm!==false};
+  const window={dispatchEvent:event=>events.push(event),PanelDialogs:{confirm:async()=>options.confirm!==false}};
   class CustomEvent{constructor(type,{detail}={}){this.type=type;this.detail=detail;}}
   vm.runInNewContext(source,{document,window,fetch,Headers,CustomEvent,encodeURIComponent,console,BigInt});
   return {root,module,write,create,requests,events,responses,accounts,open:id=>window.SharedWorkAccess.openObject('TASK',id),revoke:()=>{revoked=true;},el:name=>root.selectors['[data-work-'+name+']'],moduleEl:name=>module.selectors['[data-work-'+name+']'],response};
@@ -155,8 +155,8 @@ test('tasks and projects include access panels and updated scripts',()=>{
   for(const page of ['tasks','projects']){
     const html=fs.readFileSync(path.resolve(__dirname,'../../main/resources/templates',page,'index.html'),'utf8');
     assert(html.includes('fragments/shared-work-access :: moduleAccess'));assert(html.includes('fragments/shared-work-access :: objectAccess'));
-    assert(html.includes('shared-work-access.js?v=20261127-work-access-r328'));
-    assert(html.includes(page === 'tasks' ? 'tasks.js?v=20261124-task-card-r3' : 'projects.js?v=20261127-work-access-r328'));
+    assert(html.includes('shared-work-access.js?v=20261209-settings-359'));
+    assert(html.includes(page === 'tasks' ? 'tasks.js?v=20261209-settings-359' : 'projects.js?v=20261127-work-access-r328'));
     assert(html.includes('data-work-write disabled'));assert(html.includes('data-work-create='));
   }
 });

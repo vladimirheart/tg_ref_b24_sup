@@ -151,12 +151,10 @@
       : false;
     const confirmDialog = typeof options.confirmDialog === 'function'
       ? options.confirmDialog
-      : (message) => (typeof globalThis.confirm === 'function' ? globalThis.confirm(message) : false);
+      : async message => await window.PanelDialogs.confirm(message);
     const promptDialog = typeof options.promptDialog === 'function'
       ? options.promptDialog
-      : (message, defaultValue = '') => (typeof globalThis.prompt === 'function'
-        ? globalThis.prompt(message, defaultValue)
-        : null);
+      : async (message, defaultValue = '') => await window.PanelDialogs.prompt(message, defaultValue);
     const popup = typeof options.showPopup === 'function'
       ? options.showPopup
       : defaultNotify;
@@ -600,11 +598,11 @@
       }
     }
 
-    function confirmMultipleTimes(message, attempts = 3) {
+    async function confirmMultipleTimes(message, attempts = 3) {
       const total = Number.isFinite(Number(attempts)) && attempts > 0 ? Math.ceil(attempts) : 1;
       for (let index = 1; index <= total; index += 1) {
         const suffix = total > 1 ? `\nПодтвердите действие (${index}/${total})` : '';
-        if (!confirmDialog(`${message}${suffix}`)) {
+        if (!(await confirmDialog(`${message}${suffix}`))) {
           return false;
         }
       }
@@ -1136,7 +1134,7 @@
 
     async function addBusiness() {
       await ensureLocationsLoaded();
-      const name = promptDialog('Название бизнеса:');
+      const name = (await promptDialog('Название бизнеса:'));
       const trimmed = (name || '').trim();
       if (!trimmed) {
         return;
@@ -1152,8 +1150,8 @@
       buildLocationsTree();
     }
 
-    function removeBusiness(name) {
-      if (!confirmMultipleTimes(`Удалить бизнес "${name}"?`)) {
+    async function removeBusiness(name) {
+      if (!(await confirmMultipleTimes(`Удалить бизнес "${name}"?`))) {
         return;
       }
       delete state.tree[name];
@@ -1205,12 +1203,12 @@
       return true;
     }
 
-    function addTypeToBusiness(business) {
+    async function addTypeToBusiness(business) {
       const types = state.tree[business];
       if (!types) {
         return;
       }
-      const name = promptDialog('Название типа:');
+      const name = (await promptDialog('Название типа:'));
       const trimmed = (name || '').trim();
       if (!trimmed) {
         return;
@@ -1225,8 +1223,8 @@
       buildLocationsTree();
     }
 
-    function removeType(business, typeName) {
-      if (!confirmMultipleTimes(`Удалить тип "${typeName}"?`)) {
+    async function removeType(business, typeName) {
+      if (!(await confirmMultipleTimes(`Удалить тип "${typeName}"?`))) {
         return;
       }
       const types = state.tree[business];
@@ -1285,7 +1283,7 @@
       return true;
     }
 
-    function addCityToType(business, typeName) {
+    async function addCityToType(business, typeName) {
       const types = state.tree[business];
       if (!types) {
         return;
@@ -1294,7 +1292,7 @@
       if (!cities || typeof cities !== 'object') {
         return;
       }
-      const name = promptDialog('Название города:');
+      const name = (await promptDialog('Название города:'));
       const trimmed = (name || '').trim();
       if (!trimmed) {
         return;
@@ -1308,8 +1306,8 @@
       buildLocationsTree();
     }
 
-    function removeCity(business, typeName, cityName) {
-      if (!confirmMultipleTimes(`Удалить город "${cityName}"?`)) {
+    async function removeCity(business, typeName, cityName) {
+      if (!(await confirmMultipleTimes(`Удалить город "${cityName}"?`))) {
         return;
       }
       const types = state.tree[business];
@@ -1381,7 +1379,7 @@
       return true;
     }
 
-    function addLocation(business, typeName, cityName) {
+    async function addLocation(business, typeName, cityName) {
       const types = state.tree[business];
       if (!types) {
         return;
@@ -1391,7 +1389,7 @@
         return;
       }
       const list = Array.isArray(cities[cityName]) ? cities[cityName] : [];
-      const name = promptDialog('Название локации:');
+      const name = (await promptDialog('Название локации:'));
       const trimmed = (name || '').trim();
       if (!trimmed) {
         return;
@@ -1406,8 +1404,8 @@
       buildLocationsTree();
     }
 
-    function removeLocation(business, typeName, cityName, locationName) {
-      if (!confirmMultipleTimes(`Удалить локацию "${locationName}"?`)) {
+    async function removeLocation(business, typeName, cityName, locationName) {
+      if (!(await confirmMultipleTimes(`Удалить локацию "${locationName}"?`))) {
         return;
       }
       const types = state.tree[business];

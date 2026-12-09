@@ -108,7 +108,7 @@
                 <section class="mb-4">
                   <div class="d-flex justify-content-between align-items-center mb-2">
                     <h6 class="mb-0">Шаблоны категорий обращений</h6>
-                    <button class="btn btn-sm btn-outline-primary" type="button" data-category-template-add>+ Шаблон</button>
+                    <button class="btn btn-sm btn-outline-primary ui-icon-button" type="button" data-category-template-add aria-label="Добавить шаблон" data-ui-tooltip="Добавить шаблон" data-ui-tooltip-dismiss-on-click><i class="bi bi-plus-lg" aria-hidden="true"></i></button>
                   </div>
                   <p class="small text-muted">Сгруппируйте категории обращений в шаблоны и выберите критичность каждой категории: от P1 (наивысшая) до P5 (минимальная). Флаги отображаются в дашборде. Для новой категории по умолчанию выбран P3; у существующих категорий критичность нужно назначить.</p>
                   <div id="categoryTemplatesList" class="d-flex flex-column gap-3"></div>
@@ -124,11 +124,10 @@
                 <section class="mb-4">
                   <div class="d-flex justify-content-between align-items-center mb-2">
                     <h6 class="mb-0">Шаблоны операторских вопросов</h6>
-                    <button class="btn btn-sm btn-outline-primary" type="button" data-question-template-add>+ Шаблон</button>
+                    <button class="btn btn-sm btn-outline-primary ui-icon-button" type="button" data-question-template-add aria-label="Добавить шаблон" data-ui-tooltip="Добавить шаблон" data-ui-tooltip-dismiss-on-click><i class="bi bi-plus-lg" aria-hidden="true"></i></button>
                   </div>
                   <div class="alert alert-warning small py-2 px-3 mb-3" role="alert">
-                    Это отдельный legacy-домен `dialog_config.question_templates` для операторского workspace.
-                    Бот-runtime его не читает: вопросы бота настраиваются отдельно в разделе «Каналы» → «Шаблоны» через `bot_settings.question_templates`.
+                    Эти вопросы помогают оператору в диалоге. Опросник клиента настраивается отдельно: «Каналы» → «Шаблоны».
                   </div>
                   <div class="alert alert-light border small py-2 px-3 mb-3" id="dialogQuestionTemplatesAudit" role="status">
                     Schema-аудит legacy operator templates будет показан здесь после загрузки настроек.
@@ -147,7 +146,7 @@
                 <section>
                   <div class="d-flex justify-content-between align-items-center mb-2">
                     <h6 class="mb-0">Шаблоны действий после завершения</h6>
-                    <button class="btn btn-sm btn-outline-primary" type="button" data-completion-template-add>+ Шаблон</button>
+                    <button class="btn btn-sm btn-outline-primary ui-icon-button" type="button" data-completion-template-add aria-label="Добавить шаблон" data-ui-tooltip="Добавить шаблон" data-ui-tooltip-dismiss-on-click><i class="bi bi-plus-lg" aria-hidden="true"></i></button>
                   </div>
                   <p class="small text-muted">Опишите список действий и контрольных вопросов, которые нужно выполнить после закрытия диалога. Эти шаблоны будут доступны при завершении обращения.</p>
                   <div id="completionTemplatesList" class="d-flex flex-column gap-3"></div>
@@ -163,7 +162,7 @@
                 <section>
                   <div class="d-flex justify-content-between align-items-center mb-2">
                     <h6 class="mb-0">Макросы ответов</h6>
-                    <button class="btn btn-sm btn-outline-primary" type="button" data-macro-template-add>+ Макрос</button>
+                    <button class="btn btn-sm btn-outline-primary ui-icon-button" type="button" data-macro-template-add aria-label="Добавить макрос" data-ui-tooltip="Добавить макрос" data-ui-tooltip-dismiss-on-click><i class="bi bi-plus-lg" aria-hidden="true"></i></button>
                   </div>
                   <p class="small text-muted">Настройте библиотеку макросов для композера: текст, теги и стабильный ID. Макросы сразу доступны операторам в workspace.</p>
                   <div class="row g-3 mb-3">
@@ -226,10 +225,7 @@
                       </div>
                     </div>
                   </div>
-                  <div class="mt-3">
-                    <label class="form-label">Предпросмотр</label>
-                    <div id="timeMetricPreview" class="dialog-time-metrics-preview"></div>
-                  </div>
+                  <figure class="settings-preview mt-3"><figcaption>Предпросмотр · Время обращения в карточке диалога</figcaption><div id="timeMetricPreview" class="settings-preview__body dialog-time-metrics-preview"></div></figure>
                 </section>
                 <section class="mt-4">
                   <div class="d-flex justify-content-between align-items-center mb-2">
@@ -1430,7 +1426,7 @@
                 <section>
                   <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-2 mb-2">
                     <h6 class="mb-0">Цвета бейджа «Статус»</h6>
-                    <button class="btn btn-sm btn-outline-primary" type="button" data-dialog-status-badge-add>+ Статус</button>
+                    <button class="btn btn-sm btn-outline-primary ui-icon-button" type="button" data-dialog-status-badge-add aria-label="Добавить статус" data-ui-tooltip="Добавить статус" data-ui-tooltip-dismiss-on-click><i class="bi bi-plus-lg" aria-hidden="true"></i></button>
                   </div>
                   <p class="small text-muted">
                     Настройте фон и цвет текста для статусов диалогов. Значения применяются в карточке обращения.

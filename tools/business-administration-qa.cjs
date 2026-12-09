@@ -80,9 +80,19 @@ async function main() {
       const page = await context.newPage(); page.setDefaultTimeout(12000);
       page.on('pageerror', error => errors.push(error.message));
       page.on('response', response => { if (response.status() === 404 && /\.(js|css)(\?|$)/.test(response.url())) missing.push(response.url()); });
-      page.on('dialog', dialog => dialog.type() === 'prompt' ? dialog.accept('Первый обновлённый') : (discard ? dialog.dismiss() : dialog.accept()));
+      page.on('dialog', async dialog => { errors.push('Native dialog: '+dialog.type()); await dialog.dismiss(); });
       const tab = key => page.locator(`#business-${key}-tab`);
-      const ready = message => page.locator('[data-business-status]').filter({ hasText: message }).waitFor();
+      const ready = async message => {
+        const status = page.locator('[data-business-status]').filter({hasText:message});
+        for(let i=0;i<200;i++){
+          if(await status.isVisible())return;
+          const prompt=page.locator('[data-prompt-input]');
+          if(await prompt.isVisible()){assert.equal(await prompt.inputValue(),'Первый бизнес');await prompt.fill('Первый обновлённый');await page.locator('[data-prompt-accept]').click();}
+          else if(await page.locator('[data-confirm-accept]').isVisible())await page.locator(discard?'[data-bubble-cancel]':'[data-confirm-accept]').click();
+          await page.waitForTimeout(25);
+        }
+        throw new Error('Status missing: '+message);
+      };
       const openEditor = form => page.locator(`#${form}`).locator('xpath=ancestor::details[1]').locator(':scope > summary').click();
       const submit = form => page.locator(`#${form} [type=submit]`).click();
       const employee = async (id, name) => {
@@ -157,13 +167,15 @@ async function main() {
       await page.locator('[data-preset-column="values"]').fill('Новый вариант');
       await tab('catalog').click(); await tab('presets').click();
       assert.equal(await page.locator('[data-preset-column="values"]').inputValue(), 'Новый вариант');
-      discard = true; await page.locator('#presetsBusiness').selectOption('8'); discard = false;
+      discard = true; await page.locator('#presetsBusiness').selectOption('8'); await page.locator('[data-bubble-cancel]').click(); await page.waitForFunction(()=>!document.querySelector('.ui-notification-overlay')); discard = false;
       assert.equal(await page.locator('#presetsBusiness').inputValue(), big, 'Rejected owner change lost draft');
       await page.locator('[data-presets-save]').click();
       await page.locator('[data-presets-status]').filter({ hasText: 'Справочник выбранного бизнеса сохранён' }).waitFor();
       assert.deepEqual(writes.at(-1).body.groups, { service: { priority: ['Новый вариант'] } });
       await page.screenshot({ path: path.join(out, `presets-${theme}-${width}x${height}.png`), fullPage: true });
       await tab('catalog').click(); await page.locator('[data-business-search="catalog"]').fill('Первый');
+      const beforeCancel=writes.length;await catalogAction('Переименовать');await page.locator('[data-bubble-cancel]').click();assert.equal(writes.length,beforeCancel);
+      await catalogAction('Архивировать');await page.locator('[data-bubble-cancel]').click();assert.equal(writes.length,beforeCancel);
       await catalogAction('Переименовать'); await ready('Название бизнеса обновлено');
       await catalogAction('Архивировать'); await ready('Бизнес архивирован');
       await catalogAction('Восстановить'); await ready('Бизнес восстановлен');

@@ -689,7 +689,7 @@
       const submitLabel = submitButton?.innerHTML;
       if (submitButton) {
         submitButton.disabled = true;
-        submitButton.innerHTML = '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Добавляем и готовим бота…';
+        submitButton.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span><span class="visually-hidden">Добавляем и готовим бота…</span>';
       }
       elements.addChannelFormEl?.setAttribute('aria-busy', 'true');
       try {

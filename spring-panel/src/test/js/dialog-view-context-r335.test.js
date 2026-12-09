@@ -16,7 +16,7 @@ function actionsFixture(){
   let serial=1,active={ticketId:'A',row:row('A')},workspace={ticketId:'A',row:active.row,payload:{},readonlyMode:false},replyTarget=7;
   const requests=[],opened=[],refreshed=[],paints=[],notices=[];
   const token=()=>({serial,ticketId:active.ticketId}),current=t=>t.serial===serial&&t.ticketId===active.ticketId;
-  const window={confirm:()=>true,prompt:()=> 'reason'},fetch=(url,init)=>new Promise(resolve=>requests.push({url,init,finish(status=200){resolve({ok:status<300,status,json:async()=>({success:status<300,responsible:'new',error:'denied'})});}}));
+  const window={PanelDialogs:{confirm:async()=>true,prompt:async()=> 'reason'}},fetch=(url,init)=>new Promise(resolve=>requests.push({url,init,finish(status=200){resolve({ok:status<300,status,json:async()=>({success:status<300,responsible:'new',error:'denied'})});}}));
   vm.runInNewContext(source('dialogs-actions-runtime.js'),{window,fetch,HTMLElement:Element,Element,Set,console});
   const runtime=window.DialogsActionsRuntime.createRuntime({elements,getActiveDialogState:()=>active,getActiveWorkspaceState:()=>workspace,
     captureDetailsView:token,isDetailsViewCurrent:current,captureWorkspaceView:token,isWorkspaceViewCurrent:current,
@@ -28,11 +28,11 @@ function actionsFixture(){
     emitWorkspaceTelemetry:async()=>{},formatSnoozeDurationLabel:()=> '30 минут',quickSnoozeMinutes:30});
   runtime.bindDetailsQuickActions();runtime.bindWorkspaceQuickActions();runtime.bindDetailsReplyActions();
   function navigate(id){serial++;active={ticketId:id,row:row(id)};workspace={ticketId:id,row:active.row,payload:{},readonlyMode:true};elements.detailsReplyText.value='Новый черновик';elements.detailsReplySend.disabled=true;replyTarget=9;}
-  return {runtime,elements,requests,opened,refreshed,paints,notices,navigate,token,active:()=>active};
+  return {runtime,elements,requests,opened,refreshed,paints,notices,navigate,token,dialogs:window.PanelDialogs,active:()=>active};
 }
 for(const name of ['detailsResolve','detailsReopen','detailsSpam']) for(const destination of ['B','A','']) for(const status of [200,403]){
   test(`late mutation ${name}, new view ${destination||'closed'}, HTTP ${status}`,async()=>{
-    const f=actionsFixture(),task=f.elements[name].click();assert.equal(f.requests.length,1);
+    const f=actionsFixture(),task=f.elements[name].click();await tick();assert.equal(f.requests.length,1);
     f.navigate(destination);f.elements[name].disabled=true;f.requests[0].finish(status);await task;
     assert.equal(f.opened.length,0);assert.equal(f.refreshed.length,0);assert.equal(f.elements[name].disabled,true);
     assert.equal(f.elements.detailsReplyText.value,'Новый черновик');assert.equal(f.requests.length,1,'No mutation retry');
@@ -40,11 +40,11 @@ for(const name of ['detailsResolve','detailsReopen','detailsSpam']) for(const de
   });
 }
 for(const name of ['detailsResolve','detailsReopen','detailsSpam']) test(`${name} refreshes its current view and preserves the composer`,async()=>{
-  const f=actionsFixture(),task=f.elements[name].click();f.requests[0].finish();await task;
+  const f=actionsFixture(),task=f.elements[name].click();await tick();f.requests[0].finish();await task;
   assert.equal(f.opened.length,1);assert.equal(f.opened[0][0],'A');assert.equal(f.opened[0][2].preserveComposer,true);assert.equal(f.opened[0][2].expectedView.serial,1);
 });
 for(const name of ['workspaceResolveBtn','workspaceReopenBtn','workspaceAssignBtn']) test(`${name} late result cannot refresh another workspace`,async()=>{
-  const f=actionsFixture(),task=f.elements[name].click();f.navigate('B');f.elements[name].disabled=true;f.requests[0].finish();await task;
+  const f=actionsFixture(),task=f.elements[name].click();await tick();f.navigate('B');f.elements[name].disabled=true;f.requests[0].finish();await task;
   assert.equal(f.refreshed.length,0);assert.equal(f.elements[name].disabled,true);assert.deepEqual(f.paints,[]);assert.equal(f.requests.length,1);
 });
 test('late take cannot paint a different details responsible',async()=>{
@@ -70,9 +70,18 @@ test('a new view can send while the old reply is pending; old cleanup cannot rel
   f.requests[0].finish();await old;assert.equal(f.elements.detailsReplySend.disabled,true);await f.elements.detailsReplySend.click();assert.equal(f.requests.length,2);
   f.requests[1].finish();await next;assert.equal(f.elements.detailsReplyText.value,'');assert.equal(f.elements.detailsReplySend.disabled,false);
 });
+for (const name of ['detailsReopen','detailsSpam','workspaceReopenBtn']) test(`${name} cancels a stale action while the bubble is pending`,async()=>{
+  const f=actionsFixture();let answer;
+  f.runtime; // The fixture exposes its application dialog boundary below.
+  f.dialogs.confirm=f.dialogs.prompt=()=>new Promise(resolve=>{answer=resolve;});
+  const pending=f.elements[name].click();assert.equal(f.requests.length,0);
+  f.navigate('B');answer(name==='detailsSpam'?'reason':true);await pending;
+  assert.equal(f.requests.length,0);assert.deepEqual(f.paints,[]);
+});
 function detailsFixture(){
   let active={ticketId:'',row:null};const requests=[],paints=[],summary=new Element(),text=new Element();
   const window={},document={getElementById:()=>null};
+  vm.runInNewContext(source('business-badge-runtime.js'),{window});
   const fetch=url=>{if(url.includes('/notes?'))return Promise.resolve({ok:true,json:async()=>[]});return new Promise(resolve=>requests.push({url,finish(id,status=200){resolve({ok:status<300,status,json:async()=>({summary:{ticketId:id,clientName:'Клиент '+id,status:'open',statusKey:'in_work'},history:[]})});}}));};
   vm.runInNewContext(source('dialogs-details-runtime.js'),{window,document,fetch,console,Set,HTMLElement:Element});
   const runtime=window.DialogsDetailsRuntime.createRuntime({elements:{detailsModalEl:new Element(),detailsSummary:summary,detailsReplyText:text},

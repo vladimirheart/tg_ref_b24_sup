@@ -60,7 +60,7 @@
       window.showPopup(message, type);
       return;
     }
-    window.alert(message);
+    window.PanelDialogs.alert(message);
   }
 
   function getCookieValue(name) {
@@ -295,7 +295,7 @@
   }
 
   async function deleteMonitor(monitorId) {
-    if (!window.confirm('Удалить public ingress monitor?')) return;
+    if (!(await window.PanelDialogs.confirm('Удалить public ingress monitor?'))) return;
     try {
       await requestJson(`/api/monitoring/public-ingress/monitors/${monitorId}`, { method: 'DELETE' });
       await loadMonitors();

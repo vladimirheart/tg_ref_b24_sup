@@ -268,9 +268,8 @@
       const label = nameInput?.value?.trim() || 'Статус';
       const background = sanitizeHexColor(bgInput?.value, base.background || '');
       const text = sanitizeHexColor(textInput?.value, base.text || '');
-      preview.textContent = label;
-      preview.style.backgroundColor = background;
-      preview.style.color = text;
+      const presentation = window.DialogsPresentationRuntime.createRuntime();
+      preview.innerHTML = ['new', 'closed'].map(key => presentation.renderStatusIcon(key, label, { background, text })).join(' ');
     }
 
     function buildDialogStatusBadgeRow(entry) {
@@ -294,8 +293,7 @@
             <div class="invalid-feedback">Укажите корректный HEX-цвет.</div>
           </div>
           <div class="col-8 col-lg-2">
-            <label class="form-label mb-1">Превью</label>
-            <div class="dialog-status-badge-preview" data-dialog-status-preview>Статус</div>
+            <figure class="settings-preview"><figcaption>Предпросмотр · Цвета иконок статуса</figcaption><div class="settings-preview__body"><div data-dialog-status-preview></div></div></figure>
           </div>
           <div class="col-4 col-lg-12 text-end text-lg-start">
             <button class="btn btn-sm btn-outline-danger" type="button" data-dialog-status-remove>Удалить</button>

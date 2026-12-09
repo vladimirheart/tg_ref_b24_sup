@@ -819,7 +819,7 @@
           confirmText: 'Удалить',
           confirmVariant: 'danger',
         })
-      : window.confirm('Удалить задачу?');
+      : (await window.PanelDialogs.confirm('Удалить задачу?'));
     if (!confirmed) return;
     try {
       await httpJson(`/api/tasks/${encodeURIComponent(id)}`, { method: 'DELETE' });
@@ -998,7 +998,7 @@
     window.EmployeePicker?.refresh();
   });
 
-  taskModalEl?.addEventListener('hide.bs.modal', event => {
+  taskModalEl?.addEventListener('hide.bs.modal', async event => {
     if (forcedClose) {
       forcedClose = false;
       return;
@@ -1012,7 +1012,7 @@
           confirmText: 'Закрыть',
           confirmVariant: 'warning',
         })
-      : Promise.resolve(window.confirm('Закрыть без сохранения?'));
+      : Promise.resolve((await window.PanelDialogs.confirm('Закрыть без сохранения?')));
     Promise.resolve(confirm).then(accepted => {
       if (accepted) {
         dirty = false;

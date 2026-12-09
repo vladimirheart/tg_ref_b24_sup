@@ -103,7 +103,7 @@
       if (saved) {
         if (!allowed || removing) return;
         const item = displayed[Number(saved.dataset.removeSavedTaskFile)]; if (!item) return;
-        if (!window.confirm('Удалить «' + item.name + '» из ' + (item.scope === 'body' ? 'описания задачи' : 'комментария') + '?')) return;
+        if (!(await window.PanelDialogs.confirm('Удалить «' + item.name + '» из ' + (item.scope === 'body' ? 'описания задачи' : 'комментария') + '?'))) return;
         removing = true; render();
         try { await options.onRemove?.(item); } catch (error) { options.onError?.(error); }
         finally { removing = false; render(); }

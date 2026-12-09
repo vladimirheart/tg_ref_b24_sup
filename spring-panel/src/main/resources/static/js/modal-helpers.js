@@ -1,409 +1,104 @@
-(function() {
-  const ICON_MAP = {
-    danger: '🛑',
-    warning: '⚠️',
-    success: '✅',
-    info: 'ℹ️',
-    primary: 'ℹ️',
-    question: '❓',
-    prompt: '✏️',
-  };
-
-  function ensureBodyReady(fn) {
-    if (document.body) {
-      fn();
-      return;
-    }
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', fn, { once: true });
-    } else {
-      setTimeout(fn, 0);
-    }
+/* Application bubbles share the notification component; no browser dialog fallback. */
+(function () {
+  if (window.__appModalHelpersInitialized) return;
+  window.__appModalHelpersInitialized = true;
+  let queue = Promise.resolve(), serial = 0;
+  const ready = () => document.body ? Promise.resolve() : new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve, { once: true }));
+  function node(tag, className, text) {
+    const element = document.createElement(tag); element.className = className || '';
+    if (text != null) element.textContent = String(text);
+    return element;
   }
-
-  function ensureModal(id, html) {
-    let el = document.getElementById(id);
-    if (el) {
-      return el;
-    }
-    const container = document.createElement('div');
-    container.innerHTML = html.trim();
-    el = container.firstElementChild;
-    ensureBodyReady(() => {
-      document.body.appendChild(el);
-    });
-    return el;
-  }
-
-  function ensureMessageModal() {
-    return ensureModal(
-      'appMessageModal',
-      `
-      <div class="modal fade small-modal" id="appMessageModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-          <div class="modal-content text-center p-4">
-            <div class="modal-body">
-              <div class="fs-1" aria-hidden="true" data-message-icon>ℹ️</div>
-              <h5 class="mb-2" data-message-title>Сообщение</h5>
-              <p class="mb-0" data-message-text>Текст сообщения</p>
-            </div>
-            <div class="modal-footer justify-content-center border-0">
-              <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Ок</button>
-            </div>
-          </div>
-        </div>
-      </div>
-      `,
-    );
-  }
-
-  function ensureConfirmModal() {
-    return ensureModal(
-      'confirmActionModal',
-      `
-      <div class="modal fade small-modal" id="confirmActionModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-          <div class="modal-content text-center p-4">
-            <div class="modal-body">
-              <div class="fs-1" aria-hidden="true" data-confirm-icon>🛑</div>
-              <h5 class="mb-2" data-confirm-title>Подтвердите действие</h5>
-              <p class="text-muted mb-0" data-confirm-message>Вы уверены, что хотите продолжить?</p>
-            </div>
-            <div class="modal-footer justify-content-center border-0 gap-2">
-              <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Отмена</button>
-              <button type="button" class="btn btn-danger" data-confirm-accept>Продолжить</button>
-            </div>
-          </div>
-        </div>
-      </div>
-      `,
-    );
-  }
-
-  function ensurePromptModal() {
-    return ensureModal(
-      'promptActionModal',
-      `
-      <div class="modal fade small-modal" id="promptActionModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-          <div class="modal-content text-center p-4">
-            <div class="modal-body">
-              <div class="fs-1" aria-hidden="true" data-prompt-icon>✏️</div>
-              <h5 class="mb-2" data-prompt-title>Введите значение</h5>
-              <p class="text-muted mb-3" data-prompt-message></p>
-              <input type="text" class="form-control" data-prompt-input />
-              <div class="invalid-feedback d-block text-start mt-2" style="display:none;" data-prompt-feedback></div>
-            </div>
-            <div class="modal-footer justify-content-center border-0 gap-2">
-              <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Отмена</button>
-              <button type="button" class="btn btn-primary" data-prompt-accept>Сохранить</button>
-            </div>
-          </div>
-        </div>
-      </div>
-      `,
-    );
-  }
-
-  function showAppModalMessage(options = {}) {
-    const { title = 'Сообщение', message = '', variant = 'info', icon, onHidden } = options;
-    const modalEl = document.getElementById('appMessageModal') || ensureMessageModal();
-
-    if (!modalEl || typeof bootstrap === 'undefined' || !bootstrap?.Modal) {
-      if (message) {
-        console.error([title, message].filter(Boolean).join('\n'));
+  async function open(kind, options) {
+    await ready();
+    return new Promise(resolve => {
+      const previous = document.activeElement, id = 'app-bubble-' + (++serial);
+      const parent = document.fullscreenElement || Array.from(document.querySelectorAll('.modal.show')).at(-1) || document.body;
+      const scrollHost = parent === document.body ? document.body : parent;
+      const previousOverflow = scrollHost.style.overflow; scrollHost.style.overflow = 'hidden';
+      const overlay = node('div', 'ui-notification-overlay');
+      overlay.style.overscrollBehavior = 'contain';
+      overlay.id = kind === 'prompt' ? 'promptActionModal' : kind === 'confirm' ? 'confirmActionModal' : 'appMessageModal';
+      const popup = node('section', 'ui-notification-popup');
+      popup.setAttribute('role', 'alertdialog'); popup.setAttribute('aria-modal', 'true');
+      popup.setAttribute('aria-labelledby', id + '-title'); popup.setAttribute('aria-describedby', id + '-message');
+      const tone = options.confirmVariant || options.variant || (kind === 'confirm' ? 'danger' : 'info');
+      const header = node('div', 'ui-notification-header ui-notification-header--' + (['danger','warning','success'].includes(tone) ? tone : 'info'));
+      const title = node('strong', '', options.title || (kind === 'prompt' ? 'Введите значение' : kind === 'confirm' ? 'Подтвердите действие' : 'Сообщение')); title.id = id + '-title';
+      const close = node('button', 'btn-close ui-notification-close'); close.type = 'button'; close.setAttribute('aria-label', 'Закрыть');
+      header.append(title, close);
+      const body = node('div', 'ui-notification-body');
+      const message = node(kind === 'prompt' ? 'label' : 'p', kind === 'prompt' ? 'form-label' : 'mb-0', options.message || ''); message.id = id + '-message'; body.append(message);
+      let input, feedback;
+      if (kind === 'prompt') {
+        input = node('input', 'form-control'); input.type = 'text'; input.id = id + '-input'; input.dataset.promptInput = '';
+        input.value = String(options.defaultValue ?? ''); input.placeholder = options.placeholder || '';
+        input.setAttribute('aria-label', options.message || options.title || 'Введите значение'); message.htmlFor = input.id;
+        feedback = node('div', 'invalid-feedback'); feedback.id = id + '-feedback'; feedback.dataset.promptFeedback = '';
+        input.setAttribute('aria-describedby', feedback.id); body.append(input, feedback);
       }
-      if (typeof onHidden === 'function') {
-        onHidden();
-      }
-      return false;
-    }
-
-    const messageEl = modalEl.querySelector('[data-message-text]');
-    const titleEl = modalEl.querySelector('[data-message-title]');
-    const iconEl = modalEl.querySelector('[data-message-icon]');
-
-    const textClasses = ['text-muted', 'text-danger', 'text-warning', 'text-success'];
-    messageEl.textContent = message || '';
-    messageEl.classList.remove(...textClasses);
-    if (variant === 'danger') messageEl.classList.add('text-danger');
-    else if (variant === 'warning') messageEl.classList.add('text-warning');
-    else if (variant === 'success') messageEl.classList.add('text-success');
-    else messageEl.classList.add('text-muted');
-
-    if (titleEl) {
-      titleEl.textContent = title;
-    }
-    if (iconEl) {
-      iconEl.textContent = icon || ICON_MAP[variant] || ICON_MAP.info;
-    }
-
-    const instance = bootstrap.Modal.getOrCreateInstance(modalEl);
-    const handleHidden = () => {
-      modalEl.removeEventListener('hidden.bs.modal', handleHidden);
-      if (typeof onHidden === 'function') {
-        onHidden();
-      }
-    };
-    modalEl.addEventListener('hidden.bs.modal', handleHidden, { once: true });
-    instance.show();
-    return true;
-  }
-
-  function showConfirmActionModal(options = {}) {
-    const {
-      title = 'Подтвердите действие',
-      message = 'Вы уверены, что хотите продолжить?',
-      confirmText = 'Продолжить',
-      cancelText = 'Отмена',
-      confirmVariant = 'danger',
-      icon,
-      onConfirm,
-      onCancel,
-    } = options;
-
-    const fallback = () => {
-      const confirmed = window.confirm(message);
-      if (confirmed && typeof onConfirm === 'function') {
-        onConfirm();
-      } else if (!confirmed && typeof onCancel === 'function') {
-        onCancel();
-      }
-      return Promise.resolve(confirmed);
-    };
-
-    const modalEl = document.getElementById('confirmActionModal') || ensureConfirmModal();
-    if (!modalEl || typeof bootstrap === 'undefined' || !bootstrap?.Modal) {
-      return fallback();
-    }
-
-    const confirmBtn = modalEl.querySelector('[data-confirm-accept]');
-    const messageEl = modalEl.querySelector('[data-confirm-message]');
-    const titleEl = modalEl.querySelector('[data-confirm-title]');
-    const iconEl = modalEl.querySelector('[data-confirm-icon]');
-    const cancelBtn = modalEl.querySelector('[data-bs-dismiss="modal"]');
-
-    if (!confirmBtn) {
-      return fallback();
-    }
-
-    confirmBtn.textContent = confirmText;
-    if (cancelBtn) {
-      cancelBtn.textContent = cancelText;
-    }
-
-    const btnBaseClass = confirmBtn.dataset.baseClass || confirmBtn.className;
-    confirmBtn.dataset.baseClass = btnBaseClass;
-    confirmBtn.className = btnBaseClass;
-    confirmBtn.classList.remove('btn-primary', 'btn-danger', 'btn-warning', 'btn-success', 'btn-outline-danger', 'btn-outline-warning');
-    if (confirmVariant === 'danger') confirmBtn.classList.add('btn-danger');
-    else if (confirmVariant === 'warning') confirmBtn.classList.add('btn-warning');
-    else if (confirmVariant === 'success') confirmBtn.classList.add('btn-success');
-    else confirmBtn.classList.add('btn-primary');
-
-    if (messageEl) {
-      messageEl.textContent = message;
-      messageEl.classList.remove('text-muted', 'text-danger', 'text-warning');
-      if (confirmVariant === 'danger') messageEl.classList.add('text-danger');
-      else if (confirmVariant === 'warning') messageEl.classList.add('text-warning');
-      else messageEl.classList.add('text-muted');
-    }
-    if (titleEl) {
-      titleEl.textContent = title;
-    }
-    if (iconEl) {
-      iconEl.textContent = icon || ICON_MAP[confirmVariant] || ICON_MAP.info;
-    }
-
-    return new Promise((resolve) => {
-      const instance = bootstrap.Modal.getOrCreateInstance(modalEl);
-      let resolved = false;
-
-      const cleanup = () => {
-        confirmBtn.removeEventListener('click', handleConfirm);
-        modalEl.removeEventListener('hidden.bs.modal', handleHidden);
-        if (cancelBtn) {
-          cancelBtn.removeEventListener('click', handleCancel);
+      const footer = node('div', 'ui-notification-footer gap-2');
+      const cancel = node('button', 'btn btn-outline-secondary btn-sm', options.cancelText || 'Отмена'); cancel.type = 'button'; cancel.dataset.bubbleCancel = '';
+      const accept = node('button', 'btn btn-' + (kind === 'confirm' && tone === 'danger' ? 'danger' : 'primary') + ' btn-sm', options.confirmText || (kind === 'prompt' ? 'Сохранить' : kind === 'confirm' ? 'Продолжить' : 'ОК'));
+      accept.type = 'button'; accept.dataset[kind === 'prompt' ? 'promptAccept' : 'confirmAccept'] = '';
+      if (kind !== 'alert') footer.append(cancel); footer.append(accept); popup.append(header, body, footer); overlay.append(popup); parent.append(overlay);
+      let finished = false;
+      function finish(accepted) {
+        if (finished) return;
+        const value = kind === 'prompt' ? (accepted ? input.value : null) : Boolean(accepted);
+        if (accepted && kind === 'prompt' && typeof options.validate === 'function') {
+          const error = options.validate(value);
+          if (error) { feedback.textContent = String(error); feedback.style.display = 'block'; input.classList.add('is-invalid'); input.setAttribute('aria-invalid', 'true'); input.focus(); return; }
         }
-      };
-
-      const handleConfirm = () => {
-        resolved = true;
-        if (typeof onConfirm === 'function') {
-          onConfirm();
-        }
-        resolve(true);
-        cleanup();
-        instance.hide();
-      };
-
-      const handleCancel = () => {
-        if (resolved) return;
-        if (typeof onCancel === 'function') {
-          onCancel();
-        }
-      };
-
-      const handleHidden = () => {
-        cleanup();
-        if (!resolved) {
-          if (typeof onCancel === 'function') {
-            onCancel();
-          }
-          resolve(false);
-        }
-      };
-
-      confirmBtn.addEventListener('click', handleConfirm, { once: true });
-      modalEl.addEventListener('hidden.bs.modal', handleHidden, { once: true });
-      if (cancelBtn) {
-        cancelBtn.addEventListener('click', handleCancel, { once: true });
+        finished = true; parent.removeEventListener('hide.bs.modal', parentClosing); overlay.remove(); scrollHost.style.overflow = previousOverflow;
+        if (previous instanceof HTMLElement && previous.isConnected) previous.focus({ preventScroll: true });
+        try {
+          const callback = kind === 'alert' ? options.onHidden : accepted ? (kind === 'prompt' ? options.onSubmit : options.onConfirm) : options.onCancel;
+          if (typeof callback === 'function') Promise.resolve(callback(value)).catch(error => console.error('Application bubble callback failed', error));
+        } catch (error) { console.error('Application bubble callback failed', error); } finally { resolve(value); }
       }
-
-      instance.show();
+      function parentClosing(event) { if (!event.defaultPrevented) finish(false); }
+      parent.addEventListener('hide.bs.modal', parentClosing);
+      close.addEventListener('click', () => finish(false)); cancel.addEventListener('click', () => finish(false)); accept.addEventListener('click', () => finish(true));
+      overlay.addEventListener('click', event => { if (event.target === overlay) finish(false); });
+      overlay.addEventListener('keydown', event => {
+        event.stopPropagation();
+        if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); finish(false); return; }
+        if (event.key === 'Enter' && event.target === input && !event.isComposing) { event.preventDefault(); finish(true); return; }
+        if (event.key !== 'Tab') return;
+        const controls = Array.from(popup.querySelectorAll('button:not(:disabled),input:not(:disabled)')).filter(control => control.getClientRects().length);
+        const first = controls[0], last = controls.at(-1);
+        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+      });
+      (input || (kind === 'confirm' ? cancel : accept)).focus({ preventScroll: true }); if (input) input.select();
     });
   }
-
-  function showPromptModal(options = {}) {
-    const {
-      title = 'Введите значение',
-      message = '',
-      confirmText = 'Сохранить',
-      cancelText = 'Отмена',
-      icon = ICON_MAP.prompt,
-      defaultValue = '',
-      placeholder = '',
-      validate,
-      onSubmit,
-      onCancel,
-    } = options;
-
-    const fallback = () => {
-      const value = window.prompt(message || title, defaultValue);
-      if (value === null) {
-        if (typeof onCancel === 'function') {
-          onCancel();
-        }
-        return Promise.resolve(null);
-      }
-      if (typeof onSubmit === 'function') {
-        onSubmit(value);
-      }
-      return Promise.resolve(value);
-    };
-
-    const modalEl = document.getElementById('promptActionModal') || ensurePromptModal();
-    if (!modalEl || typeof bootstrap === 'undefined' || !bootstrap?.Modal) {
-      return fallback();
-    }
-
-    const inputEl = modalEl.querySelector('[data-prompt-input]');
-    const feedbackEl = modalEl.querySelector('[data-prompt-feedback]');
-    const confirmBtn = modalEl.querySelector('[data-prompt-accept]');
-    const cancelBtn = modalEl.querySelector('[data-bs-dismiss="modal"]');
-    const titleEl = modalEl.querySelector('[data-prompt-title]');
-    const messageEl = modalEl.querySelector('[data-prompt-message]');
-    const iconEl = modalEl.querySelector('[data-prompt-icon]');
-
-    if (!inputEl || !confirmBtn) {
-      return fallback();
-    }
-
-    inputEl.value = defaultValue || '';
-    inputEl.placeholder = placeholder || '';
-    inputEl.classList.remove('is-invalid');
-    if (feedbackEl) {
-      feedbackEl.style.display = 'none';
-      feedbackEl.textContent = '';
-    }
-
-    if (titleEl) titleEl.textContent = title;
-    if (messageEl) messageEl.textContent = message;
-    if (iconEl) iconEl.textContent = icon || ICON_MAP.prompt;
-    confirmBtn.textContent = confirmText;
-    if (cancelBtn) cancelBtn.textContent = cancelText;
-
-    return new Promise((resolve) => {
-      const instance = bootstrap.Modal.getOrCreateInstance(modalEl);
-      let submitted = false;
-
-      const cleanup = () => {
-        confirmBtn.removeEventListener('click', handleSubmit);
-        modalEl.removeEventListener('hidden.bs.modal', handleHidden);
-        modalEl.removeEventListener('shown.bs.modal', handleShown);
-        if (cancelBtn) {
-          cancelBtn.removeEventListener('click', handleCancel);
-        }
-      };
-
-      const applyValidationError = (messageText) => {
-        if (!feedbackEl) {
-          return;
-        }
-        if (messageText) {
-          feedbackEl.textContent = messageText;
-          feedbackEl.style.display = '';
-          inputEl.classList.add('is-invalid');
-        } else {
-          feedbackEl.textContent = '';
-          feedbackEl.style.display = 'none';
-          inputEl.classList.remove('is-invalid');
-        }
-      };
-
-      const handleSubmit = () => {
-        const value = inputEl.value;
-        if (typeof validate === 'function') {
-          const validationResult = validate(value);
-          if (validationResult) {
-            applyValidationError(validationResult);
-            return;
-          }
-        }
-        submitted = true;
-        applyValidationError('');
-        if (typeof onSubmit === 'function') {
-          onSubmit(value);
-        }
-        resolve(value);
-        cleanup();
-        instance.hide();
-      };
-
-      const handleCancel = () => {
-        if (submitted) return;
-        if (typeof onCancel === 'function') {
-          onCancel();
-        }
-      };
-
-      const handleHidden = () => {
-        cleanup();
-        if (!submitted) {
-          if (typeof onCancel === 'function') {
-            onCancel();
-          }
-          resolve(null);
-        }
-      };
-
-      const handleShown = () => {
-        inputEl.focus();
-        inputEl.select();
-      };
-
-      confirmBtn.addEventListener('click', handleSubmit);
-      modalEl.addEventListener('hidden.bs.modal', handleHidden, { once: true });
-      modalEl.addEventListener('shown.bs.modal', handleShown, { once: true });
-      if (cancelBtn) {
-        cancelBtn.addEventListener('click', handleCancel, { once: true });
-      }
-
-      instance.show();
-    });
+  function enqueue(kind, options = {}) {
+    const pending = queue.then(() => open(kind, options));
+    queue = pending.catch(error => { console.error('Application bubble failed', error); });
+    return pending;
   }
-
-  window.showAppModalMessage = showAppModalMessage;
-  window.showConfirmActionModal = showConfirmActionModal;
-  window.showPromptModal = showPromptModal;
+  window.showAppModalMessage = options => { void enqueue('alert', options); return true; };
+  window.showConfirmActionModal = options => enqueue('confirm', options);
+  window.showPromptModal = options => enqueue('prompt', options);
+  window.PanelDialogs = Object.freeze({
+    alert: message => { void enqueue('alert', { message }); },
+    confirm: message => enqueue('confirm', { message }),
+    prompt: (message, defaultValue = '') => enqueue('prompt', { message, defaultValue }),
+  });
+  const confirmedForms = new WeakSet(), pendingForms = new WeakSet();
+  document.addEventListener('submit', event => {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement) || !form.hasAttribute('data-confirm-submit')) return;
+    if (confirmedForms.has(form)) { confirmedForms.delete(form); return; }
+    event.preventDefault(); event.stopImmediatePropagation();
+    if (pendingForms.has(form)) return;
+    pendingForms.add(form);
+    const submitter = event.submitter;
+    window.PanelDialogs.confirm(form.dataset.confirmSubmit).then(accepted => {
+      pendingForms.delete(form);
+      if (accepted && form.isConnected) { confirmedForms.add(form); form.requestSubmit(submitter || undefined); confirmedForms.delete(form); }
+    });
+  }, true);
 })();

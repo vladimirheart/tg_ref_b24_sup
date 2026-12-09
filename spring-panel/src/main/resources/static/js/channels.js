@@ -229,7 +229,7 @@
     const row = button.closest('tr');
     const id = row?.dataset.id;
     if (!id) return;
-    if (!confirm('Удалить учётные данные?')) return;
+    if (!(await window.PanelDialogs.confirm('Удалить учётные данные?'))) return;
     try {
       await fetchJSON(`/api/bot-credentials/${id}`, { method: 'DELETE' });
       await loadCredentials();
@@ -281,7 +281,7 @@
     if (!id) return;
     const action = button.dataset.action;
     if (action === 'delete-channel') {
-      if (!confirm('Удалить канал?')) return;
+      if (!(await window.PanelDialogs.confirm('Удалить канал?'))) return;
       try {
         await fetchJSON(`/api/channels/${id}`, { method: 'DELETE' });
         await loadChannels();

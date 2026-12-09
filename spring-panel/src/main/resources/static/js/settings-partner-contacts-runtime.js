@@ -1486,7 +1486,7 @@
       const idBadge = !isDraft && idValue ? `<span class="badge bg-secondary ms-auto">ID: ${escapeHtml(idValue)}</span>` : '';
       const addPersonBtn = disabled
         ? ''
-        : '<button class="btn btn-outline-success btn-sm" type="button" data-partner-contact-add-person>+ Контакт</button>';
+        : '<button class="btn btn-outline-success btn-sm ui-icon-button" type="button" data-partner-contact-add-person aria-label="Добавить контакт" data-ui-tooltip="Добавить контакт" data-ui-tooltip-dismiss-on-click><i class="bi bi-plus-lg" aria-hidden="true"></i></button>';
       const servedWrapperClass = item.contact_type === 'ka' ? '' : ' d-none';
       const internalNameValue = typeof item.internal_name === 'string' ? item.internal_name : '';
       const baseKey =

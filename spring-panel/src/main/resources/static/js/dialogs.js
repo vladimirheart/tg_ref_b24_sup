@@ -2400,7 +2400,7 @@
         </td>
         <td data-column-key="channel">${renderChannelBadge(channelLabel)}</td>
         <td class="dialog-business-cell" data-column-key="business" data-business="${escapeHtml(businessLabel)}">
-          ${window.BusinessBadgeRuntime.render(businessLabel, BUSINESS_STYLE_MAP[businessLabel.trim()])}
+          ${window.BusinessBadgeRuntime.render(businessLabel, window.BusinessBadgeRuntime.resolve(BUSINESS_STYLE_MAP, businessLabel))}
         </td>
         <td data-column-key="problem">
           <span class="text-truncate dialog-problem-cell d-block" data-ui-ellipsis-reveal tabindex="0">${escapeHtml(problemLabel)}</span>
@@ -2898,8 +2898,8 @@
     return dialogsWorkspaceRuntime?.hasUnsavedWorkspaceComposerChanges(nextTicketId) === true;
   }
 
-  function confirmWorkspaceTicketSwitch(nextTicketId) {
-    return dialogsWorkspaceRuntime?.confirmWorkspaceTicketSwitch(nextTicketId) !== false;
+  async function confirmWorkspaceTicketSwitch(nextTicketId) {
+    return (await dialogsWorkspaceRuntime?.confirmWorkspaceTicketSwitch(nextTicketId)) !== false;
   }
 
   function updateWorkspaceDraftState(text) {
@@ -3411,7 +3411,7 @@
   function applyBusinessCellStyles() {
     rowsList().forEach(row => {
       const cell = row.querySelector('.dialog-business-cell');
-      if (cell) window.BusinessBadgeRuntime.apply(cell.querySelector('.dialog-business-pill'), cell.dataset.business, BUSINESS_STYLE_MAP[cell.dataset.business?.trim()]);
+      if (cell) window.BusinessBadgeRuntime.apply(cell.querySelector('.dialog-business-pill'), cell.dataset.business, window.BusinessBadgeRuntime.resolve(BUSINESS_STYLE_MAP, cell.dataset.business));
     });
   }
 
@@ -4613,11 +4613,11 @@
   });
 
   if (OPEN_DIALOGS_IN_WORKSPACE && WORKSPACE_EXPERIENCE_ENABLED && WORKSPACE_INLINE_NAVIGATION) {
-    window.addEventListener('popstate', () => {
+    window.addEventListener('popstate', async () => {
       const ticketId = getRouteTicketId();
       if (!ticketId) return;
       const channelId = getRouteChannelId();
-      if (!confirmWorkspaceTicketSwitch(ticketId)) {
+      if (!(await confirmWorkspaceTicketSwitch(ticketId))) {
         const rollbackUrl = buildWorkspaceDialogUrl(activeWorkspaceTicketId, activeWorkspaceChannelId);
         window.history.pushState({ ticketId: activeWorkspaceTicketId }, '', rollbackUrl);
         return;

@@ -1,0 +1,12 @@
+.dialog-template-card__heading { flex: 1; min-width: 0; }
+.settings-preview {
+  margin: .75rem 0 0;
+  border: 1px solid var(--color-border);
+  border-radius: .6rem;
+  overflow: hidden;
+  min-width: 0;
+  figcaption { padding: .5rem .75rem; color: var(--color-text-muted); font-size: .75rem; background: var(--surface-interactive); }
+  &__body { display: flex; flex-wrap: wrap; gap: .5rem; padding: .75rem; }
+  &__item { padding: .35rem .6rem; border: 1px solid var(--color-border); border-radius: .4rem; overflow-wrap: anywhere; }
+  &__message { white-space: pre-wrap; overflow-wrap: anywhere; padding: .65rem .85rem; border-radius: .75rem; background: var(--surface-interactive); }
+}

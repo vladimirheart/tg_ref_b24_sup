@@ -144,7 +144,7 @@
         '<td class="text-end text-nowrap"><button class="btn btn-sm btn-outline-secondary me-1" type="button" data-config-attribute-edit="' + Number(item.id) + '">Изменить</button><button class="btn btn-sm btn-outline-danger" type="button" data-config-attribute-delete="' + Number(item.id) + '">Удалить</button></td>' +
         '</tr>';
     }).join('');
-    attributesHost.innerHTML = '<div class="d-flex justify-content-between align-items-center gap-2 mb-2"><div class="small text-muted">Характеристик: ' + state.attributes.length + '</div><button class="btn btn-sm btn-outline-primary" type="button" data-config-attribute-new>+ Характеристика</button></div>' +
+    attributesHost.innerHTML = '<div class="d-flex justify-content-between align-items-center gap-2 mb-2"><div class="small text-muted">Характеристик: ' + state.attributes.length + '</div><button class="btn btn-sm btn-outline-primary ui-icon-button" type="button" data-config-attribute-new aria-label="Добавить характеристика" data-ui-tooltip="Добавить характеристика" data-ui-tooltip-dismiss-on-click><i class="bi bi-plus-lg" aria-hidden="true"></i></button></div>' +
       (rows ? '<div class="table-responsive"><table class="table table-sm align-middle mb-0"><thead><tr><th>Характеристика</th><th>Тип</th><th>Состояние</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<div class="text-muted small">Для этого типа характеристики ещё не заданы.</div>');
     attributesHost.querySelector('[data-config-attribute-new]')?.addEventListener('click', () => openAttributeEditor(null));
     attributesHost.querySelectorAll('[data-config-attribute-edit]').forEach(button => button.addEventListener('click', () => {
@@ -154,7 +154,7 @@
     attributesHost.querySelectorAll('[data-config-attribute-delete]').forEach(button => button.addEventListener('click', async () => {
       const id = Number(button.getAttribute('data-config-attribute-delete'));
       const item = state.attributes.find(entry => Number(entry.id) === id);
-      if (!item || !window.confirm('Удалить характеристику «' + clean(item.label) + '»? Значение будет удалено из существующих профилей этого типа.')) return;
+      if (!item || !(await window.PanelDialogs.confirm('Удалить характеристику «' + clean(item.label) + '»? Значение будет удалено из существующих профилей этого типа.'))) return;
       try {
         await requestJson('/api/settings/it-equipment/attributes/' + id, { method: 'DELETE' });
         showMessage('Характеристика удалена', 'success');
@@ -226,7 +226,7 @@
         '<td>' + (item.active === false ? '<span class="badge text-bg-secondary">Выключен</span>' : '<span class="badge text-bg-success">Активен</span>') + '</td>' +
         '<td class="text-end text-nowrap"><button class="btn btn-sm btn-outline-secondary me-1" type="button" data-config-profile-edit="' + Number(item.id) + '">Изменить</button><button class="btn btn-sm btn-outline-danger" type="button" data-config-profile-delete="' + Number(item.id) + '">Удалить</button></td></tr>';
     }).join('');
-    profilesHost.innerHTML = '<div class="d-flex justify-content-between align-items-center gap-2 mb-2"><div class="small text-muted">Профилей: ' + state.profiles.length + '</div><button class="btn btn-sm btn-outline-primary" type="button" data-config-profile-new>+ Профиль</button></div>' +
+    profilesHost.innerHTML = '<div class="d-flex justify-content-between align-items-center gap-2 mb-2"><div class="small text-muted">Профилей: ' + state.profiles.length + '</div><button class="btn btn-sm btn-outline-primary ui-icon-button" type="button" data-config-profile-new aria-label="Добавить профиль" data-ui-tooltip="Добавить профиль" data-ui-tooltip-dismiss-on-click><i class="bi bi-plus-lg" aria-hidden="true"></i></button></div>' +
       (rows ? '<div class="table-responsive"><table class="table table-sm align-middle mb-0"><thead><tr><th>Профиль</th><th>Модель</th><th>Значений</th><th>Состояние</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<div class="text-muted small">Для этого типа профили ещё не созданы.</div>');
     profilesHost.querySelector('[data-config-profile-new]')?.addEventListener('click', () => openProfileEditor(null));
     profilesHost.querySelectorAll('[data-config-profile-edit]').forEach(button => button.addEventListener('click', () => {
@@ -236,7 +236,7 @@
     profilesHost.querySelectorAll('[data-config-profile-delete]').forEach(button => button.addEventListener('click', async () => {
       const id = Number(button.getAttribute('data-config-profile-delete'));
       const item = state.profiles.find(entry => Number(entry.id) === id);
-      if (!item || !window.confirm('Удалить профиль «' + clean(item.profile_name) + '»?')) return;
+      if (!item || !(await window.PanelDialogs.confirm('Удалить профиль «' + clean(item.profile_name) + '»?'))) return;
       try {
         await requestJson('/api/settings/it-equipment/profiles/' + id, { method: 'DELETE' });
         showMessage('Профиль удалён', 'success');

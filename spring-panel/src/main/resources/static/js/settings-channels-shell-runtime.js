@@ -461,7 +461,7 @@
       loadChannels: (...args) => settingsChannelsCatalog.loadChannels(...args),
       requestSettingsModalClose: requestCloseModal,
       showPopup: (message, type) => popup(message, type),
-      confirmDialog: (message) => typeof options.confirmDialog === 'function' ? options.confirmDialog(message) : false,
+      confirmDialog: async (message) => typeof options.confirmDialog === 'function' ? (await options.confirmDialog(message)) : false,
     });
     const settingsChannelEditorControls = window.SettingsRuntimeAccess?.mountRuntime?.('SettingsChannelEditorControlsRuntime', {
       getChannelEditorState: () => state.channelEditorState,

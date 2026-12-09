@@ -35,7 +35,7 @@ async function main() {
     `let previewRequestId = 0;\n${source.slice(start, end)}\nshowChannelPreview`, {
       page: { querySelector: element },
       document: { createElement: () => new Element() },
-      window: { confirm: () => true },
+      window: { PanelDialogs: { confirm: async () => true } },
       revokeButton: onClick => {
         const button = new Element();
         button.onClick = onClick;

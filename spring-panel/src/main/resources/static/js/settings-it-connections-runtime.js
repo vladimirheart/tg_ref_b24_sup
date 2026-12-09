@@ -107,16 +107,16 @@
       }
     }
 
-    function confirmAction(message) {
+    async function confirmAction(message) {
       if (typeof options.confirmDialog === 'function') {
-        return Boolean(options.confirmDialog(message));
+        return Boolean((await options.confirmDialog(message)));
       }
       return false;
     }
 
-    function promptAction(message, defaultValue = '') {
+    async function promptAction(message, defaultValue = '') {
       if (typeof options.promptDialog === 'function') {
-        return options.promptDialog(message, defaultValue);
+        return (await options.promptDialog(message, defaultValue));
       }
       return null;
     }
@@ -400,7 +400,7 @@
       if (!Number.isFinite(id)) {
         return;
       }
-      if (!confirmAction('Удалить подключение?')) {
+      if (!(await confirmAction('Удалить подключение?'))) {
         return;
       }
       const button = row.querySelector('[data-it-connection-action="delete"]');
@@ -495,7 +495,7 @@
 
     async function handleCategoryCreate() {
       const promptMessage = 'Введите название новой категории подключения';
-      let label = promptAction(promptMessage);
+      let label = (await promptAction(promptMessage));
       if (label === null) {
         return;
       }

@@ -592,10 +592,11 @@
             return;
           }
           const defaultReason = `Спам в диалоге ${ticketId}`;
-          const reasonInput = window.prompt('Причина блокировки клиента как спам:', defaultReason);
+          const reasonInput = (await window.PanelDialogs.prompt('Причина блокировки клиента как спам:', defaultReason));
           if (reasonInput === null) {
             return;
           }
+          if (!isActionViewCurrent(view)) return;
           const reason = String(reasonInput || '').trim() || defaultReason;
           elements.detailsSpam.disabled = true;
           try {
@@ -669,9 +670,10 @@
           const view = captureActionView();
           const activeDialogState = getActiveDialogState();
           if (!ticketId) return;
-          if (!window.confirm('Переоткрыть закрытое обращение?')) {
+          if (!(await window.PanelDialogs.confirm('Переоткрыть закрытое обращение?'))) {
             return;
           }
+          if (!isActionViewCurrent(view)) return;
           elements.detailsReopen.disabled = true;
           try {
             const resp = await fetch(`/api/dialog-ticket/reopen?ticketId=${encodeURIComponent(ticketId)}`, {
@@ -719,7 +721,7 @@
           }
           let legacyOpenReason = 'manual_rollback';
           if (policy.enabled && policy.reasonRequired) {
-            const answer = window.prompt('Укажите причину ручного открытия старой карточки (UTC policy checkpoint):', 'manual_rollback');
+            const answer = (await window.PanelDialogs.prompt('Укажите причину ручного открытия старой карточки (UTC policy checkpoint):', 'manual_rollback'));
             legacyOpenReason = String(answer || '').trim();
             if (!legacyOpenReason) {
               notify('Старая карточка не открыта: требуется указать причину ручного открытия.', 'warning');
@@ -803,9 +805,10 @@
           const view = captureActionView('workspace');
           const activeWorkspaceState = getActiveWorkspaceState();
           if (!activeWorkspaceState.ticketId) return;
-          if (!window.confirm('Переоткрыть закрытое обращение?')) {
+          if (!(await window.PanelDialogs.confirm('Переоткрыть закрытое обращение?'))) {
             return;
           }
+          if (!isActionViewCurrent(view)) return;
           elements.workspaceReopenBtn.disabled = true;
           try {
             const response = await fetch(`/api/dialog-ticket/reopen?ticketId=${encodeURIComponent(activeWorkspaceState.ticketId)}`, {

@@ -1785,6 +1785,9 @@
       if (!(button instanceof HTMLElement) || !ticketId) {
         return;
       }
+      const actionView = options.captureDetailsView?.();
+      const currentView = () => actionView !== undefined ? options.isDetailsViewCurrent?.(actionView) === true
+        : exactLegacyTicketId(getActiveDialogState().ticketId) === ticketId;
       closeHistoryActionMenus();
       const messageId = Number.parseInt(button.dataset.messageId, 10);
       if (!Number.isFinite(messageId)) return;
@@ -1802,8 +1805,8 @@
       }
       if (action === 'edit') {
         const current = resolveHistoryMessageNode(messageId)?.querySelector('.chat-message-body')?.textContent || '';
-        const nextText = window.prompt('Введите новый текст сообщения:', current.trim());
-        if (!nextText || !nextText.trim()) return;
+        const nextText = (await window.PanelDialogs.prompt('Введите новый текст сообщения:', current.trim()));
+        if (!nextText || !nextText.trim() || !currentView()) return;
         const response = await fetch(`/api/dialog-ticket/edit?ticketId=${encodeURIComponent(ticketId)}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -1813,11 +1816,11 @@
         if (!response.ok || !payload?.success) {
           throw new Error(payload?.error || `Ошибка ${response.status}`);
         }
-        await refreshHistory();
+        if (currentView()) await refreshHistory();
         return;
       }
       if (action === 'delete') {
-        if (!window.confirm('Удалить сообщение у клиента?')) return;
+        if (!(await window.PanelDialogs.confirm('Удалить сообщение у клиента?')) || !currentView()) return;
         const response = await fetch(`/api/dialog-ticket/delete?ticketId=${encodeURIComponent(ticketId)}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -1827,7 +1830,7 @@
         if (!response.ok || !payload?.success) {
           throw new Error(payload?.error || `Ошибка ${response.status}`);
         }
-        await refreshHistory();
+        if (currentView()) await refreshHistory();
       }
     }
 

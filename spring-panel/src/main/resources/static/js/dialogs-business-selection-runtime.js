@@ -57,7 +57,7 @@
     const saved = active, target = select.value;
     if (!saved || !same(saved.context)) { message('Диалог изменился. Закройте и откройте выбор бизнеса.'); return; }
     if (!/^[1-9][0-9]*$/.test(target)) { message('Выберите бизнес.'); return; }
-    if (saved.context.scopeKind === 'BUSINESS' && !window.confirm('Перенести обращение в выбранный бизнес? История и анкета сохранятся; ответственный и категории прежнего бизнеса будут сброшены.')) return;
+    if (saved.context.scopeKind === 'BUSINESS' && !(await window.PanelDialogs.confirm('Перенести обращение в выбранный бизнес? История и анкета сохранятся; ответственный и категории прежнего бизнеса будут сброшены.'))) return;
     saving = true; save.disabled = true; select.disabled = true; message('');
     try {
       const c = saved.context;

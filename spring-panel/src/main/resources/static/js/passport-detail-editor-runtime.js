@@ -529,7 +529,7 @@
 
     async function deletePhotoRow(row) {
         const id = text(row && row.dataset.photoId);
-        if (!id || !window.confirm('Удалить это фото?')) return;
+        if (!id || !(await window.PanelDialogs.confirm('Удалить это фото?'))) return;
         const response = await fetch(`/api/object_passports/photos/${encodeURIComponent(id)}`, { method: 'DELETE', credentials: 'same-origin', headers: csrfHeaders(false) });
         const data = await response.json();
         if (!response.ok || data.success === false) throw new Error((data && data.error) || 'Не удалось удалить фото');
@@ -608,7 +608,7 @@
                 renderEditorEquipment();
             }
         });
-        document.getElementById('passportEditEquipment')?.addEventListener('click', (event) => {
+        document.getElementById('passportEditEquipment')?.addEventListener('click', async (event) => {
             const restore = event.target.closest('[data-equipment-restore]');
             if (restore) {
                 const card = restore.closest('[data-edit-equipment-index]');
@@ -627,7 +627,7 @@
             const card = remove.closest('[data-edit-equipment-index]');
             const index = Number(card && card.dataset.editEquipmentIndex);
             if (!Number.isFinite(index)) return;
-            if (!window.confirm('Убрать оборудование из активного состава? Запись останется в паспорте как история и перестанет блокировать удаление модели из каталога.')) return;
+            if (!(await window.PanelDialogs.confirm('Убрать оборудование из активного состава? Запись останется в паспорте как история и перестанет блокировать удаление модели из каталога.'))) return;
             editEquipmentDraft[index] = {
                 ...(editEquipmentDraft[index] || {}),
                 archived: true,

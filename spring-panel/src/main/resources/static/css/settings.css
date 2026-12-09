@@ -5206,3 +5206,41 @@ body[data-ui-page=settings] #authUserDetailsModal .workforce-user-disclosure[ope
     top: 0;
   }
 }
+
+.dialog-template-card__heading {
+  flex: 1;
+  min-width: 0;
+}
+
+.settings-preview {
+  margin: 0.75rem 0 0;
+  border: 1px solid var(--color-border);
+  border-radius: 0.6rem;
+  overflow: hidden;
+  min-width: 0;
+}
+.settings-preview figcaption {
+  padding: 0.5rem 0.75rem;
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  background: var(--surface-interactive);
+}
+.settings-preview__body {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.75rem;
+}
+.settings-preview__item {
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.4rem;
+  overflow-wrap: anywhere;
+}
+.settings-preview__message {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 0.65rem 0.85rem;
+  border-radius: 0.75rem;
+  background: var(--surface-interactive);
+}

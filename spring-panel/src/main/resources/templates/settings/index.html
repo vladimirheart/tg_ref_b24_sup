@@ -17,7 +17,7 @@
   <link th:href="@{/css/style.css(v='20261127-modules-330')}" rel="stylesheet" />
   <link th:href="@{/css/app.css(v='20261209-appearance-356')}" rel="stylesheet" />
   <link th:href="@{/css/sidebar.css(v='20261119-refined-r1')}" rel="stylesheet" />
-  <link th:href="@{/css/settings.css(v='20261209-appearance-356')}" rel="stylesheet" />
+  <link th:href="@{/css/settings.css(v='20261209-settings-359')}" rel="stylesheet" />
   <link th:href="@{/css/permission-editor.css(v='20261127-modules-330')}" rel="stylesheet" />
   <script src="/js/common.js"></script>
 
@@ -327,48 +327,49 @@
 </div>
 
     <script src="/vendor/bootstrap/5.3.0/bootstrap.bundle.min.js"></script>
-    <script src="/js/modal-helpers.js"></script>
+    <script src="/js/modal-helpers.js?v=20261209-settings-359"></script>
     <script src="/js/settings-page-callback-registry.js"></script>
     <script src="/js/settings-runtime-access.js"></script>
     <script src="/js/settings-page-shell.js?v=20261208-settings-354"></script>
     <script src="/js/settings-production-readiness.js"></script>
     <script src="/js/settings-save-runtime.js?v=20261125-access-318"></script>
-    <script th:src="@{/js/settings-appearance-runtime.js(v='20261209-appearance-356')}"></script>
+    <script th:src="@{/js/settings-appearance-runtime.js(v='20261209-settings-359')}"></script>
     <script src="/js/settings-dialog-shell-runtime.js"></script>
     <script src="/js/settings-dialog-sla-core-runtime.js"></script>
+    <script th:src="@{/js/dialogs-presentation-runtime.js(v='20261208-controls-353')}" defer></script>
     <script src="/js/settings-dialog-metrics-runtime.js"></script>
     <script src="/js/settings-dialog-workspace-governance-runtime.js"></script>
     <script src="/js/settings-dialog-workspace-external-kpi-runtime.js"></script>
-    <script src="/js/settings-dialog-templates-runtime.js?v=20261111-category-priorities"></script>
+    <script src="/js/settings-dialog-templates-runtime.js?v=20261209-settings-359"></script>
     <script src="/js/settings-channel-templates-runtime.js"></script>
     <script src="/js/settings-parameter-data-runtime.js"></script>
-    <script src="/js/settings-parameters-runtime.js"></script>
+    <script src="/js/settings-parameters-runtime.js?v=20261209-settings-359"></script>
     <script src="/js/settings-partner-contacts-runtime.js"></script>
     <script src="/js/settings-legal-entities-runtime.js"></script>
-    <script src="/js/settings-network-profiles-runtime.js"></script>
+    <script src="/js/settings-network-profiles-runtime.js?v=20261209-settings-359"></script>
     <script src="/js/equipment-media-runtime.js?v=20260922-01-272-s7"></script>
-    <script src="/js/settings-it-equipment-runtime.js?v=20261123-equipment-catalog-hierarchy-r2"></script>
-<script src="/js/settings-it-equipment-configuration-runtime.js?v=20261005-01-280-r12"></script>
-    <script src="/js/settings-it-connections-runtime.js"></script>
-    <script src="/js/settings-parameters-shell-runtime.js"></script>
+    <script src="/js/settings-it-equipment-runtime.js?v=20261209-settings-359"></script>
+<script src="/js/settings-it-equipment-configuration-runtime.js?v=20261209-settings-359"></script>
+    <script src="/js/settings-it-connections-runtime.js?v=20261209-settings-359"></script>
+    <script src="/js/settings-parameters-shell-runtime.js?v=20261209-settings-359"></script>
     <script src="/js/settings-channels-bot-runtime.js?v=20261127-errors-r331"></script>
     <script src="/js/settings-channel-editor-shell-runtime.js"></script>
     <script src="/js/settings-channel-editor-controls-runtime.js?v=20261112-bot-lifecycle"></script>
-  <script src="/js/settings-channel-editor-persistence-runtime.js"></script>
+  <script src="/js/settings-channel-editor-persistence-runtime.js?v=20261209-settings-359"></script>
   <script src="/js/settings-channel-config-runtime.js"></script>
-  <script src="/js/settings-channels-catalog-runtime.js?v=20261113-bot-infrastructure"></script>
+  <script src="/js/settings-channels-catalog-runtime.js?v=20261209-settings-359"></script>
     <script src="/js/settings-integration-network-runtime.js"></script>
-    <script src="/js/settings-channels-shell-runtime.js?v=20261112-bot-lifecycle"></script>
+    <script src="/js/settings-channels-shell-runtime.js?v=20261209-settings-359"></script>
     <script src="/js/settings-locations-iiko-runtime.js"></script>
     <script src="/js/settings-netbox-sync-runtime.js"></script>
-    <script src="/js/settings-locations-tree-runtime.js?v=20261007-closed-filter-r32"></script>
+    <script src="/js/settings-locations-tree-runtime.js?v=20261209-settings-359"></script>
     <script src="/js/settings-location-wizard-runtime.js"></script>
     <script src="/js/settings-report-register.js?v=20261208-settings-354"></script>
     <script src="/js/settings-reporting-manager-bindings.js?v=20261208-settings-354"></script>
     <script src="/js/settings-admin-shell-runtime.js"></script>
     <script src="/js/settings-page-config-runtime.js"></script>
-    <script src="/js/settings-page-bootstrap-runtime.js"></script>
-    <script src="/js/settings-page-init-runtime.js?v=20261208-settings-354"></script>
+    <script src="/js/settings-page-bootstrap-runtime.js?v=20261209-settings-359"></script>
+    <script src="/js/settings-page-init-runtime.js?v=20261209-settings-359"></script>
     <script id="settingsPageInitPayload" type="application/json" data-settings-page-init-payload th:inline="javascript">
 {
   "dialog": {
@@ -449,7 +450,7 @@
   <script src="/js/workforce-management.js"></script>
   <script src="/js/password-reset-requests.js?v=20261125-employee-preview-r1"></script>
   <script src="/js/modal-transitions.js"></script>
-  <script src="/js/business-questionnaire-presets.js?v=20261021-r151"></script>
+  <script src="/js/business-questionnaire-presets.js?v=20261209-settings-359"></script>
   <script src="/js/bot-settings-model.js?v=20261127-modules-330"></script>
   <script src="/js/bot-settings-rating.js?v=20261127-modules-330"></script>
   <script src="/js/bot-settings-editor.js?v=20261127-modules-330"></script>

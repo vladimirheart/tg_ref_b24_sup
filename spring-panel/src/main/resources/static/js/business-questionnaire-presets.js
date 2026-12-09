@@ -36,7 +36,7 @@
     return result;
   }
 
-  function mount(page, { fetch: send = root.fetch.bind(root), document: doc = root.document, confirm = root.confirm.bind(root) } = {}) {
+  function mount(page, { fetch: send = root.fetch.bind(root), document: doc = root.document, confirm: requestConfirmation = message => root.PanelDialogs.confirm(message) } = {}) {
     const owner = page.querySelector('[data-presets-business]');
     const rows = page.querySelector('[data-presets-rows]');
     const status = page.querySelector('[data-presets-status]');
@@ -83,12 +83,12 @@
         enabled(true); announce('Справочник загружен. Изменения применятся после сохранения.');
       } catch (error) { if (generation === sequence) announce(error.message, true); }
     }
-    owner.addEventListener('change', () => {
-      if (dirty && !confirm('Отбросить несохранённые изменения справочника?')) { owner.value = loaded ? String(loaded.businessId) : ''; return; }
+    owner.addEventListener('change', async () => {
+      if (dirty && !(await requestConfirmation('Отбросить несохранённые изменения справочника?'))) { owner.value = loaded ? String(loaded.businessId) : ''; return; }
       void load(owner.value);
     });
-    reload.addEventListener('click', () => {
-      if (!dirty || confirm('Загрузить сохранённую версию и отбросить черновик?')) void load(owner.value);
+    reload.addEventListener('click', async () => {
+      if (!dirty || (await requestConfirmation('Загрузить сохранённую версию и отбросить черновик?'))) void load(owner.value);
     });
     add.addEventListener('click', () => { if (loaded && !saving) { row(); dirty = true; } });
     form.addEventListener('submit', async event => {

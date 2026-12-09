@@ -62,16 +62,16 @@
       }
     }
 
-    function confirmAction(message) {
+    async function confirmAction(message) {
       if (typeof options.confirmDialog === 'function') {
-        return Boolean(options.confirmDialog(message));
+        return Boolean((await options.confirmDialog(message)));
       }
       return false;
     }
 
-    function promptAction(message, defaultValue = '') {
+    async function promptAction(message, defaultValue = '') {
       if (typeof options.promptDialog === 'function') {
-        return options.promptDialog(message, defaultValue);
+        return (await options.promptDialog(message, defaultValue));
       }
       return null;
     }
@@ -374,8 +374,8 @@
         renderParameters: (...args) => renderParameters(...args),
         renderCurrentParameterModal: (...args) => renderCurrentParameterModal(...args),
         requestSettingsModalClose: (source) => requestClose(source),
-        confirmDialog: (message) => confirmAction(message),
-        promptDialog: (message, defaultValue) => promptAction(message, defaultValue),
+        confirmDialog: async (message) => (await confirmAction(message)),
+        promptDialog: async (message, defaultValue) => (await promptAction(message, defaultValue)),
         renderItEquipmentTable: (...args) => renderItEquipmentTable(...args),
       });
 
@@ -385,8 +385,8 @@
         escapeHtml,
         showPopup: (message) => popup(message),
         requestSettingsModalClose: (source) => requestClose(source),
-        confirmDialog: (message) => confirmAction(message),
-        promptDialog: (message, defaultValue) => promptAction(message, defaultValue),
+        confirmDialog: async (message) => (await confirmAction(message)),
+        promptDialog: async (message, defaultValue) => (await promptAction(message, defaultValue)),
       });
 
       settingsPartnerContactsRuntime = window.SettingsRuntimeAccess?.mountRuntime?.('SettingsPartnerContactsRuntime', {
@@ -421,7 +421,7 @@
         renderPartnerContacts: (...args) => settingsPartnerContactsRuntime?.renderPartnerContacts(...args),
         renderLegalEntities: (...args) => settingsLegalEntitiesRuntime?.renderLegalEntities(...args),
         renderItConnectionsTable: (...args) => renderItConnectionsTable(...args),
-        confirmDialog: (message) => confirmAction(message),
+        confirmDialog: async (message) => (await confirmAction(message)),
         getDependencyChain: (...args) => getDependencyChain(...args),
         normalizeDependencyValue: (...args) => normalizeDependencyValue(...args),
         getDependencyLabel: (...args) => getDependencyLabel(...args),

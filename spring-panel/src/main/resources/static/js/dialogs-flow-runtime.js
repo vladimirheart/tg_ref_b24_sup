@@ -83,14 +83,14 @@
       return true;
     }
 
-    function openDialogEntry(ticketId, row) {
+    async function openDialogEntry(ticketId, row) {
       if (!ticketId) return;
       options.debugLog?.('openDialogEntry.called', {
         ticketId,
         rowFound: Boolean(row),
         detailsModalExists: Boolean(elements.detailsModalEl),
       });
-      if (!options.confirmWorkspaceTicketSwitch?.(ticketId)) {
+      if (!(await options.confirmWorkspaceTicketSwitch?.(ticketId))) {
         options.debugLog?.('openDialogEntry.aborted.confirmWorkspaceTicketSwitch=false', { ticketId });
         return;
       }

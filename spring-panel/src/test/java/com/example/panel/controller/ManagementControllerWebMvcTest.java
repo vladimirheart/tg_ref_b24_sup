@@ -216,12 +216,12 @@ class ManagementControllerWebMvcTest {
             .andExpect(content().string(org.hamcrest.Matchers.containsString("\"rating-template-default\"")))
             .andExpect(content().string(org.hamcrest.Matchers.containsString("Активный шаблон вопросов будет показан здесь после загрузки настроек.")))
             .andExpect(content().string(org.hamcrest.Matchers.containsString("Диагностика legacy-совместимости шаблонов будет показана здесь при необходимости.")))
-            .andExpect(content().string(org.hamcrest.Matchers.containsString("Это отдельный legacy-домен `dialog_config.question_templates`")))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("Эти вопросы помогают оператору в диалоге.")))
             .andExpect(content().string(org.hamcrest.Matchers.containsString("\"legacyQuestionTemplateAudit\"")))
             .andExpect(content().string(org.hamcrest.Matchers.containsString("\"classification\":\"legacy_operator_workspace\"")))
             .andExpect(content().string(org.hamcrest.Matchers.containsString("\"template_count\":1")))
             .andExpect(content().string(org.hamcrest.Matchers.containsString("Schema-аудит legacy operator templates будет показан здесь после загрузки настроек.")))
-            .andExpect(content().string(org.hamcrest.Matchers.containsString("Бот-runtime его не читает")))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("Опросник клиента настраивается отдельно:")))
             .andDo(result -> {
                 java.nio.file.Path capture = java.nio.file.Path.of("target/ui-338-qa/settings.html");
                 java.nio.file.Files.createDirectories(capture.getParent());

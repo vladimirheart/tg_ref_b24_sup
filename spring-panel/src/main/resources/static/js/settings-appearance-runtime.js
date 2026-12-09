@@ -76,7 +76,7 @@
       : (message) => console.log(message);
     const confirmDialog = typeof options.confirmDialog === 'function'
       ? options.confirmDialog
-      : (message) => (typeof globalThis.confirm === 'function' ? globalThis.confirm(message) : false);
+      : async (message) => (typeof globalThis.confirm === 'function' ? (await window.PanelDialogs.confirm(message)) : false);
     const escapeHtml = typeof options.escapeHtml === 'function'
       ? options.escapeHtml
       : fallbackEscapeHtml;
@@ -412,7 +412,7 @@
       }, {});
 
       if (!statuses.length) {
-        if (!confirmDialog('Список статусов пуст. Сохранить и удалить все статусы?')) {
+        if (!(await confirmDialog('Список статусов пуст. Сохранить и удалить все статусы?'))) {
           state.statusSaving = false;
           return;
         }

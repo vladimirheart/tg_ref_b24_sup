@@ -21,7 +21,7 @@
                 <h1 class="h4 mb-0" th:text="${note.id == null} ? 'Новая заметка' : ${note.title}"></h1>
             </div>
         </div>
-        <form th:if="${note.id != null}" th:action="@{'/knowledge-base/notes/' + ${note.id} + '/delete'}" method="post" onsubmit="return confirm('Удалить заметку?');">
+        <form th:if="${note.id != null}" th:action="@{'/knowledge-base/notes/' + ${note.id} + '/delete'}" method="post" data-confirm-submit="Удалить заметку?">
             <input type="hidden" name="_csrf" th:value="${_csrf.token}">
             <button class="btn btn-sm btn-outline-danger" type="submit"><i class="bi bi-trash me-1"></i>Удалить</button>
         </form>

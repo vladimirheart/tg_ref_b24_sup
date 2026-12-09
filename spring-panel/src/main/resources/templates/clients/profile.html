@@ -400,7 +400,7 @@
     window.removeBlacklist = async function (button) {
         const userId = button?.dataset?.blacklistUserId;
         if (!userId) return;
-        if (!confirm('Разблокировать клиента?')) {
+        if (!(await window.PanelDialogs.confirm('Разблокировать клиента?'))) {
             return;
         }
         const formData = new FormData();
@@ -625,7 +625,7 @@
         const userId = button?.dataset?.userId;
         const phoneId = button?.dataset?.phoneId;
         if (!userId || !phoneId) return;
-        if (!confirm('Убрать телефон из активных?')) return;
+        if (!(await window.PanelDialogs.confirm('Убрать телефон из активных?'))) return;
         try {
             const response = await fetch(`/api/clients/${userId}/phones/${phoneId}`, {
                 method: 'PATCH',

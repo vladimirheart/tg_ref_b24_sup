@@ -558,10 +558,10 @@
       return elements.workspaceComposerText.value.trim() !== stored;
     }
 
-    function confirmWorkspaceTicketSwitch(nextTicketId) {
+    async function confirmWorkspaceTicketSwitch(nextTicketId) {
       if (!hasUnsavedWorkspaceComposerChanges(nextTicketId)) return true;
       const activeState = getActiveWorkspaceState();
-      const accepted = window.confirm('Есть несохранённый черновик в диалоге. Сохранить его перед переключением на другой диалог?');
+      const accepted = (await window.PanelDialogs.confirm('Есть несохранённый черновик в диалоге. Сохранить его перед переключением на другой диалог?'));
       if (accepted) {
         saveWorkspaceDraft(activeState.composerTicketId, elements.workspaceComposerText?.value || '', { reason: 'manual' });
       }

@@ -147,7 +147,7 @@
 
   async function saveCurrentView() {
     const current = selectedSavedView();
-    const proposed = window.prompt('Название аналитического представления', current?.name || '');
+    const proposed = (await window.PanelDialogs.prompt('Название аналитического представления', current?.name || ''));
     if (proposed == null || !proposed.trim()) return;
     clearError();
     try {
@@ -178,7 +178,7 @@
           confirmText: 'Удалить',
           confirmVariant: 'danger',
         })
-      : window.confirm(`Удалить «${current.name || 'аналитическое представление'}»?`);
+      : (await window.PanelDialogs.confirm(`Удалить «${current.name || 'аналитическое представление'}»?`));
     if (!accepted) return;
     clearError();
     try {

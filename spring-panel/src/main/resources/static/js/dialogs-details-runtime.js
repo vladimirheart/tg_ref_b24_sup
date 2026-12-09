@@ -132,7 +132,7 @@
     function updateDetailsBusinessLabel(raw) {
       if (!elements.detailsBusiness) return;
       const value = String(raw || '—').trim() || '—';
-      const businessStyle = options.businessStyleMap?.[value] || {};
+      const businessStyle = window.BusinessBadgeRuntime.resolve(options.businessStyleMap, value);
       window.BusinessBadgeRuntime.apply(elements.detailsBusiness, value, businessStyle);
     }
 
@@ -566,7 +566,7 @@
             }
             if (label === 'Бизнес') {
               const businessKey = String(safeValue || '').trim();
-              const businessStyle = options.businessStyleMap?.[businessKey] || {};
+              const businessStyle = window.BusinessBadgeRuntime.resolve(options.businessStyleMap, businessKey);
               renderedValue = options.renderSummaryBadge?.(safeValue, {
                 background: businessStyle.background || options.summaryBadgeStyles?.default?.background,
                 text: businessStyle.text || options.summaryBadgeStyles?.default?.text,

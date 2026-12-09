@@ -7,6 +7,13 @@
       background: hex(config?.background_color), text: hex(config?.text_color), icon: icon(config?.icon),
     }]));
   }
+  function resolve(styles, label) {
+    const key = String(label || '').trim();
+    if (!styles || !key) return {};
+    if (Object.hasOwn(styles, key)) return styles[key];
+    const matches = Object.keys(styles).filter(name => name.toLocaleLowerCase('ru') === key.toLocaleLowerCase('ru'));
+    return matches.length === 1 ? styles[matches[0]] : {};
+  }
   function apply(element, label, style = {}) {
     if (!element) return;
     const text = String(label || '—').trim() || '—';
@@ -29,5 +36,5 @@
   function render(label, style) {
     const pill = document.createElement('div'); pill.className = 'dialog-business-pill'; apply(pill, label, style); return pill.outerHTML;
   }
-  window.BusinessBadgeRuntime = Object.freeze({ normalize, apply, render });
+  window.BusinessBadgeRuntime = Object.freeze({ normalize, resolve, apply, render });
 })();

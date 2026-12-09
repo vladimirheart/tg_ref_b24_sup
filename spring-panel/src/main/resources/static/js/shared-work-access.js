@@ -215,7 +215,7 @@
       const selected = $(root, '[data-work-person]').selectedOptions[0]?.textContent || '';
       const accepted = typeof window.showConfirmActionModal === 'function'
         ? await window.showConfirmActionModal({ title: 'Передать владение', message: 'Новый владелец: ' + selected + '. Прежний владелец останется редактором.', confirmText: 'Передать', confirmVariant: 'warning' })
-        : window.confirm('Передать владение пользователю ' + selected + '?');
+        : (await window.PanelDialogs.confirm('Передать владение пользователю ' + selected + '?'));
       if (accepted && same(state)) mutate(state, '/owner/' + target, 'PUT');
     });
     root.closest('.modal')?.addEventListener('hidden.bs.modal', () => openObject(kind, null));

@@ -137,7 +137,7 @@
 
   function onViewportChange() {
     if (!activeTarget) return;
-    if (!activeTarget.isConnected || (activeTarget !== document.activeElement && activeTarget !== touchTarget)) {
+    if (!activeTarget.isConnected || (activeTarget !== document.activeElement && activeTarget !== touchTarget && !activeTarget.matches(':hover'))) {
       hide(); return;
     }
     const rect = activeTarget.getBoundingClientRect();

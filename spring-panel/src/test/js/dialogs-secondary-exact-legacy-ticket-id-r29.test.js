@@ -84,8 +84,8 @@ function evalFn(text,name,ctx={}){
  await test('history_delete_endpoint_encodes_padded_id',async()=>{
   const urls=[];
   class Button{constructor(){this.dataset={messageId:'17',action:'delete'};}}
-  const ctx={getActiveDialogState:()=>({ticketId:' T-EXACT '}),
-   HTMLElement:Button,closeHistoryActionMenus:()=>{},window:{confirm:()=>true},
+  const ctx={options:{},getActiveDialogState:()=>({ticketId:' T-EXACT '}),
+   HTMLElement:Button,closeHistoryActionMenus:()=>{},window:{PanelDialogs:{confirm:async()=>true}},
    fetch:async(url)=>{urls.push(url);return{ok:true,json:async()=>({success:true})};},
    refreshHistory:async()=>{}};
   const f=evalFn(source.get('dialogs-details-history-runtime.js'),'handleHistoryAction',ctx);

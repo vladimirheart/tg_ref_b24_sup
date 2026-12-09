@@ -107,9 +107,9 @@
       }
     }
 
-    function confirmAction(message) {
+    async function confirmAction(message) {
       if (typeof options.confirmDialog === 'function') {
-        return Boolean(options.confirmDialog(message));
+        return Boolean((await options.confirmDialog(message)));
       }
       return false;
     }
@@ -463,7 +463,7 @@
       }
     }
 
-    function handleNetworkProfileDelete() {
+    async function handleNetworkProfileDelete() {
       if (
         !Number.isInteger(state.editingIndex) ||
         state.editingIndex < 0 ||
@@ -471,7 +471,7 @@
       ) {
         return;
       }
-      if (!confirmAction('Удалить профиль провайдера?')) {
+      if (!(await confirmAction('Удалить профиль провайдера?'))) {
         return;
       }
       removeNetworkProfileRow(state.editingIndex);
@@ -523,7 +523,7 @@
       }
     }
 
-    function handleBodyClick(event) {
+    async function handleBodyClick(event) {
       const actionButton = event.target.closest('[data-action]');
       if (!actionButton) return;
       const row = actionButton.closest('tr[data-index]');
@@ -531,7 +531,7 @@
       const index = Number.parseInt(row.dataset.index, 10);
       if (Number.isNaN(index)) return;
       const action = actionButton.dataset.action;
-      if (action === 'remove-profile' && confirmAction('Удалить профиль провайдера?')) {
+      if (action === 'remove-profile' && (await confirmAction('Удалить профиль провайдера?'))) {
         removeNetworkProfileRow(index);
       }
     }

@@ -69,16 +69,16 @@
     fallbackShowNotification(message, type);
   }
 
-  function fallbackConfirmDialog(message) {
+  async function fallbackConfirmDialog(message) {
     if (typeof globalThis.confirm === 'function') {
-      return globalThis.confirm(message);
+      return (await window.PanelDialogs.confirm(message));
     }
     return false;
   }
 
-  function fallbackPromptDialog(message, defaultValue = '') {
+  async function fallbackPromptDialog(message, defaultValue = '') {
     if (typeof globalThis.prompt === 'function') {
-      return globalThis.prompt(message, defaultValue);
+      return (await window.PanelDialogs.prompt(message, defaultValue));
     }
     return null;
   }

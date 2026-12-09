@@ -128,7 +128,7 @@ async function reviewActionRequests() {
   const {script}=require('./fixtures/asset-contract.cjs');
   script(template,'dialogs-ai-runtime.js');
   assert.match(template,/dialogsAssetVersion='[A-Za-z0-9-]+'/);
-  assert.ok(template.includes('dialogs-shell-runtime.js(v=${dialogsAssetVersion})'));
+  assert.ok(template.includes("dialogs-shell-runtime.js(v='20261208-controls-353')"));
   script(template,'dialogs.js');
   script(aiOpsTemplate,'ai-ops.js');
   console.log('DIALOG_AI_QUERY_REQUESTS_R54_RESULT=GREEN');

@@ -30,7 +30,7 @@ function loadFunction(file, name, context) {
     : file === 'dialogs-participants-runtime.js' ? ['beginProgress'] : [];
   return vm.runInNewContext(helpers.map(helper => functionSource(file, helper)).join('\n')
       + '\nlet pendingDetailsReply = null;\n' + functionSource(file, name) + '\n' + name + ';',
-    {elements: {}, exactLegacyTicketId: value => value || '', ...context,window:require('./fixtures/panel-error-context.cjs')(context.window)});
+    {elements: {}, options: {}, exactLegacyTicketId: value => value || '', ...context,window:require('./fixtures/panel-error-context.cjs')(context.window)});
 }
 class Node {
   constructor() { this.dataset = {}; this.value = ''; this.listeners = {}; this.disabled = false; }

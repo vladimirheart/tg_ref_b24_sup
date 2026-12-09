@@ -28,8 +28,8 @@
             <div class="tab-content settings-tab-content mt-3">
               <div class="tab-pane fade show active" id="locations-structure-pane" role="tabpanel" aria-labelledby="locations-structure-tab" tabindex="0">
                 <div class="d-flex flex-wrap gap-2 mb-3 location-structure-toolbar">
-                  <button class="btn btn-sm btn-primary" type="button" data-location-wizard-open>Добавить запись</button>
-                  <button class="btn btn-sm btn-outline-primary" type="button" data-add-business-trigger>+ Добавить бизнес</button>
+                  <button class="btn btn-sm btn-primary ui-icon-button" type="button" data-location-wizard-open aria-label="Добавить запись" data-ui-tooltip="Добавить запись" data-ui-tooltip-dismiss-on-click><i class="bi bi-plus-lg" aria-hidden="true"></i></button>
+                  <button class="btn btn-sm btn-outline-primary ui-icon-button" type="button" data-add-business-trigger aria-label="Добавить бизнес" data-ui-tooltip="Добавить бизнес" data-ui-tooltip-dismiss-on-click><i class="bi bi-plus-lg" aria-hidden="true"></i></button>
                   <div class="form-check form-switch location-closed-filter">
                     <input class="form-check-input" type="checkbox" role="switch" id="locationsShowClosed">
                     <label class="form-check-label" for="locationsShowClosed">Показывать закрытые</label>
@@ -50,9 +50,7 @@
                           Они не связаны с <code>AI Ops</code> и кредитами <code>iiko biz</code>. Если поле секрета оставить пустым, текущий сохранённый секрет не изменится.
                         </p>
                       </div>
-                      <button class="btn btn-sm btn-outline-primary" type="button" data-locations-source-add-trigger>
-                        <i class="bi bi-plus-lg me-1"></i>Добавить источник
-                      </button>
+                      <button class="btn btn-sm btn-outline-primary ui-icon-button" type="button" data-locations-source-add-trigger aria-label="Добавить источник" data-ui-tooltip="Добавить источник" data-ui-tooltip-dismiss-on-click><i class="bi bi-plus-lg" aria-hidden="true"></i></button>
                     </div>
                     <div id="locationsIikoServerSourcesEditor" class="mt-3">
                       <!-- Источники iikoServer будут построены динамически -->
@@ -153,7 +151,7 @@
             </div>
             <div class="d-flex gap-2">
               <button type="button" class="btn btn-primary" id="wizardNextStep">Далее</button>
-              <button type="button" class="btn btn-primary d-none" id="wizardFinish">Создать запись</button>
+              <button type="button" class="btn btn-primary d-none ui-icon-button" id="wizardFinish" aria-label="Создать запись" data-ui-tooltip="Создать запись" data-ui-tooltip-dismiss-on-click><i class="bi bi-plus-lg" aria-hidden="true"></i></button>
             </div>
           </div>
         </div>

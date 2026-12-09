@@ -102,9 +102,9 @@
       }
     }
 
-    function confirmAction(message) {
+    async function confirmAction(message) {
       if (typeof options.confirmDialog === 'function') {
-        return Boolean(options.confirmDialog(message));
+        return Boolean((await options.confirmDialog(message)));
       }
       return false;
     }
@@ -381,7 +381,7 @@
           ${buildStateSelect(type, getParameterStates()[0], false, { forInput: true })}
           ${extraControls.join('')}
           <input type="text" class="form-control" placeholder="${createPlaceholder}" data-param-input>
-          <button class="btn btn-success" type="button" data-param-action="create" data-param-type="${type}">Добавить</button>
+          <button class="btn btn-success ui-icon-button" type="button" data-param-action="create" data-param-type="${type}" aria-label="Добавить" data-ui-tooltip="Добавить" data-ui-tooltip-dismiss-on-click><i class="bi bi-plus-lg" aria-hidden="true"></i></button>
         </div>
       `;
       return `
@@ -731,7 +731,7 @@
         'Последнее подтверждение перед удалением. Продолжить?',
       ];
       for (const message of confirmations) {
-        if (!confirmAction(message)) {
+        if (!(await confirmAction(message))) {
           return;
         }
       }
