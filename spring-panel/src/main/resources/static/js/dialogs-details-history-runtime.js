@@ -912,6 +912,21 @@
       `;
     }
 
+    function historyMessagesToHtml(messages, renderOptions = {}) {
+      const open = new Set(Array.from(elements.detailsHistory?.querySelectorAll('details[data-questionnaire-history][open]') || []).map(node => node.dataset.questionnaireHistory));
+      const result = [];
+      for (let index = 0; index < messages.length;) {
+        const first = messages[index];
+        const choice = message => message?.messageType === 'questionnaire_choice' && String(message.sender).toLowerCase() === 'client' && !message.attachment && !message.editedAt && !message.deletedAt;
+        if (!choice(first)) { result.push(messageToHtml(first, renderOptions)); index++; continue; }
+        const group = [];
+        do { group.push(messages[index++]); } while (index < messages.length && choice(messages[index]));
+        const key = `${renderOptions.ticketId || getActiveDialogState().ticketId}|${first.telegramMessageId || first.timestamp}|${first.message}`;
+        result.push(`<details class="ui-disclosure-native dialog-history-questionnaire" data-questionnaire-history="${escapeAttribute(key)}" ${open.has(key) ? 'open' : ''}><summary>Выбор в опроснике · ${group.length}</summary><div class="d-flex flex-column gap-2 p-2">${group.map(message => messageToHtml(message, renderOptions)).join('')}</div></details>`);
+      }
+      return result.join('');
+    }
+
     function renderArchivedHistoryBatch(batch) {
       const messages = filterDialogHistoryMessages(batch?.messages || []);
       const ticketId = exactLegacyTicketId(batch?.ticketId) || '—';
@@ -922,7 +937,7 @@
       const channelName = String(batch?.channelName || batch?.channel_name || '').trim();
       const meta = [sourceLabel, channelName, createdAt].filter(Boolean).join(' · ');
       const body = messages.length
-        ? messages.map((message) => messageToHtml(message, { archivedHistory: true })).join('')
+        ? historyMessagesToHtml(messages, { archivedHistory: true, ticketId })
         : '<div class="small text-muted">В обращении не найдено сообщений.</div>';
       return `
         <section class="chat-history-archive-section">
@@ -989,7 +1004,7 @@
       const controlsMarkup = renderPreviousDialogHistoryControls();
       const archivedMarkup = state.previousBatches.map(renderArchivedHistoryBatch).join('');
       const currentMarkup = currentMessages.length
-        ? currentMessages.map((message) => messageToHtml(message)).join('')
+        ? historyMessagesToHtml(currentMessages)
         : '<div class="text-muted">Сообщения не найдены.</div>';
       closeHistoryActionMenus();
       elements.detailsHistory.innerHTML = `${controlsMarkup}${archivedMarkup}${currentMarkup}`;
@@ -1761,6 +1776,8 @@
       }
       clearReplyTargetHighlightTimers();
       clearReplyTargetHighlight();
+      const disclosure = target.closest?.('details[data-questionnaire-history]');
+      if (disclosure) disclosure.open = true;
       target.scrollIntoView({ behavior: 'smooth', block: 'center' });
       const requestId = state.replyTargetHighlightRequestId;
       waitForHistoryScrollSettled(() => {
@@ -1986,6 +2003,7 @@
       handleMediaPreviewEscape,
       buildMediaMarkup,
       messageToHtml,
+      historyMessagesToHtml,
       filterDialogHistoryMessages,
       resetPreviousDialogHistoryState,
       renderPreviousDialogHistoryControls,

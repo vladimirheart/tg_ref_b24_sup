@@ -60,11 +60,12 @@ final class TelegramPollingClient implements AutoCloseable {
         return new ArrayList<>();
     }
     private List<Update> poll(String base) throws Exception {
+        boolean probe = options.pollingProbe(base);
         GetUpdates method = new GetUpdates(offset, options.getGetUpdatesLimit(),
-                Math.min(20, Math.max(1, options.getGetUpdatesTimeout())), options.getAllowedUpdates());
+                probe ? 0 : Math.min(20, Math.max(1, options.getGetUpdatesTimeout())), options.getAllowedUpdates());
         HttpPost request = new HttpPost(base + token + "/getUpdates");
-        request.setConfig(RequestConfig.custom().setConnectTimeout(5000).setConnectionRequestTimeout(5000)
-                .setSocketTimeout(30000).build());
+        request.setConfig(RequestConfig.custom().setConnectTimeout(probe ? 500 : 5000).setConnectionRequestTimeout(probe ? 500 : 5000)
+                .setSocketTimeout(probe ? 1000 : 30000).build());
         request.setEntity(new StringEntity(json.writeValueAsString(method), ContentType.APPLICATION_JSON));
         try (var response = http.execute(request)) {
             int code = response.getStatusLine().getStatusCode();

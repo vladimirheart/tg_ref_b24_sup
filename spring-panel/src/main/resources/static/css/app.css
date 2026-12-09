@@ -4174,6 +4174,12 @@ html.resizing * {
     box-shadow: 0 0 0 0.22rem color-mix(in srgb, var(--primary) 28%, transparent);
   }
 }
+#dialogDetailsHistory .dialog-history-questionnaire {
+  border: 1px solid var(--color-border);
+  border-radius: 0.6rem;
+  padding: 0.5rem;
+}
+
 /* 01-254: compact dialog header, composer controls and SLA pulse */
 #dialogDetailsModal .dialog-details-header-actions {
   align-items: center;

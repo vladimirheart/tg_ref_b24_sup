@@ -194,45 +194,19 @@
                     <h6 class="mb-0">Цветовая индикация времени</h6>
                   </div>
                   <p class="small text-muted">Настройте пороги и цвета подсветки блока «Время обращения» в окне истории диалога.</p>
-                  <div class="row g-3 align-items-end">
-                    <div class="col-md-4">
-                      <label for="timeMetricGoodLimit" class="form-label">Зелёная зона, мин</label>
-                      <input type="number" class="form-control" id="timeMetricGoodLimit" min="1" step="1">
-                      <div class="invalid-feedback">Укажите положительное число минут.</div>
-                      <div class="form-text">До этого значения блок подсвечивается зеленоватым цветом.</div>
-                    </div>
-                    <div class="col-md-4">
-                      <label for="timeMetricWarningLimit" class="form-label">Жёлтая зона, мин</label>
-                      <input type="number" class="form-control" id="timeMetricWarningLimit" min="1" step="1">
-                      <div class="invalid-feedback">Значение должно быть больше зелёной зоны.</div>
-                      <div class="form-text">После этого порога цвет станет красным.</div>
-                    </div>
-                    <div class="col-md-4">
-                      <label class="form-label">Цветовые маркеры</label>
-                      <div class="d-flex flex-column gap-2">
-                        <label class="d-flex align-items-center gap-2">
-                          <span class="small text-muted flex-grow-1">Зелёный</span>
-                          <input type="color" class="form-control form-control-color" id="timeMetricColorGood" title="Цвет зелёной зоны">
-                        </label>
-                        <label class="d-flex align-items-center gap-2">
-                          <span class="small text-muted flex-grow-1">Жёлтый</span>
-                          <input type="color" class="form-control form-control-color" id="timeMetricColorWarning" title="Цвет жёлтой зоны">
-                        </label>
-                        <label class="d-flex align-items-center gap-2">
-                          <span class="small text-muted flex-grow-1">Красный</span>
-                          <input type="color" class="form-control form-control-color" id="timeMetricColorDanger" title="Цвет красной зоны">
-                        </label>
-                      </div>
-                    </div>
+                  <div class="settings-time-zones">
+                    <fieldset><legend>Без задержки</legend><label for="timeMetricGoodLimit" class="form-label">До, минут</label><input type="number" class="form-control" id="timeMetricGoodLimit" min="1" step="1"><div class="invalid-feedback">Укажите положительное число.</div><label class="settings-zone-color" for="timeMetricColorGood"><span>Цвет</span><input type="color" class="form-control form-control-color" id="timeMetricColorGood"></label></fieldset>
+                    <fieldset><legend>Ожидание</legend><label for="timeMetricWarningLimit" class="form-label">До, минут</label><input type="number" class="form-control" id="timeMetricWarningLimit" min="1" step="1"><div class="invalid-feedback">Порог должен быть больше предыдущего.</div><label class="settings-zone-color" for="timeMetricColorWarning"><span>Цвет</span><input type="color" class="form-control form-control-color" id="timeMetricColorWarning"></label></fieldset>
+                    <fieldset><legend>Просрочено</legend><p class="small text-muted">После порога ожидания.</p><label class="settings-zone-color" for="timeMetricColorDanger"><span>Цвет</span><input type="color" class="form-control form-control-color" id="timeMetricColorDanger"></label></fieldset>
                   </div>
                   <figure class="settings-preview mt-3"><figcaption>Предпросмотр · Время обращения в карточке диалога</figcaption><div id="timeMetricPreview" class="settings-preview__body dialog-time-metrics-preview"></div></figure>
                 </section>
-                <section class="mt-4">
+                <details class="ui-disclosure-native dialog-settings-advanced mt-4"><summary>SLA, эскалация и автоматизация</summary><div class="p-3">
                   <div class="d-flex justify-content-between align-items-center mb-2">
                     <h6 class="mb-0">SLA и эскалация</h6>
                   </div>
                   <p class="small text-muted">Пороговые значения и флаги для SLA-first triage и серверной авто-эскалации критичных обращений.</p>
-                  <div class="row g-3 align-items-end">
+                  <div class="dialog-settings-grid">
                     <div class="col-md-4">
                       <label for="dialogSlaTargetMinutes" class="form-label">SLA-цель, мин</label>
                       <input type="number" class="form-control" id="dialogSlaTargetMinutes" min="5" step="1">
@@ -486,7 +460,7 @@
                   <hr class="my-4">
                   <h6 class="mb-2">Workspace runtime-параметры</h6>
                   <p class="small text-muted">Закрывает backlog по production-parity: параметры надёжности workspace теперь настраиваются без правок кода.</p>
-                  <div class="row g-3 align-items-end">
+                  <div class="dialog-settings-grid">
                     <div class="col-md-4">
                       <div class="form-check mt-2">
                         <input class="form-check-input" type="checkbox" id="dialogWorkspaceEnabled">
@@ -626,7 +600,7 @@
                   <hr class="my-4">
                   <h6 class="mb-2">Guardrails и decisioning</h6>
                   <p class="small text-muted">Настраиваемые пороги для rollout telemetry и минимальные выборки для cohort/segment decision.</p>
-                  <div class="row g-3 align-items-end">
+                  <div class="dialog-settings-grid">
                     <div class="col-md-3">
                       <label for="dialogWorkspaceGuardrailRenderErrorRate" class="form-label">Render error SLO, %</label>
                       <input type="number" class="form-control" id="dialogWorkspaceGuardrailRenderErrorRate" min="0.01" max="100" step="0.01">
@@ -1414,7 +1388,7 @@
                       </div>
                     </div>
                   </div>
-                </section>
+                </div></details>
               </div>
 
               <div

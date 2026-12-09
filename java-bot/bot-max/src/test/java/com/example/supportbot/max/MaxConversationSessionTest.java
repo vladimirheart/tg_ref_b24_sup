@@ -16,6 +16,12 @@ import org.junit.jupiter.api.Test;
 
 class MaxConversationSessionTest {
 
+    @Test void onlyStructuredAnswersCarryChoiceProvenance() {
+        var choice=question("q1","select","Choice");choice.setOptions(List.of(new QuestionOptionDto("known","Known choice")));
+        var session=new MaxConversationSession(1001L,2002L,null,null,List.of(choice,question("q2","text","Problem")),null);
+        session.recordAnswer("Known choice");session.recordAnswer("Free text");
+        assertThat(session.history()).extracting(MaxConversationSession.HistoryEvent::messageType).containsExactly("questionnaire_choice","text");
+    }
     @Test
     void snapshotKeepsSelectedBusinessVersionAndFreeQuestionOrderAcrossJson() throws Exception {
         var scope=new QuestionnaireScope("BUSINESS","USER_SELECTION","q-a","a".repeat(64),7L,"c".repeat(64));

@@ -9,7 +9,8 @@
       dialogStatusBadgeAddBtn: document.querySelector('[data-dialog-status-badge-add]'),
     };
 
-    let statusBadgeAddBound = false;
+    let statusBadgeAddBound = false, badgeSerial = 0;
+    const savedRows = new WeakMap();
 
     function getDialogConfig() {
       const value = typeof options.getDialogConfig === 'function' ? options.getDialogConfig() : null;
@@ -276,29 +277,17 @@
       const row = document.createElement('div');
       row.className = 'dialog-status-badge-row';
       row.dataset.dialogStatusBadge = 'true';
+      const id = `dialog-status-${++badgeSerial}`;
       row.innerHTML = `
-        <div class="row g-2 align-items-end">
-          <div class="col-12 col-lg-4">
-            <label class="form-label mb-1">Статус</label>
-            <input type="text" class="form-control form-control-sm" data-dialog-status-label placeholder="Например, Новый">
-          </div>
-          <div class="col-6 col-lg-3">
-            <label class="form-label mb-1">Фон</label>
-            <input type="text" class="form-control form-control-sm" data-dialog-status-bg placeholder="#e7f1ff">
-            <div class="invalid-feedback">Укажите корректный HEX-цвет.</div>
-          </div>
-          <div class="col-6 col-lg-3">
-            <label class="form-label mb-1">Текст</label>
-            <input type="text" class="form-control form-control-sm" data-dialog-status-text placeholder="#0d6efd">
-            <div class="invalid-feedback">Укажите корректный HEX-цвет.</div>
-          </div>
-          <div class="col-8 col-lg-2">
-            <figure class="settings-preview"><figcaption>Предпросмотр · Цвета иконок статуса</figcaption><div class="settings-preview__body"><div data-dialog-status-preview></div></div></figure>
-          </div>
-          <div class="col-4 col-lg-12 text-end text-lg-start">
-            <button class="btn btn-sm btn-outline-danger" type="button" data-dialog-status-remove>Удалить</button>
-          </div>
+        <div class="dialog-status-badge-row__actions" data-ui-tooltip-dismiss-on-click>
+          <button class="btn btn-sm btn-outline-danger ui-icon-button" type="button" data-dialog-status-remove aria-label="Удалить статус" data-ui-tooltip="Удалить статус"><i class="bi bi-trash3" aria-hidden="true"></i></button>
+          <button class="btn btn-sm btn-primary ui-icon-button" type="button" data-dialog-status-apply aria-label="Применить изменения строки" data-ui-tooltip="Применить изменения строки" hidden><i class="bi bi-check-lg" aria-hidden="true"></i></button>
         </div>
+        <div><label class="form-label" for="${id}-label">Статус</label><input id="${id}-label" type="text" class="form-control form-control-sm" data-dialog-status-label maxlength="200" placeholder="Например, Новый"></div>
+        <div><label class="form-label" for="${id}-bg">Фон</label><input id="${id}-bg" type="text" class="form-control form-control-sm" data-dialog-status-bg placeholder="#e7f1ff"><div class="invalid-feedback">Укажите HEX-цвет.</div></div>
+        <div><label class="form-label" for="${id}-text">Текст</label><input id="${id}-text" type="text" class="form-control form-control-sm" data-dialog-status-text placeholder="#0d6efd"><div class="invalid-feedback">Укажите HEX-цвет.</div></div>
+        <figure class="settings-preview"><figcaption>Предпросмотр</figcaption><div class="settings-preview__body"><div data-dialog-status-preview></div></div></figure>
+        <div class="small text-danger d-none dialog-status-badge-row__error" role="status" data-dialog-status-error></div>
       `;
 
       if (entry) {
@@ -316,18 +305,53 @@
             input.classList.remove('is-invalid');
           }
           updateDialogStatusBadgePreview(row);
+          syncBadgeRow(row);
         });
       });
 
-      const removeBtn = row.querySelector('[data-dialog-status-remove]');
-      if (removeBtn) {
-        removeBtn.addEventListener('click', () => {
-          row.remove();
-        });
-      }
-
+      savedRows.set(row, entry ? readBadgeRow(row) : null);
+      row.querySelector('[data-dialog-status-apply]').addEventListener('click', () => saveBadgeRow(row));
+      row.querySelector('[data-dialog-status-remove]').addEventListener('click', async () => {
+        if (!savedRows.get(row)) { row.remove(); return; }
+        if (await window.PanelDialogs.confirm('Удалить оформление этого статуса?')) await saveBadgeRow(row, true);
+      });
+      syncBadgeRow(row);
       updateDialogStatusBadgePreview(row);
       return row;
+    }
+
+    function readBadgeRow(row) {
+      return { label: row.querySelector('[data-dialog-status-label]').value.trim(), background: row.querySelector('[data-dialog-status-bg]').value.trim(), text: row.querySelector('[data-dialog-status-text]').value.trim() };
+    }
+    function syncBadgeRow(row) {
+      const current = readBadgeRow(row), saved = savedRows.get(row);
+      row.querySelector('[data-dialog-status-apply]').hidden = JSON.stringify(current) === JSON.stringify(saved) || (!saved && !current.label && !current.background && !current.text);
+    }
+    async function saveBadgeRow(row, remove = false) {
+      if (row.hasAttribute('aria-busy')) return;
+      const value = readBadgeRow(row), previous = savedRows.get(row), error = row.querySelector('[data-dialog-status-error]');
+      error.classList.add('d-none');
+      if (!remove && (!value.label || [value.background, value.text].some(color => color && !isValidHexColor(color)))) {
+        error.textContent = 'Укажите название и корректные HEX-цвета.'; error.classList.remove('d-none'); return;
+      }
+      const button = row.querySelector(remove ? '[data-dialog-status-remove]' : '[data-dialog-status-apply]'), icon = button.innerHTML;
+      row.setAttribute('aria-busy', 'true'); row.querySelectorAll('input,button').forEach(input => { input.disabled = true; });
+      button.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span>';
+      try {
+        const response = await fetch('/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dialog_summary_badge_row: { previous: previous?.label || null, expected: previous ? { background: previous.background, text: previous.text } : null, value: remove ? null : value } }) });
+        const data = await response.json(); if (!response.ok || data.success !== true) throw new Error(data.error || `Ошибка сохранения (${response.status})`);
+        const config = getDialogConfig(); config.summary_badges ||= {}; config.summary_badges.status ||= {};
+        if (previous) delete config.summary_badges.status[previous.label.toLowerCase()];
+        if (remove) row.remove();
+        else { config.summary_badges.status[value.label.toLowerCase()] = { background: value.background, text: value.text }; savedRows.set(row, value); syncBadgeRow(row); }
+      } catch (failure) { error.textContent = failure.message || 'Не удалось сохранить статус.'; error.classList.remove('d-none'); }
+      finally { row.removeAttribute('aria-busy'); button.innerHTML = icon; row.querySelectorAll('input,button').forEach(input => { input.disabled = window.SettingsPermissions?.canEdit('dialogs') === false; }); }
+    }
+    function markBadgesSaved(statuses) {
+      elements.dialogStatusBadgesList?.querySelectorAll('[data-dialog-status-badge]').forEach(row => {
+        const value = readBadgeRow(row), style = statuses[value.label.toLowerCase()];
+        if (style && style.background === value.background && style.text === value.text) { savedRows.set(row, value); syncBadgeRow(row); }
+      });
     }
 
     function addDialogStatusBadgeRow(entry) {
@@ -407,6 +431,7 @@
 
     return {
       collectDialogSummaryBadges,
+      markBadgesSaved,
       collectTimeMetricsConfig,
       initialize,
     };

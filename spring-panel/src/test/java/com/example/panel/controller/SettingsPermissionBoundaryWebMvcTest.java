@@ -48,6 +48,13 @@ class SettingsPermissionBoundaryWebMvcTest {
     @MockitoBean com.example.panel.service.ManagerReportService reports;
     @MockitoBean com.example.panel.service.ChannelTransportService channelTransport;
 
+    @Test void statusRowPatchRequiresTheDialogSettingsGrant() throws Exception {
+        mvc.perform(post("/settings").with(user("appearance-editor").authorities(() -> "PAGE_SETTINGS", () -> PanelAccessPolicy.editAuthority("settings.appearance"))).with(csrf())
+                .contentType("application/json").content("{\"dialog_summary_badge_row\":{}}"))
+                .andExpect(status().isForbidden());
+        verifyNoInteractions(settings);
+    }
+
     static Stream<Arguments> operations() {
         return Stream.of(
                 Arguments.of("/api/settings/backup", "backup"),

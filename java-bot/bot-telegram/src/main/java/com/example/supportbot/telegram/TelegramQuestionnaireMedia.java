@@ -41,7 +41,7 @@ final class TelegramQuestionnaireMedia {
     static boolean validHistory(TelegramQuestionnaireHandler.State state,ConversationHistoryEntry entry) {
         if(entry==null || !Objects.equals(entry.userId(),state.userId) || entry.providerMessageId()==null
                 || !entry.providerMessageId().matches("[1-9][0-9]{0,18}") || entry.occurredAt()==null) return false;
-        if("text".equals(entry.messageType())) return entry.attachmentPath()==null && entry.attachmentName()==null;
+        if("text".equals(entry.messageType()) || "questionnaire_choice".equals(entry.messageType())) return entry.attachmentPath()==null && entry.attachmentName()==null;
         if(state.selected==null || state.selected.version()!=4 || !QuestionnaireMedia.TYPES.contains(Objects.toString(entry.messageType(),""))
                 || (entry.attachmentName()!=null && (entry.attachmentName().length()>255 || entry.attachmentName().chars().anyMatch(c->c<32 || c==127 || c=='/' || c=='\\')))) return false;
         try {return QuestionnaireMedia.matches(entry.attachmentPath(),state.channelId,state.selected.businessId(),state.userId,state.catalog.catalogSha256(),Long.parseLong(entry.providerMessageId()));}

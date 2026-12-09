@@ -5244,3 +5244,109 @@ body[data-ui-page=settings] #authUserDetailsModal .workforce-user-disclosure[ope
   border-radius: 0.75rem;
   background: var(--surface-interactive);
 }
+
+#categoriesModal .dialog-status-badge-row {
+  display: grid;
+  grid-template-columns: 76px minmax(12rem, 1.4fr) repeat(2, minmax(7rem, 0.7fr)) minmax(9rem, 0.6fr);
+  align-items: end;
+  gap: 0.75rem;
+  padding: 0.85rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.6rem;
+}
+#categoriesModal .dialog-status-badge-row > * {
+  min-width: 0;
+}
+#categoriesModal .dialog-status-badge-row .form-label {
+  margin-bottom: 0.35rem;
+}
+#categoriesModal .dialog-status-badge-row__actions {
+  display: flex;
+  gap: 0.35rem;
+  min-height: 34px;
+}
+#categoriesModal .dialog-status-badge-row__error {
+  grid-column: 2/-1;
+}
+#categoriesModal .dialog-status-badge-row .settings-preview {
+  margin: 0;
+}
+#categoriesModal .dialog-status-badge-row .settings-preview__body {
+  padding: 0.45rem;
+}
+#categoriesModal .dialog-status-badge-row figcaption {
+  padding: 0.3rem 0.45rem;
+}
+#categoriesModal .settings-time-zones {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  max-width: 60rem;
+}
+#categoriesModal .settings-time-zones fieldset {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.6rem;
+}
+#categoriesModal .settings-time-zones legend {
+  float: none;
+  width: auto;
+  margin: 0 0 0.6rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+#categoriesModal .settings-zone-color {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin-top: 0.75rem;
+}
+#categoriesModal .dialog-time-metrics-preview__chip {
+  padding: 0.4rem 0.65rem;
+  border-radius: 0.4rem;
+}
+#categoriesModal .dialog-settings-advanced {
+  border: 1px solid var(--color-border);
+  border-radius: 0.6rem;
+}
+#categoriesModal .dialog-settings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+#categoriesModal .dialog-settings-grid > [class*=col-] {
+  width: auto;
+  min-width: 0;
+  max-width: none;
+}
+#categoriesModal .dialog-settings-grid > .col-md-12 {
+  grid-column: 1/-1;
+}
+#categoriesModal .dialog-settings-grid .form-check {
+  margin-top: 1.8rem !important;
+  padding-top: 0 !important;
+}
+@media (max-width: 991.98px) {
+  #categoriesModal .dialog-status-badge-row {
+    grid-template-columns: 76px minmax(0, 1fr);
+    align-items: start;
+  }
+  #categoriesModal .dialog-status-badge-row__actions {
+    grid-column: 1;
+    grid-row: 1/span 4;
+    padding-top: 1.8rem;
+  }
+  #categoriesModal .dialog-status-badge-row > :not(.dialog-status-badge-row__actions) {
+    grid-column: 2;
+  }
+}
+@media (max-width: 575.98px) {
+  #categoriesModal .settings-time-zones {
+    grid-template-columns: 1fr;
+  }
+}

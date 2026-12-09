@@ -61,6 +61,13 @@ class SelectedQuestionnaireMediaValidatorTest {
         assertThat(new SelectedQuestionnaireMediaValidator(storage).validate(event(general,platform,List.of(entry("text",null))),4)).isEmpty();
         verifyNoInteractions(storage);
     }
+    @ParameterizedTest @ValueSource(strings={"telegram","vk","max"})
+    void confirmedChoiceIsTextButCannotSmuggleAnAttachment(String platform) {
+        var storage=mock(AttachmentObjectStorageService.class);var validator=new SelectedQuestionnaireMediaValidator(storage);
+        assertThat(validator.validate(event(false,platform,List.of(entry("questionnaire_choice",null))),4)).isEmpty();
+        assertThatThrownBy(()->validator.validate(event(false,platform,List.of(entry("questionnaire_choice","questionnaires/"+platform+"/55/7/private"))),4)).isInstanceOf(RuntimeException.class);
+        verifyNoInteractions(storage);
+    }
     static Stream<Arguments> legacyCases() {
         return Stream.of(false,true).flatMap(general->Stream.of(0,1,2,3).flatMap(version->Stream.of("legacy","external","no-key")
             .map(shape->Arguments.of(general,version,shape))));

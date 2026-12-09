@@ -10,6 +10,7 @@ final class TelegramEndpointOptions extends DefaultBotOptions {
     private final String fallback;
     private final Clock clock;
     private boolean usingFallback;
+    private boolean pollingConfirmed;
     private long probeAfter;
 
     TelegramEndpointOptions(String primary) {
@@ -27,14 +28,18 @@ final class TelegramEndpointOptions extends DefaultBotOptions {
     synchronized String pollingBase() {
         return usingFallback && clock.millis() < probeAfter ? fallback : primary;
     }
+    synchronized boolean pollingProbe(String base) {
+        return !primary.equals(fallback) && primary.equals(base) && (!pollingConfirmed || usingFallback);
+    }
     synchronized boolean failed(String base) {
         if (!primary.equals(base) || primary.equals(fallback)) return false;
         usingFallback = true;
+        pollingConfirmed = false;
         probeAfter = clock.millis() + Duration.ofMinutes(1).toMillis();
         return true;
     }
     synchronized void succeeded(String base) {
-        if (primary.equals(base)) usingFallback = false;
+        if (primary.equals(base)) { usingFallback = false; pollingConfirmed = true; }
     }
     String fallback() { return fallback; }
     @FunctionalInterface interface ApiCall<T> { T run() throws org.telegram.telegrambots.meta.exceptions.TelegramApiException; }

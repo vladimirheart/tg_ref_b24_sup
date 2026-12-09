@@ -1901,7 +1901,7 @@ public class VkSupportBot implements SmartLifecycle, DisposableBean {
             if (answerKey != null) {
                 answers.put(answerKey, mergeAnswerWithBootstrap(answerKey, text));
             }
-            history.add(new HistoryEvent(userId, text, "text", null));
+            history.add(new HistoryEvent(userId, text, isChoiceQuestion(current) ? "questionnaire_choice" : "text", null));
             int answeredIndex = currentIndex;
             visitedQuestionIndexes.add(answeredIndex);
             currentIndex = resolveNextQuestionIndex(answeredIndex, current, text);

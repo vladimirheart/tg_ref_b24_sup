@@ -13,6 +13,7 @@ public class SettingsDialogConfigRoutingService {
             "dialog_completion_templates",
             "dialog_time_metrics",
             "dialog_summary_badges",
+            "dialog_summary_badge_row",
             "dialog_default_view",
             "dialog_quick_snooze_minutes",
             "dialog_overdue_threshold_hours",

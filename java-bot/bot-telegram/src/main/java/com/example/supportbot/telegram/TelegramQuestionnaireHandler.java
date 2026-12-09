@@ -164,7 +164,7 @@ public class TelegramQuestionnaireHandler {
         }
         String answerKey=key(question);
         session.state.answers.put(answerKey,"problem".equals(answerKey)?ConversationProblemTextSupport.mergeProblemText(session.state.bootstrap,answer):answer);
-        session.state.history.add(history(message,text,session.state.startedAt));session.accept(id);
+        session.state.history.add(history(message,text,session.state.startedAt,!options.isEmpty()));session.accept(id);
         session.state.visited.add(session.state.index);session.state.index=session.next(question,answer);
         save(session);
         if(session.complete()) submit(sender,session,channel);else prompt(sender,session);
@@ -332,8 +332,9 @@ public class TelegramQuestionnaireHandler {
     private static OffsetDateTime occurredAt(Message message,OffsetDateTime fallback) {
         return message.getDate()!=null?OffsetDateTime.ofInstant(Instant.ofEpochSecond(message.getDate()),ZoneOffset.UTC):fallback;
     }
-    private static ConversationHistoryEntry history(Message message,String text,OffsetDateTime fallback) {
-        return new ConversationHistoryEntry(message.getFrom().getId(),text,"text",null,null,message.getMessageId().toString(),occurredAt(message,fallback));
+    private static ConversationHistoryEntry history(Message message,String text,OffsetDateTime fallback) { return history(message,text,fallback,false); }
+    private static ConversationHistoryEntry history(Message message,String text,OffsetDateTime fallback,boolean choice) {
+        return new ConversationHistoryEntry(message.getFrom().getId(),text,choice?"questionnaire_choice":"text",null,null,message.getMessageId().toString(),occurredAt(message,fallback));
     }
 
     public static final class State {

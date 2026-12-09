@@ -262,7 +262,7 @@ final class MaxConversationSession {
         if (answerKey != null) {
             answers.put(answerKey, mergeAnswerWithBootstrap(answerKey, text));
         }
-        history.add(new HistoryEvent(userId, text, "text"));
+        history.add(new HistoryEvent(userId, text, MaxQuestionInputSupport.isChoiceQuestion(current) ? "questionnaire_choice" : "text"));
         int answeredIndex = currentIndex;
         visitedQuestionIndexes.add(answeredIndex);
         currentIndex = resolveNextQuestionIndex(answeredIndex, current, text);

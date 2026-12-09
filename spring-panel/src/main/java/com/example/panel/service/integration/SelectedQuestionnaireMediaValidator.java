@@ -35,7 +35,7 @@ public class SelectedQuestionnaireMediaValidator {
             // The first v4 root has the same owned-byte boundary as subsequent client messages.
             // Missing storage is not plain text, and an unsupported platform never falls back to legacy media.
             String messageType=MessageSourceLink.mediaType(event.platform(),entry.messageType(),entry.sourceLink());
-            boolean media=entry.attachmentPath()!=null || !"text".equals(messageType);
+            boolean media=entry.attachmentPath()!=null || !("text".equals(messageType) || "questionnaire_choice".equals(messageType));
             if(version==4 && media && (entry.attachmentPath()==null || (!"telegram".equals(event.platform()) && !batch)))
                 throw invalid();
             if(entry.attachmentPath()==null) continue;

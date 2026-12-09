@@ -310,6 +310,7 @@
           options.markNetBoxSyncSettingsSaved();
         }
 
+        if (payload.dialog_summary_badges) options.metricsRuntime?.markBadgesSaved?.(payload.dialog_summary_badges.status || {});
         showMessage(`✅ ${successMessage(scope)}`, 'success');
         if (Array.isArray(data.warnings) && data.warnings.length) {
           showMessage(`⚠️ ${data.warnings.join('\n')}`, 'warning');

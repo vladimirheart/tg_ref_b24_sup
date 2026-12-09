@@ -26,17 +26,44 @@ class TelegramPollingRecoveryTest {
         final List<Integer> offsets = new CopyOnWriteArrayList<>();
         volatile int code = 200;
         volatile String body = "{\"ok\":true,\"result\":[]}";
+        volatile CountDownLatch gate;
+        final List<Integer> timeouts = new CopyOnWriteArrayList<>();
         Endpoint() throws Exception {
             server=HttpServer.create(new InetSocketAddress("127.0.0.1",0),0);
             server.createContext("/", exchange -> {
                 var data = new com.fasterxml.jackson.databind.ObjectMapper().readTree(exchange.getRequestBody());
                 offsets.add(data.path("offset").asInt());
+                timeouts.add(data.path("timeout").asInt());
+                if (gate != null) try { gate.await(5, TimeUnit.SECONDS); } catch (InterruptedException ex) { Thread.currentThread().interrupt(); }
                 byte[] bytes=body.getBytes(StandardCharsets.UTF_8);
                 exchange.sendResponseHeaders(code,bytes.length);exchange.getResponseBody().write(bytes);exchange.close();
             });server.start();
         }
         String base(){return "http://127.0.0.1:"+server.getAddress().getPort()+"/bot";}
         public void close(){server.stop(0);}
+    }
+    @Test void stalledRecoveryProbeDoesNotPauseFallbackDeliveryForThirtySeconds() throws Exception {
+        try(var primary=new Endpoint();var fallback=new Endpoint()) {
+            var clock=new MutableClock();var options=new TelegramEndpointOptions(primary.base(),fallback.base(),clock);
+            primary.code=502;
+            try(var client=new TelegramPollingClient(options,"123:fixture");var executor=Executors.newSingleThreadExecutor()) {
+                client.getUpdates();clock.now=clock.now.plusSeconds(61);
+                primary.code=200;primary.gate=new CountDownLatch(1);
+                fallback.body="{\"ok\":true,\"result\":[{\"update_id\":42}]}";
+                var pending=executor.submit(client::getUpdates);
+                try { assertThat(pending.get(2500,TimeUnit.MILLISECONDS)).extracting(u->u.getUpdateId()).containsExactly(42); }
+                finally { primary.gate.countDown(); client.close(); }
+                assertThat(primary.timeouts).containsExactly(0,0);
+                assertThat(fallback.offsets).containsExactly(0,0);
+            }
+        }
+    }
+    @Test void successfulShortProbeIsFollowedByNormalLongPolling() throws Exception {
+        try(var primary=new Endpoint();var fallback=new Endpoint()) {
+            var options=new TelegramEndpointOptions(primary.base(),fallback.base(),Clock.systemUTC());
+            try(var client=new TelegramPollingClient(options,"123:fixture")) { client.getUpdates();client.getUpdates(); }
+            assertThat(primary.timeouts).hasSize(2);assertThat(primary.timeouts.get(0)).isZero();assertThat(primary.timeouts.get(1)).isPositive();assertThat(fallback.offsets).isEmpty();
+        }
     }
     @Test void failedProxyUsesSameCursorAndRecoversPrimaryOnlyAfterSuccessfulProbe() throws Exception {
         try(var primary=new Endpoint();var fallback=new Endpoint()) {

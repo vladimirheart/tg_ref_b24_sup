@@ -46,7 +46,7 @@ public class SettingsUpdateService {
         this.reportChannels = reportChannels;
     }
 
-    public Map<String, Object> updateSettings(Map<String, Object> payload,
+    public synchronized Map<String, Object> updateSettings(Map<String, Object> payload,
                                               Authentication authentication) {
         try {
             if (payload.get("reporting_config") instanceof Map<?,?> raw

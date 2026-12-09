@@ -1978,7 +1978,7 @@ public class SupportBot extends TelegramLongPollingBot {
             int answeredIndex = currentIndex;
             visitedQuestionIndexes.add(answeredIndex);
             currentIndex = resolveNextQuestionIndex(answeredIndex, current, resolvedAnswer);
-            addHistoryEvent(message, "text", null, null);
+            addHistoryEvent(message, isChoiceQuestion(current) ? "questionnaire_choice" : "text", null, null);
         }
 
         boolean isComplete() {
