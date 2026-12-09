@@ -32,6 +32,13 @@ class ClientsServiceTest {
     }
 
     @Test
+    void statusUsageCountsCurrentClientsOnceAndMatchesClientListPopulation() {
+        jdbcTemplate.update("INSERT INTO client_statuses(user_id,status) VALUES(1,' VIP '),(2,'VIP'),(3,'Old'),(4,'VIP'),(5,'')");
+        jdbcTemplate.update("INSERT INTO messages(ticket_id,user_id,client_status) VALUES('u1a',1,'Old'),('u1b',1,'Old'),('u2',2,'Old'),('u3',3,'VIP'),('u5',5,'VIP')");
+        assertThat(service.loadClientStatusUsage()).containsExactlyInAnyOrderEntriesOf(java.util.Map.of("VIP",2L,"Old",1L));
+    }
+
+    @Test
     void loadClientsUsesLatestUsernameWithoutViolatingPostgresGroupByRules() {
         jdbcTemplate.update("INSERT INTO channels(id, channel_name) VALUES (?, ?)", 7L, "Telegram");
         jdbcTemplate.update(

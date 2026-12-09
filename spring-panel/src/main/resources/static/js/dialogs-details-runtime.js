@@ -133,11 +133,7 @@
       if (!elements.detailsBusiness) return;
       const value = String(raw || '—').trim() || '—';
       const businessStyle = options.businessStyleMap?.[value] || {};
-      elements.detailsBusiness.textContent = value;
-      elements.detailsBusiness.style.backgroundColor = businessStyle.background || '';
-      elements.detailsBusiness.style.color = businessStyle.text || '';
-      elements.detailsBusiness.setAttribute('title', `Бизнес: ${value}`);
-      elements.detailsBusiness.setAttribute('aria-label', `Бизнес: ${value}`);
+      window.BusinessBadgeRuntime.apply(elements.detailsBusiness, value, businessStyle);
     }
 
     function getActiveDialogState() {

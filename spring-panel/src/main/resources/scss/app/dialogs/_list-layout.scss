@@ -253,8 +253,8 @@ body[data-ui-page='dialogs'] .dialog-table th[data-column-key='actions'] {
     border: 1px solid var(--color-border);
     border-radius: var(--radius-pill);
 
-    background: var(--surface-raised);
-    color: var(--color-text);
+    background: var(--business-bg, var(--surface-raised));
+    color: var(--business-fg, var(--color-text));
 
     font-weight: 600;
 }
@@ -768,3 +768,6 @@ body[data-ui-page='dialogs'] .dialog-sla-timing {
   font-weight: 600;
   opacity: 0.82;
 }
+
+.dialog-business-icon { display: inline-flex; flex: 0 0 4px; }
+.dialog-business-icon img { display: block; width: 4px; height: 4px; }

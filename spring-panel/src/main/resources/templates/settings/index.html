@@ -15,9 +15,9 @@
   <link href="/vendor/bootstrap/5.3.0/bootstrap.min.css" rel="stylesheet" />
   <link href="/vendor/bootstrap-icons/1.10.5/bootstrap-icons.css" rel="stylesheet" />
   <link th:href="@{/css/style.css(v='20261127-modules-330')}" rel="stylesheet" />
-  <link th:href="@{/css/app.css(v='20261127-modules-330')}" rel="stylesheet" />
+  <link th:href="@{/css/app.css(v='20261209-appearance-356')}" rel="stylesheet" />
   <link th:href="@{/css/sidebar.css(v='20261119-refined-r1')}" rel="stylesheet" />
-  <link th:href="@{/css/settings.css(v='20261127-modules-330')}" rel="stylesheet" />
+  <link th:href="@{/css/settings.css(v='20261209-appearance-356')}" rel="stylesheet" />
   <link th:href="@{/css/permission-editor.css(v='20261127-modules-330')}" rel="stylesheet" />
   <script src="/js/common.js"></script>
 
@@ -333,7 +333,7 @@
     <script src="/js/settings-page-shell.js?v=20261208-settings-354"></script>
     <script src="/js/settings-production-readiness.js"></script>
     <script src="/js/settings-save-runtime.js?v=20261125-access-318"></script>
-    <script src="/js/settings-appearance-runtime.js"></script>
+    <script th:src="@{/js/settings-appearance-runtime.js(v='20261209-appearance-356')}"></script>
     <script src="/js/settings-dialog-shell-runtime.js"></script>
     <script src="/js/settings-dialog-sla-core-runtime.js"></script>
     <script src="/js/settings-dialog-metrics-runtime.js"></script>
@@ -394,6 +394,7 @@
     "cityOptions": [[${cities}]]
   },
   "appearance": {
+    "statusUsage": [[${clientStatusUsage}]],
     "clientStatuses": [[${settingsPayload['client_statuses']}]],
     "clientStatusColors": [[${settingsPayload['client_status_colors']}]],
     "businessCellStyles": [[${settingsPayload['business_cell_styles']}]]

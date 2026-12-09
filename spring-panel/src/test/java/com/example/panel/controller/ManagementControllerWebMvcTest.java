@@ -126,6 +126,7 @@ class ManagementControllerWebMvcTest {
         stubNavigationDefaults();
         when(appSettingRepository.findAll()).thenReturn(List.of());
         when(settingsParameterRepository.findAll()).thenReturn(List.of());
+        when(clientsService.loadClientStatusUsage()).thenReturn(Map.of("VIP", 2L));
         when(sharedConfigService.loadSettings()).thenReturn(Map.of(
                 "business_cell_styles",Map.of("БлинБери",Map.of("background_color","#ffffff","text_color","#000000")),
                 "client_status_colors",Map.of("VIP","#ff0000"),

@@ -76,3 +76,13 @@ DOMContentLoaded не заменяет этот контракт готовно�
 не принимает owner/revision клиента. `DialogRegisterReportService` проверяет бизнесы
 и живую учётку в SQL. `DialogRegisterDeliveryService` хранит снимок задания и проверяет
 права/состав бизнесов перед отправкой. Лимиты/поведение описаны в руководстве оператора.
+
+## Визуальные справочники
+
+`settings-appearance-runtime` владеет редактированием статусов/меток. Счётчики
+передаются вместе с разрешённым appearance bootstrap: один агрегирующий запрос
+по текущим статусам клиентов с обращениями, без загрузки профилей/N+1.
+`business-badge-runtime` — общий stateless renderer списка и header диалога:
+нормализует HEX/источник изображения, применяет или сбрасывает CSS variables,
+создаёт безопасные DOM nodes. Host `dialogs.js` не дублирует этот код.
+SCSS справочников ограничен modal scope; общие tooltip/icon-button не копируются.

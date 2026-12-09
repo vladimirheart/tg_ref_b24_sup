@@ -2400,10 +2400,7 @@
         </td>
         <td data-column-key="channel">${renderChannelBadge(channelLabel)}</td>
         <td class="dialog-business-cell" data-column-key="business" data-business="${escapeHtml(businessLabel)}">
-          <div class="dialog-business-pill">
-            <span class="dialog-business-icon d-none" aria-hidden="true"></span>
-            <span class="dialog-business-text">${escapeHtml(businessLabel)}</span>
-          </div>
+          ${window.BusinessBadgeRuntime.render(businessLabel, BUSINESS_STYLE_MAP[businessLabel.trim()])}
         </td>
         <td data-column-key="problem">
           <span class="text-truncate dialog-problem-cell d-block" data-ui-ellipsis-reveal tabindex="0">${escapeHtml(problemLabel)}</span>
@@ -3294,24 +3291,7 @@
 
   const SUMMARY_BADGE_STYLES = normalizeSummaryBadgeSettings(SUMMARY_BADGE_SETTINGS);
 
-  function normalizeBusinessStyles(raw) {
-    const styles = {};
-    if (!raw || typeof raw !== 'object') return styles;
-    Object.entries(raw).forEach(([key, value]) => {
-      if (typeof key !== 'string') return;
-      const business = key.trim();
-      if (!business) return;
-      const config = value && typeof value === 'object' ? value : {};
-      styles[business] = {
-        background: sanitizeHexColor(config.background_color, ''),
-        text: sanitizeHexColor(config.text_color, ''),
-        icon: typeof config.icon === 'string' ? config.icon.trim() : '',
-      };
-    });
-    return styles;
-  }
-
-  const BUSINESS_STYLE_MAP = normalizeBusinessStyles(BUSINESS_STYLES);
+  const BUSINESS_STYLE_MAP = window.BusinessBadgeRuntime.normalize(BUSINESS_STYLES);
 
   dialogsDetailsRuntime = window.DialogsDetailsRuntime?.createRuntime({
     showNotification,
@@ -3429,32 +3409,9 @@
   }
 
   function applyBusinessCellStyles() {
-    if (!Object.keys(BUSINESS_STYLE_MAP).length) return;
-    rowsList().forEach((row) => {
+    rowsList().forEach(row => {
       const cell = row.querySelector('.dialog-business-cell');
-      if (!cell) return;
-      const business = (cell.dataset.business || row.dataset.business || '').trim();
-      const config = BUSINESS_STYLE_MAP[business];
-      const pill = cell.querySelector('.dialog-business-pill');
-      const icon = cell.querySelector('.dialog-business-icon');
-      if (!pill) return;
-      pill.style.backgroundColor = '';
-      pill.style.color = '';
-      if (icon) {
-        icon.classList.add('d-none');
-        icon.innerHTML = '';
-      }
-      if (!config) return;
-      if (config.background) {
-        pill.style.backgroundColor = config.background;
-      }
-      if (config.text) {
-        pill.style.color = config.text;
-      }
-      if (icon && config.icon) {
-        icon.innerHTML = `<img src="${config.icon}" alt="" />`;
-        icon.classList.remove('d-none');
-      }
+      if (cell) window.BusinessBadgeRuntime.apply(cell.querySelector('.dialog-business-pill'), cell.dataset.business, BUSINESS_STYLE_MAP[cell.dataset.business?.trim()]);
     });
   }
 

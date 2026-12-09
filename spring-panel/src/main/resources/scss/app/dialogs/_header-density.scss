@@ -54,6 +54,9 @@
 }
 
 #dialogDetailsModal .dialog-details-header-business {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
   justify-self: center;
   align-self: start;
   max-width: min(18rem, 30vw);
@@ -61,8 +64,8 @@
   padding: 0.28rem 0.7rem;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-pill);
-  background: var(--surface-interactive);
-  color: var(--color-text);
+  background: var(--business-bg, var(--surface-interactive));
+  color: var(--business-fg, var(--color-text));
   font-size: 0.78rem;
   font-weight: 700;
   line-height: 1.2;

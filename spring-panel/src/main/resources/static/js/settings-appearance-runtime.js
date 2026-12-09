@@ -95,6 +95,7 @@
         : {},
       clientStatusColors: {},
       statusEditMode: false,
+      statusSaving: false,
       initialStatusesSnapshot: [],
       businessStylesState: [],
     };
@@ -173,6 +174,8 @@
       link.textContent = String(displayCount);
       link.href = buildStatusFilterLink(value);
       link.classList.toggle('disabled', state.statusEditMode);
+      link.setAttribute('aria-disabled', String(state.statusEditMode));
+      link.tabIndex = state.statusEditMode ? -1 : 0;
     }
 
     function removeStatus(trigger) {
@@ -193,7 +196,7 @@
       container.dataset.color = color;
 
       const main = document.createElement('div');
-      main.className = 'status-row-main flex-grow-1';
+      main.className = 'status-row-main';
 
       const colorPreview = document.createElement('span');
       colorPreview.className = 'status-color-preview';
@@ -205,6 +208,8 @@
       colorInput.type = 'color';
       colorInput.className = 'status-color-input form-control form-control-color';
       colorInput.value = color;
+      colorInput.setAttribute('aria-label', 'Цвет статуса');
+      colorPreview.classList.toggle('d-none', state.statusEditMode);
       colorInput.disabled = !state.statusEditMode;
       if (!state.statusEditMode) {
         colorInput.classList.add('d-none');
@@ -223,6 +228,7 @@
       input.value = value;
       input.disabled = !state.statusEditMode;
       input.placeholder = 'Новый статус';
+      input.setAttribute('aria-label', 'Название статуса');
       input.addEventListener('input', () => handleStatusInputChange(container));
       main.appendChild(input);
 
@@ -234,6 +240,7 @@
       badge.title = value ? `Клиентов со статусом «${value}»` : 'Клиентов с этим статусом';
       badge.href = buildStatusFilterLink(value);
       badge.textContent = String(count);
+      badge.addEventListener('click', event => { if (state.statusEditMode) event.preventDefault(); });
       if (!value || state.statusEditMode) {
         badge.classList.add('disabled');
       }
@@ -242,7 +249,9 @@
       const removeBtn = document.createElement('button');
       removeBtn.type = 'button';
       removeBtn.className = 'btn btn-outline-danger btn-sm';
-      removeBtn.textContent = 'Удалить';
+      removeBtn.innerHTML = '<i class="bi bi-trash" aria-hidden="true"></i>';
+      removeBtn.setAttribute('aria-label', 'Удалить статус');
+      removeBtn.dataset.uiTooltip = 'Удалить статус';
       if (!state.statusEditMode) {
         removeBtn.classList.add('d-none');
       }
@@ -313,13 +322,13 @@
       const addBtn = document.getElementById('addStatusBtn');
 
       if (editBtn) {
-        editBtn.classList.toggle('d-none', state.statusEditMode);
+        editBtn.disabled = state.statusEditMode;
       }
       if (saveBtn) {
-        saveBtn.classList.toggle('d-none', !state.statusEditMode);
+        saveBtn.disabled = !state.statusEditMode;
       }
       if (cancelBtn) {
-        cancelBtn.classList.toggle('d-none', !state.statusEditMode);
+        cancelBtn.disabled = !state.statusEditMode;
       }
       if (addBtn) {
         addBtn.classList.toggle('d-none', !state.statusEditMode);
@@ -347,6 +356,7 @@
         if (badge instanceof HTMLElement) {
           badge.classList.toggle('disabled', state.statusEditMode || !(input?.value.trim()));
         }
+        row.querySelector('.status-color-preview')?.classList.toggle('d-none', state.statusEditMode);
         handleStatusInputChange(row);
       });
     }
@@ -391,6 +401,8 @@
     }
 
     async function saveClientStatuses() {
+      if (!state.statusEditMode || state.statusSaving) return;
+      state.statusSaving = true;
       const saveBtn = document.getElementById('saveStatusesBtn');
       const items = collectStatusItems();
       const statuses = items.map((item) => item.value);
@@ -401,12 +413,15 @@
 
       if (!statuses.length) {
         if (!confirmDialog('Список статусов пуст. Сохранить и удалить все статусы?')) {
+          state.statusSaving = false;
           return;
         }
       }
 
       if (saveBtn) {
         saveBtn.disabled = true;
+        saveBtn.setAttribute('aria-busy', 'true');
+        saveBtn.firstElementChild.className = 'spinner-border spinner-border-sm';
       }
       try {
         const response = await fetch('/settings', {
@@ -428,7 +443,10 @@
         notify('❌ Ошибка: ' + message);
       } finally {
         if (saveBtn) {
-          saveBtn.disabled = false;
+          saveBtn.disabled = !state.statusEditMode;
+          saveBtn.removeAttribute('aria-busy');
+          saveBtn.firstElementChild.className = 'bi bi-check-lg';
+          state.statusSaving = false;
         }
       }
     }
@@ -473,12 +491,12 @@
         return;
       }
       const background = sanitizeHexColor(item.background_color, '');
-      preview.style.backgroundColor = background || '#f8f9fa';
+      preview.style.backgroundColor = background || 'var(--surface-interactive)';
       const textEl = preview.querySelector('.business-style-preview-text');
       if (textEl instanceof HTMLElement) {
         textEl.textContent = item.business || 'Пример';
         const color = sanitizeHexColor(item.text_color, '');
-        textEl.style.color = color || '#212529';
+        textEl.style.color = color || 'var(--color-text)';
       }
       const iconSpot = preview.querySelector('.business-style-preview-icon');
       if (iconSpot instanceof HTMLElement) {
@@ -635,7 +653,7 @@
       card.dataset.styleId = item.id;
       card.innerHTML = `
         <div class="card-body">
-          <div class="row g-3 align-items-end">
+          <div class="row g-3 align-items-start">
             <div class="col-md-4 col-lg-3">
               <label class="form-label">Бизнес</label>
               <input type="text" class="form-control form-control-sm" data-field="business" placeholder="Название бизнеса">
@@ -677,7 +695,7 @@
               </div>
             </div>
             <div class="col-md-4 col-lg-2">
-              <label class="form-label">Превью</label>
+              <div class="form-label">Превью</div>
               <div class="business-style-preview" data-business-preview>
                 <span class="business-style-preview-icon d-none"></span>
                 <span class="business-style-preview-text">Пример</span>
@@ -688,6 +706,14 @@
         </div>
       `;
 
+      card.querySelectorAll('.form-label').forEach((label, index) => {
+        const field = label.parentElement.querySelector('input');
+        if (field) { field.id = `${item.id}-${index}`; label.htmlFor = field.id; }
+      });
+      card.querySelectorAll('input:not([id])').forEach(field => field.setAttribute('aria-label', field.title || 'Иконка бизнеса'));
+      card.querySelectorAll('button[title]').forEach(button => {
+        button.dataset.uiTooltip = button.title; button.setAttribute('aria-label', button.title); button.removeAttribute('title');
+      });
       const businessInput = card.querySelector('[data-field="business"]');
       if (businessInput instanceof HTMLInputElement) {
         businessInput.value = item.business || '';
@@ -783,9 +809,9 @@
         notify('❌ ' + errors.join('\n'));
         return;
       }
-      const originalText = saveBusinessStylesBtn.textContent;
+      const originalText = saveBusinessStylesBtn.innerHTML;
       saveBusinessStylesBtn.disabled = true;
-      saveBusinessStylesBtn.textContent = '...';
+      saveBusinessStylesBtn.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span>';
       try {
         const response = await fetch('/settings', {
           method: 'POST',
@@ -810,7 +836,7 @@
         notify('❌ Ошибка: ' + message);
       } finally {
         saveBusinessStylesBtn.disabled = false;
-        saveBusinessStylesBtn.textContent = originalText || 'Сохранить изменения';
+        saveBusinessStylesBtn.innerHTML = originalText;
       }
     }
 

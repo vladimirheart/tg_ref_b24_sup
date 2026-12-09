@@ -44,3 +44,14 @@ targeted Java tests и сравнение ресурсов готового JAR.
   фабрики и callbacks должны существовать до init. Не заменять готовность таймером.
 - Настройками отчёта владеет reporting-manager-bindings, выборкой/CSV/status —
   report-register с live getter. Owner/revision задаёт сервер; legacy enabled не запускает очередь.
+
+- Повторяемые административные действия edit/save/cancel/add — native button
+  с системной иконкой, доступным именем и общим tooltip; disabled/busy сохраняют
+  геометрию. Осмысленные основные действия могут сохранять текст.
+- Новая/изменяемая разметка проверяется по W3C WAI: names/labels, keyboard/focus,
+  tooltip Escape и reflow320px. Это не заявление о сертификации всего проекта.
+  https://www.w3.org/WAI/ARIA/apg/patterns/button/
+  https://www.w3.org/WAI/tutorials/forms/labels/
+  https://www.w3.org/WAI/WCAG22/Understanding/reflow.html
+- BusinessBadgeRuntime — единый stateless владелец list/header business semantics;
+  настройки не стираются hover style. Не расширять dialogs host копией renderer.

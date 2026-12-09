@@ -670,6 +670,21 @@ public class ClientsService {
         return Math.max(0, total);
     }
 
+    /** Same client population/current status as /clients; no profile/N+1 loading. */
+    public Map<String, Long> loadClientStatusUsage() {
+        return jdbcTemplate.query("""
+                SELECT TRIM(s.status) AS status, COUNT(*) AS total
+                  FROM client_statuses s
+                 WHERE NULLIF(TRIM(s.status), '') IS NOT NULL
+                   AND EXISTS (SELECT 1 FROM messages m WHERE m.user_id = s.user_id)
+                 GROUP BY TRIM(s.status)
+                """, rs -> {
+            Map<String, Long> counts = new LinkedHashMap<>();
+            while (rs.next()) counts.put(rs.getString("status"), rs.getLong("total"));
+            return counts;
+        });
+    }
+
     public List<String> loadKnownClientStatuses() {
         LinkedHashSet<String> statuses = new LinkedHashSet<>();
 

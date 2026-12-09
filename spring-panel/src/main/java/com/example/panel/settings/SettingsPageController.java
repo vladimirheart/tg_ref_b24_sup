@@ -97,6 +97,7 @@ public class SettingsPageController {
                     colors.keySet().stream().filter(java.util.Objects::nonNull).map(Object::toString).map(String::strip).filter(s->!s.isEmpty()).forEach(statuses::add);
                 statuses.addAll(clientsService.loadKnownClientStatuses());
                 settings.put("client_statuses",List.copyOf(statuses));
+                model.addAttribute("clientStatusUsage", clientsService.loadClientStatusUsage());
             }
             Map<String, Object> normalizedAutoCloseConfig = autoCloseConfigNormalizer.normalize(settings.get("auto_close_config"));
             settings.put("auto_close_config", normalizedAutoCloseConfig);

@@ -1,3 +1,4 @@
+@charset "UTF-8";
 /* Generated from scss/app.scss. Edit SCSS sources instead of css/app.css. */
 .page-shell {
   box-sizing: border-box;
@@ -1343,8 +1344,8 @@ body[data-ui-page=dialogs] .dialog-table th[data-column-key=actions] {
   padding: 0 0.65rem;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-pill);
-  background: var(--surface-raised);
-  color: var(--color-text);
+  background: var(--business-bg, var(--surface-raised));
+  color: var(--business-fg, var(--color-text));
   font-weight: 600;
 }
 
@@ -1795,6 +1796,17 @@ body[data-ui-page=dialogs] .dialog-sla-timing {
   font-size: 0.62rem;
   font-weight: 600;
   opacity: 0.82;
+}
+
+.dialog-business-icon {
+  display: inline-flex;
+  flex: 0 0 4px;
+}
+
+.dialog-business-icon img {
+  display: block;
+  width: 4px;
+  height: 4px;
 }
 
 .dialog-details-header {
@@ -3425,8 +3437,7 @@ html.resizing * {
     box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary) 10%, transparent) !important;
     text-decoration: none !important;
   }
-  .workspace-tab-btn:hover,
-  .dialog-business-pill:hover {
+  .workspace-tab-btn:hover {
     transform: none !important;
     box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary) 10%, transparent) !important;
     filter: none !important;
@@ -4523,6 +4534,9 @@ html.resizing * {
 }
 
 #dialogDetailsModal .dialog-details-header-business {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
   justify-self: center;
   align-self: start;
   max-width: min(18rem, 30vw);
@@ -4530,8 +4544,8 @@ html.resizing * {
   padding: 0.28rem 0.7rem;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-pill);
-  background: var(--surface-interactive);
-  color: var(--color-text);
+  background: var(--business-bg, var(--surface-interactive));
+  color: var(--business-fg, var(--color-text));
   font-size: 0.78rem;
   font-weight: 700;
   line-height: 1.2;

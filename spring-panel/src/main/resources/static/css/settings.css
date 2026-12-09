@@ -1,3 +1,4 @@
+@charset "UTF-8";
 /* Settings SCSS consolidation v14.1 */
 /*
  * Settings styles are split by responsibility.
@@ -5114,5 +5115,94 @@ body[data-ui-page=settings] #authUserDetailsModal .workforce-user-disclosure[ope
   body[data-ui-page=settings] .org-member__source {
     grid-column: 2;
     padding: 0;
+  }
+}
+
+/* Appearance catalogs only; shared controls and tooltip own their interaction. */
+#panelDesignSettingsModal .settings-catalog-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  position: sticky;
+  top: -1rem;
+  z-index: 2;
+  padding-block: 0.8rem;
+  background: var(--surface-card);
+}
+#panelDesignSettingsModal .settings-catalog-head > :first-child {
+  min-width: 0;
+}
+#panelDesignSettingsModal .settings-catalog-head > [role=group] {
+  flex-shrink: 0;
+}
+#panelDesignSettingsModal .status-row {
+  gap: 0.65rem !important;
+}
+#panelDesignSettingsModal .status-row-main {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex: 1;
+  min-width: 0;
+}
+#panelDesignSettingsModal .status-input {
+  min-width: 0;
+}
+#panelDesignSettingsModal .status-color-preview {
+  flex: 0 0 1.15rem;
+  height: 1.15rem;
+  border-radius: 50%;
+  background: var(--status-color);
+  border: 1px solid var(--color-border);
+}
+#panelDesignSettingsModal .status-color-input {
+  flex: 0 0 2.25rem;
+  width: 2.25rem;
+  padding: 0.2rem;
+}
+#panelDesignSettingsModal .status-count-link {
+  flex-shrink: 0;
+  min-width: 2rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+#panelDesignSettingsModal .status-count-link.disabled {
+  pointer-events: none;
+  color: var(--color-text-muted);
+  text-decoration: none;
+}
+#panelDesignSettingsModal .business-color-input {
+  flex-wrap: nowrap;
+}
+#panelDesignSettingsModal .business-color-input > .form-control:first-child {
+  min-width: 0;
+}
+#panelDesignSettingsModal .business-color-input > .form-control-color {
+  flex: 0 0 2.25rem;
+  width: 2.25rem;
+  padding: 0.2rem;
+}
+#panelDesignSettingsModal .business-style-preview {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  max-width: 100%;
+  padding: 0.4rem 0.65rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+}
+#panelDesignSettingsModal .business-style-preview-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#panelDesignSettingsModal .business-style-preview-icon {
+  display: flex;
+  flex: 0 0 4px;
+}
+@media (max-width: 767.98px) {
+  #panelDesignSettingsModal .settings-catalog-head {
+    top: 0;
   }
 }
