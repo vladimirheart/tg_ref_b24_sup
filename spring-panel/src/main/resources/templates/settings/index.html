@@ -15,7 +15,7 @@
   <link href="/vendor/bootstrap/5.3.0/bootstrap.min.css" rel="stylesheet" />
   <link href="/vendor/bootstrap-icons/1.10.5/bootstrap-icons.css" rel="stylesheet" />
   <link th:href="@{/css/style.css(v='20261210-wide-363')}" rel="stylesheet" />
-  <link th:href="@{/css/app.css(v='20261210-wide-363')}" rel="stylesheet" />
+  <link th:href="@{/css/app.css(v='20261210-polish-366')}" rel="stylesheet" />
   <link th:href="@{/css/sidebar.css(v='20261119-refined-r1')}" rel="stylesheet" />
   <link th:href="@{/css/settings.css(v='20261209-dialog-360')}" rel="stylesheet" />
   <link th:href="@{/css/permission-editor.css(v='20261127-modules-330')}" rel="stylesheet" />
@@ -26,7 +26,8 @@
   <script src="/js/settings-workspace-layout.js" defer></script>
   <script src="/js/settings-backup-runtime.js" defer></script>
 </head>
-<body class="with-sidebar sidebar-pinned" data-ui-page="settings">
+<body class="with-sidebar sidebar-pinned" data-ui-page="settings" data-ui-density="compact" data-ui-hero="workspace" data-ui-shell="admin" data-ui-panel="sheet" data-ui-detail="stacked">
+  <script>window.iguanaUiConfig?.apply();</script>
   <div th:replace="~{fragments/navbar :: navbar('settings')}"></div>
   <main class="main-content container-fluid">
 

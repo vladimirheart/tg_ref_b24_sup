@@ -1,6 +1,11 @@
 body[data-ui-page='incidents'] {
   .incident-shell { max-width: none; }
   #incidentWorkbenchDetail { transition-property: none; }
+  .incident-grid { gap: 1.25rem; padding: 1rem; border: 1px solid var(--color-border); border-radius: var(--ui-panel-radius); background: var(--surface-soft); }
+  .incident-list-shell, .incident-detail-shell { border: 1px solid color-mix(in srgb, var(--color-text-muted) 45%, var(--color-border)); }
+  .incident-list-shell > .card-header, .incident-detail-shell > .card-header { border-bottom: 1px solid var(--color-border); padding: 0.85rem 1rem; }
+  .incident-detail-shell > .card-header { border-top: 3px solid var(--primary); }
+  @media (max-width: 575.98px) { .incident-grid { padding: 0.5rem; gap: 1rem; } }
   .incident-filter-grid { margin-bottom: 0; }
   .ops-section-card > .card-body:has(> #incidentFilters:not(.show):not(.collapsing)) { padding-top: 0; padding-bottom: 0; }
   .incident-field { min-width: 0; }

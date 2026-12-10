@@ -40,7 +40,7 @@ class WideWorkspaceRenderTest {
                 passport(43,"Южная","Адлер","Активен",false),
                 passport(44,"Архивная","Москва","Удалён",true)));
             String html=engine.process("passports/"+page,new WebContext(exchange,Locale.forLanguageTag("ru"),model));
-            assertThat(html).doesNotContain("th:replace","th:each").contains("data-ui-page=\"passports\"","notification-sounds.js?v=20261210-wide-363","data-ui-tooltip");
+            assertThat(html).doesNotContain("th:replace","th:each").contains("data-ui-page=\"passports\"","notification-sounds.js?v=20261210-polish-366","data-ui-tooltip");
             var output=Path.of("target/wide-ui-rendered/passports/"+page+".html");
             Files.createDirectories(output.getParent());Files.writeString(output,html);
         }

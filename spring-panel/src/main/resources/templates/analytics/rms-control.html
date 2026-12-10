@@ -11,7 +11,7 @@
       crossorigin="anonymous">
 <th:block th:replace="~{fragments/ui-head :: uiHead}"></th:block>
 <link rel="stylesheet" th:href="@{/css/style.css(v='20261210-wide-363')}">
-<link rel="stylesheet" th:href="@{/css/app.css(v='20261210-wide-363')}">
+<link rel="stylesheet" th:href="@{/css/app.css(v='20261210-polish-366')}">
 <link rel="stylesheet" th:href="@{/css/sidebar.css(v='20261119-refined-r1')}">
 </head>
 <body class="with-sidebar sidebar-pinned analytics-monitoring-page" data-ui-page="analytics">
@@ -29,31 +29,22 @@
         </div>
 
         <div class="analytics-page-actions ops-page-actions">
-            <a class="btn btn-outline-secondary"
-               th:href="@{/analytics}">
-                Назад в аналитику
-            </a>
-            <button class="btn btn-primary"
+            <a class="btn btn-outline-secondary ui-icon-button"
+               th:href="@{/analytics}" aria-label="Назад в аналитику" data-ui-tooltip="Назад в аналитику"><i class="bi bi-arrow-left" aria-hidden="true"></i></a>
+            <button class="btn btn-primary ui-icon-button"
                     id="openRmsCreateModalBtn"
-                    type="button">
-                Добавить RMS
-            </button>
-            <button class="btn btn-outline-secondary"
+                    type="button" aria-label="Добавить RMS" data-ui-tooltip="Добавить RMS"><i class="bi bi-plus-lg" aria-hidden="true"></i></button>
+            <button class="btn btn-outline-secondary ui-icon-button"
                     id="openRmsExportModalBtn"
-                    type="button">
-                Выгрузить в Excel
-            </button>
-            <button class="btn btn-outline-secondary"
+                    type="button" aria-label="Выгрузить в Excel" data-ui-tooltip="Выгрузить в Excel"><i class="bi bi-download" aria-hidden="true"></i></button>
+            <button class="btn btn-outline-secondary ui-icon-button"
                     id="refreshRmsLicensesBtn"
-                    type="button">
-                Обновить лицензии
-            </button>
-            <button class="btn btn-outline-secondary"
+                    type="button" aria-label="Обновить лицензии" data-ui-tooltip="Обновить лицензии"><i class="bi bi-key" aria-hidden="true"></i></button>
+            <button class="btn btn-outline-secondary ui-icon-button"
                     id="refreshRmsNetworkBtn"
-                    type="button">
-                Обновить статусы RMS
-            </button>
-            <button class="btn btn-outline-secondary" id="openRmsScheduleSettingsBtn" type="button">Расписание проверок</button>
+                    type="button" aria-label="Обновить статусы RMS" data-ui-tooltip="Обновить статусы RMS"><i class="bi bi-activity" aria-hidden="true"></i></button>
+            <button class="btn btn-outline-secondary ui-icon-button" id="openRmsScheduleSettingsBtn" type="button" aria-label="Расписание проверок" data-ui-tooltip="Расписание проверок"><i class="bi bi-calendar3" aria-hidden="true"></i></button>
+            <button type="button" class="btn btn-outline-secondary ui-icon-button" aria-label="Покрытие локаций RMS" data-ui-tooltip="Покрытие локаций RMS" id="openRmsCoverageBtn" data-bs-toggle="modal" data-bs-target="#rmsCoverageModal"><i class="bi bi-geo-alt" aria-hidden="true"></i></button>
         </div>
     </div>
 
@@ -69,10 +60,10 @@
                         <span class="badge text-bg-secondary">Disabled / Unknown</span>
                     </div>
                     <div class="d-flex flex-wrap gap-2 mb-2">
-                        <button class="btn btn-outline-primary btn-sm" id="bulkEnableLicenseMonitoringBtn" type="button">Включить лицензии у всех</button>
-                        <button class="btn btn-outline-secondary btn-sm" id="bulkDisableLicenseMonitoringBtn" type="button">Отключить лицензии у всех</button>
-                        <button class="btn btn-outline-primary btn-sm" id="bulkEnableNetworkMonitoringBtn" type="button">Включить доступность у всех</button>
-                        <button class="btn btn-outline-secondary btn-sm" id="bulkDisableNetworkMonitoringBtn" type="button">Отключить доступность у всех</button>
+                        <button class="btn btn-outline-primary btn-sm ui-icon-button" id="bulkEnableLicenseMonitoringBtn" type="button" aria-label="Включить лицензии у всех" data-ui-tooltip="Включить лицензии у всех"><i class="bi bi-key" aria-hidden="true"></i></button>
+                        <button class="btn btn-outline-secondary btn-sm ui-icon-button" id="bulkDisableLicenseMonitoringBtn" type="button" aria-label="Отключить лицензии у всех" data-ui-tooltip="Отключить лицензии у всех"><i class="bi bi-key-fill" aria-hidden="true"></i></button>
+                        <button class="btn btn-outline-primary btn-sm ui-icon-button" id="bulkEnableNetworkMonitoringBtn" type="button" aria-label="Включить доступность у всех" data-ui-tooltip="Включить доступность у всех"><i class="bi bi-play-circle" aria-hidden="true"></i></button>
+                        <button class="btn btn-outline-secondary btn-sm ui-icon-button" id="bulkDisableNetworkMonitoringBtn" type="button" aria-label="Отключить доступность у всех" data-ui-tooltip="Отключить доступность у всех"><i class="bi bi-pause-circle" aria-hidden="true"></i></button>
                     </div>
                     <div class="small text-muted" id="rmsQueueState">Загрузка состояния очередей...</div>
                 </div>
@@ -104,49 +95,6 @@
         </div>
     </div>
 
-    <div class="card analytics-section-card mb-4 ops-section-card rms-location-coverage-card" id="rmsLocationCoverageCard">
-        <div class="card-body">
-            <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
-                <div>
-                    <div class="d-flex flex-wrap align-items-center gap-2">
-                        <h2 class="h5 mb-0">Покрытие локаций RMS</h2>
-                        <span class="badge text-bg-secondary" id="rmsLocationCoverageState">Загрузка...</span>
-                    </div>
-                    <p class="small text-muted mb-0 mt-1">Сверяем активные локации iiko с адресами в RMS-мониторинге, чтобы новый ресторан не остался без контроля.</p>
-                </div>
-                <div class="d-flex flex-wrap align-items-center justify-content-end gap-2">
-                    <div class="small text-muted" id="rmsLocationCoveragePercent">—</div>
-                    <button class="btn btn-outline-secondary btn-sm" id="openRmsCoverageSettingsBtn" type="button">Исключения покрытия</button>
-                </div>
-            </div>
-            <div class="d-flex flex-wrap gap-2" id="rmsLocationCoverageMeta"></div>
-            <div class="mt-3" id="rmsLocationCoverageIssues"></div>
-        </div>
-    </div>
-
-    <div class="modal fade" id="rmsCoverageSettingsModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog"><form class="modal-content" id="rmsCoverageSettingsForm">
-            <div class="modal-header"><h5 class="modal-title">Исключения покрытия RMS</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button></div>
-            <div class="modal-body">
-                <p class="small text-muted">Локации с этими точными именами не требуют отдельного RMS. Сравнение выполняется без учёта регистра, ё/е и пунктуации.</p>
-                <label class="form-label" for="rmsCoverageExcludedNames">Имена локаций, по одному на строку</label>
-                <textarea class="form-control" id="rmsCoverageExcludedNames" rows="6" spellcheck="false"></textarea>
-                <div class="form-text">По умолчанию: производство, центральный склад, центр. склад. Пустой список означает, что исключений нет.</div>
-            </div>
-            <div class="modal-footer"><button class="btn btn-primary" type="submit">Сохранить</button></div>
-        </form></div>
-    </div>
-
-    <div class="modal fade" id="rmsScheduleSettingsModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog"><form class="modal-content" id="rmsScheduleSettingsForm">
-            <div class="modal-header"><h5 class="modal-title">Расписание RMS-проверок</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
-            <div class="modal-body"><p class="small text-muted">Изменения применяются worker без перезапуска. Ограничения защищают RMS от слишком частых запросов.</p>
-                <label class="form-label" for="rmsLicenseIntervalMinutes">Проверка лицензий, минут</label><input class="form-control mb-3" id="rmsLicenseIntervalMinutes" type="number" min="5" max="10080" required>
-                <label class="form-label" for="rmsNetworkIntervalMinutes">Проверка доступности RMS, минут</label><input class="form-control mb-3" id="rmsNetworkIntervalMinutes" type="number" min="1" max="1440" required>
-                <label class="form-label" for="rmsQueueGapSeconds">Пауза между запросами, секунд</label><input class="form-control" id="rmsQueueGapSeconds" type="number" min="0" max="300" required>
-            </div><div class="modal-footer"><button class="btn btn-primary" type="submit">Сохранить</button></div>
-        </form></div>
-    </div>
 
     <div class="card analytics-section-card ops-section-card">
         <div class="card-body">
@@ -196,6 +144,52 @@
             </div>
         </div>
     </div>
+<div class="modal fade" id="rmsCoverageModal" tabindex="-1" aria-labelledby="rmsCoverageTitle" aria-hidden="true"><div class="modal-dialog modal-xl"><div class="modal-content"><header class="modal-header"><h2 class="modal-title h5" id="rmsCoverageTitle">Покрытие локаций RMS</h2><button class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть" type="button" data-ui-tooltip="Закрыть"></button></header><div class="modal-body">    <div class="card analytics-section-card mb-4 ops-section-card rms-location-coverage-card" id="rmsLocationCoverageCard">
+        <div class="card-body">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
+                <div>
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <h2 class="h5 mb-0">Покрытие локаций RMS</h2>
+                        <span class="badge text-bg-secondary" id="rmsLocationCoverageState">Загрузка...</span>
+                    </div>
+                    <p class="small text-muted mb-0 mt-1">Сверяем активные локации iiko с адресами в RMS-мониторинге, чтобы новый ресторан не остался без контроля.</p>
+                </div>
+                <div class="d-flex flex-wrap align-items-center justify-content-end gap-2">
+                    <div class="small text-muted" id="rmsLocationCoveragePercent">—</div>
+                    <button class="btn btn-outline-secondary btn-sm ui-icon-button" id="openRmsCoverageSettingsBtn" type="button" aria-label="Исключения покрытия" data-ui-tooltip="Исключения покрытия"><i class="bi bi-sliders" aria-hidden="true"></i></button>
+                </div>
+            </div>
+            <div class="d-flex flex-wrap gap-2" id="rmsLocationCoverageMeta"></div>
+            <div class="mt-3" id="rmsLocationCoverageIssues"></div>
+        </div>
+    </div>
+
+
+
+
+</div></div></div></div>
+<div class="modal fade" id="rmsCoverageSettingsModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog"><form class="modal-content" id="rmsCoverageSettingsForm">
+            <div class="modal-header"><h5 class="modal-title">Исключения покрытия RMS</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть" data-ui-tooltip="Закрыть"></button></div>
+            <div class="modal-body">
+                <p class="small text-muted">Локации с этими точными именами не требуют отдельного RMS. Сравнение выполняется без учёта регистра, ё/е и пунктуации.</p>
+                <label class="form-label" for="rmsCoverageExcludedNames">Имена локаций, по одному на строку</label>
+                <textarea class="form-control" id="rmsCoverageExcludedNames" rows="6" spellcheck="false"></textarea>
+                <div class="form-text">По умолчанию: производство, центральный склад, центр. склад. Пустой список означает, что исключений нет.</div>
+            </div>
+            <div class="modal-footer"><button class="btn btn-primary ui-icon-button" type="submit" aria-label="Сохранить" data-ui-tooltip="Сохранить"><i class="bi bi-check-lg" aria-hidden="true"></i></button></div>
+        </form></div>
+    </div>
+<div class="modal fade" id="rmsScheduleSettingsModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog"><form class="modal-content" id="rmsScheduleSettingsForm">
+            <div class="modal-header"><h5 class="modal-title">Расписание RMS-проверок</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть" data-ui-tooltip="Закрыть"></button></div>
+            <div class="modal-body"><p class="small text-muted">Изменения применяются worker без перезапуска. Ограничения защищают RMS от слишком частых запросов.</p>
+                <label class="form-label" for="rmsLicenseIntervalMinutes">Проверка лицензий, минут</label><input class="form-control mb-3" id="rmsLicenseIntervalMinutes" type="number" min="5" max="10080" required>
+                <label class="form-label" for="rmsNetworkIntervalMinutes">Проверка доступности RMS, минут</label><input class="form-control mb-3" id="rmsNetworkIntervalMinutes" type="number" min="1" max="1440" required>
+                <label class="form-label" for="rmsQueueGapSeconds">Пауза между запросами, секунд</label><input class="form-control" id="rmsQueueGapSeconds" type="number" min="0" max="300" required>
+            </div><div class="modal-footer"><button class="btn btn-primary ui-icon-button" type="submit" aria-label="Сохранить" data-ui-tooltip="Сохранить"><i class="bi bi-check-lg" aria-hidden="true"></i></button></div>
+        </form></div>
+    </div>
 </main>
 
 <div class="modal fade ops-task-modal" id="rmsCreateModal" tabindex="-1" aria-hidden="true">
@@ -203,7 +197,7 @@
         <form class="modal-content" id="rmsCreateForm">
             <div class="modal-header">
                 <h5 class="modal-title">Добавить RMS</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть" data-ui-tooltip="Закрыть"></button>
             </div>
             <div class="modal-body">
                 <div class="row g-3">
@@ -240,8 +234,8 @@
             </div>
             <div class="modal-footer">
                 <div class="small text-primary me-auto" id="rmsCreateStatus" role="status" aria-live="polite" hidden></div>
-                <button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">Отмена</button>
-                <button class="btn btn-primary" id="rmsCreateSubmitBtn" type="submit">Добавить</button>
+                <button class="btn btn-outline-secondary ui-icon-button" type="button" data-bs-dismiss="modal" aria-label="Отмена" data-ui-tooltip="Отмена"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+                <button class="btn btn-primary ui-icon-button" id="rmsCreateSubmitBtn" type="submit" aria-label="Добавить" data-ui-tooltip="Добавить"><i class="bi bi-plus-lg" aria-hidden="true"></i></button>
             </div>
         </form>
     </div>
@@ -252,7 +246,7 @@
         <form class="modal-content" id="rmsEditForm">
             <div class="modal-header">
                 <h5 class="modal-title">Редактирование RMS</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть" data-ui-tooltip="Закрыть"></button>
             </div>
             <div class="modal-body">
                 <input type="hidden" id="editRmsId">
@@ -283,8 +277,8 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">Отмена</button>
-                <button class="btn btn-primary" type="submit">Сохранить</button>
+                <button class="btn btn-outline-secondary ui-icon-button" type="button" data-bs-dismiss="modal" aria-label="Отмена" data-ui-tooltip="Отмена"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+                <button class="btn btn-primary ui-icon-button" type="submit" aria-label="Сохранить" data-ui-tooltip="Сохранить"><i class="bi bi-check-lg" aria-hidden="true"></i></button>
             </div>
         </form>
     </div>
@@ -295,19 +289,19 @@
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title">Выгрузка RMS в Excel</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть" data-ui-tooltip="Закрыть"></button>
             </div>
             <div class="modal-body">
                 <p class="text-muted small mb-3">В файл попадут текущие видимые записи с учётом фильтра и сортировки на странице.</p>
                 <div class="d-flex gap-2 mb-3">
-                    <button class="btn btn-outline-secondary btn-sm" id="rmsExportSelectAllBtn" type="button">Выбрать все</button>
-                    <button class="btn btn-outline-secondary btn-sm" id="rmsExportClearBtn" type="button">Снять выбор</button>
+                    <button class="btn ui-icon-button btn-outline-secondary btn-sm" id="rmsExportSelectAllBtn" type="button" aria-label="Выбрать все" data-ui-tooltip="Выбрать все"><i class="bi bi-check2-square" aria-hidden="true"></i></button>
+                    <button class="btn ui-icon-button btn-outline-secondary btn-sm" id="rmsExportClearBtn" type="button" aria-label="Снять выбор" data-ui-tooltip="Снять выбор"><i class="bi bi-x-square" aria-hidden="true"></i></button>
                 </div>
                 <div class="row g-2" id="rmsExportColumns"></div>
             </div>
             <div class="modal-footer">
-                <button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">Отмена</button>
-                <button class="btn btn-primary" id="rmsExportSubmitBtn" type="button">Скачать Excel</button>
+                <button class="btn btn-outline-secondary ui-icon-button" type="button" data-bs-dismiss="modal" aria-label="Отмена" data-ui-tooltip="Отмена"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+                <button class="btn ui-icon-button btn-primary" id="rmsExportSubmitBtn" type="button" aria-label="Скачать Excel" data-ui-tooltip="Скачать Excel"><i class="bi bi-download" aria-hidden="true"></i></button>
             </div>
         </div>
     </div>
@@ -321,13 +315,13 @@
                     <h5 class="modal-title">Лицензии RMS</h5>
                     <div class="small text-muted" id="rmsLicenseDetailsMeta">Загрузка...</div>
                 </div>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть" data-ui-tooltip="Закрыть"></button>
             </div>
             <div class="modal-body">
                 <div id="rmsLicenseDetailsBody" class="text-muted">Нет данных.</div>
             </div>
             <div class="modal-footer">
-                <button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">Закрыть</button>
+                <button class="btn btn-outline-secondary ui-icon-button" type="button" data-bs-dismiss="modal" aria-label="Закрыть" data-ui-tooltip="Закрыть"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
             </div>
         </div>
     </div>
@@ -341,7 +335,7 @@
                     <h5 class="modal-title">Диагностика RMS</h5>
                     <div class="small text-muted" id="rmsDiagnosticsMeta">Загрузка...</div>
                 </div>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть" data-ui-tooltip="Закрыть"></button>
             </div>
             <div class="modal-body">
                 <div class="mb-3">
@@ -366,7 +360,7 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">Закрыть</button>
+                <button class="btn btn-outline-secondary ui-icon-button" type="button" data-bs-dismiss="modal" aria-label="Закрыть" data-ui-tooltip="Закрыть"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
             </div>
         </div>
     </div>
@@ -374,6 +368,6 @@
 
 <script src="/vendor/bootstrap/5.3.3/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
 <script th:src="@{/js/common.js}"></script>
-<script th:src="@{/js/rms-monitoring.js?v=20261209-settings-359}"></script>
+<script th:src="@{/js/rms-monitoring.js?v=20261210-polish-366}"></script>
 </body>
 </html>

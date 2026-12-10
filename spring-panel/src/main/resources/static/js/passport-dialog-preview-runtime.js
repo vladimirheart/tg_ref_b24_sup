@@ -8,6 +8,7 @@
     const loading = dialog.querySelector('[data-passport-dialog-loading]');
     let activeLink = null;
     let token = '';
+    const linkSelector = options.linkSelector || 'a[data-passport-open-dialog]';
 
     function close() {
       if (!dialog.open) return;
@@ -16,7 +17,7 @@
     }
 
     document.addEventListener('click', event => {
-      const link = event.target.closest('a[data-passport-open-dialog]');
+      const link = event.target.closest(linkSelector);
       if (!link || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       const url = new URL(link.href, window.location.href);
       if (url.origin !== window.location.origin || !((url.pathname === '/dialogs' && url.searchParams.get('ticketId'))
@@ -34,6 +35,7 @@
     });
     dialog.querySelector('[data-passport-dialog-close]').addEventListener('click', close);
     dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
+    dialog.addEventListener('keydown', event => { if (event.key === 'Escape') event.stopPropagation(); });
     window.addEventListener('popstate', () => {
       if (dialog.open && window.history.state?.passportDialog !== token) dialog.close();
     });
@@ -54,7 +56,7 @@
       const href = activeLink?.getAttribute('href');
       activeLink = null;
       Promise.resolve(options.onClose?.()).catch(() => {}).finally(() => {
-        if (!dialog.open) Array.from(document.querySelectorAll('a[data-passport-open-dialog]'))
+        if (!dialog.open) Array.from(document.querySelectorAll(linkSelector))
           .find(link => link.getAttribute('href') === href)?.focus({ preventScroll: true });
       });
     });

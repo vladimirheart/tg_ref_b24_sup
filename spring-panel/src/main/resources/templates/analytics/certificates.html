@@ -11,7 +11,7 @@
 			  crossorigin="anonymous">
 		<th:block th:replace="~{fragments/ui-head :: uiHead}"></th:block>
 		<link rel="stylesheet" th:href="@{/css/style.css(v='20261210-wide-363')}">
-		<link rel="stylesheet" th:href="@{/css/app.css(v='20261210-wide-363')}">
+		<link rel="stylesheet" th:href="@{/css/app.css(v='20261210-polish-366')}">
 		<link rel="stylesheet" th:href="@{/css/sidebar.css(v='20261119-refined-r1')}">
 </head>
 <body class="with-sidebar sidebar-pinned analytics-monitoring-page" data-ui-page="analytics">
@@ -29,20 +29,14 @@
         </div>
 
         <div class="analytics-page-actions ops-page-actions">
-            <a class="btn btn-outline-secondary"
-               th:href="@{/analytics}">
-                Назад в аналитику
-            </a>
-            <button class="btn btn-primary"
+            <a class="btn btn-outline-secondary ui-icon-button"
+               th:href="@{/analytics}" aria-label="Назад в аналитику" data-ui-tooltip="Назад в аналитику"><i class="bi bi-arrow-left" aria-hidden="true"></i></a>
+            <button class="btn btn-primary ui-icon-button"
                     id="openCertificateCreateModalBtn"
-                    type="button">
-                Добавить сайт
-            </button>
-            <button class="btn btn-outline-secondary"
+                    type="button" aria-label="Добавить сайт" data-ui-tooltip="Добавить сайт"><i class="bi bi-plus-lg" aria-hidden="true"></i></button>
+            <button class="btn btn-outline-secondary ui-icon-button"
                     id="refreshAllCertificatesBtn"
-                    type="button">
-                Обновить сертификаты
-            </button>
+                    type="button" aria-label="Обновить сертификаты" data-ui-tooltip="Обновить сертификаты"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i></button>
         </div>
     </div>
 
@@ -154,7 +148,7 @@
         <form class="modal-content" id="certificateSiteCreateForm">
             <div class="modal-header">
                 <h5 class="modal-title">Добавить сайт</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть" data-ui-tooltip="Закрыть"></button>
             </div>
             <div class="modal-body">
                 <div class="row g-3">
@@ -178,8 +172,8 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">Отмена</button>
-                <button class="btn btn-primary" type="submit">Добавить</button>
+                <button class="btn btn-outline-secondary ui-icon-button" type="button" data-bs-dismiss="modal" aria-label="Отмена" data-ui-tooltip="Отмена"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+                <button class="btn btn-primary ui-icon-button" type="submit" aria-label="Добавить" data-ui-tooltip="Добавить"><i class="bi bi-plus-lg" aria-hidden="true"></i></button>
             </div>
         </form>
     </div>
@@ -190,7 +184,7 @@
         <form class="modal-content" id="certificateEditForm">
             <div class="modal-header">
                 <h5 class="modal-title">Редактирование сайта</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть" data-ui-tooltip="Закрыть"></button>
             </div>
             <div class="modal-body">
                 <input type="hidden" id="editSiteId">
@@ -208,8 +202,8 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">Отмена</button>
-                <button class="btn btn-primary" type="submit">Сохранить</button>
+                <button class="btn btn-outline-secondary ui-icon-button" type="button" data-bs-dismiss="modal" aria-label="Отмена" data-ui-tooltip="Отмена"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+                <button class="btn btn-primary ui-icon-button" type="submit" aria-label="Сохранить" data-ui-tooltip="Сохранить"><i class="bi bi-check-lg" aria-hidden="true"></i></button>
             </div>
         </form>
     </div>
@@ -218,6 +212,6 @@
 <script src="/vendor/bootstrap/5.3.3/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
 <script th:src="@{/js/common.js}"></script>
 <script th:src="@{/js/modal-helpers.js(v='20261209-settings-359')}"></script>
-<script th:src="@{/js/cert-monitoring.js(v='20261209-settings-359')}"></script>
+<script th:src="@{/js/cert-monitoring.js(v='20261210-polish-366')}"></script>
 </body>
 </html>

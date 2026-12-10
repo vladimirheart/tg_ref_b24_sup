@@ -55,3 +55,13 @@ targeted Java tests и сравнение ресурсов готового JAR.
   https://www.w3.org/WAI/WCAG22/Understanding/reflow.html
 - BusinessBadgeRuntime — единый stateless владелец list/header business semantics;
   настройки не стираются hover style. Не расширять dialogs host копией renderer.
+
+- Иконка звука отражает сохранённый выбор пользователя, а не состояние AudioContext.
+  Разблокировка браузером не включает выключенный звук. Выключение останавливает
+  активные сигналы, storage-событие синхронизирует вкладки; сетевых запросов нет.
+- Общий preview диалога принимает selector хоста, сохраняет URL/карточку и modifier
+  clicks. При добавлении хоста обновлять allowlist DialogEmbeddedRuntime; остаются
+  same-origin, frame/source и owner-проверки. Список внутри iframe скрыт до показа.
+- В заметке служебные ссылки остаются в сериализуемом body, но редактор разделяет
+  текст и вложения. Dirty baseline сбрасывается только после подтверждения записи;
+  закрытие встроенной формы проверяет её состояние, ошибка сохраняет черновик.

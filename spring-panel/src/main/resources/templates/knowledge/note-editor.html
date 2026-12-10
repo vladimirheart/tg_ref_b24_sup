@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="/vendor/bootstrap/5.3.3/bootstrap.min.css">
     <th:block th:replace="~{fragments/ui-head :: uiHead}"></th:block>
     <link rel="stylesheet" th:href="@{/css/style.css(v='20261210-wide-363')}">
-    <link rel="stylesheet" th:href="@{/css/app.css(v='20261210-wide-363')}">
+    <link rel="stylesheet" th:href="@{/css/app.css(v='20261210-polish-366')}">
     <link rel="stylesheet" th:href="@{/css/sidebar.css(v='20261119-refined-r1')}">
 </head>
 <body th:class="${embeddedNoteEditor} ? 'dialog-note-embedded' : 'with-sidebar sidebar-pinned'" data-ui-page="knowledge" th:attr="data-note-editor-context=${noteEditorContext}">
@@ -34,7 +34,7 @@
 
     <form th:action="${embeddedNoteEditor} ? @{/knowledge-base/notes/embedded} : @{/knowledge-base/notes}" method="post" class="row g-3" data-knowledge-note-form>
         <input th:if="${embeddedNoteEditor}" type="hidden" name="context" th:value="${noteEditorContext}">
-        <div th:if="${embeddedNoteEditor}" class="col-12 small text-danger" role="status" aria-live="polite" data-note-save-state></div>
+        <div class="col-12 small text-muted" role="status" aria-live="polite" data-note-save-state></div>
         <input type="hidden" name="_csrf" th:value="${_csrf.token}">
         <input type="hidden" name="id" th:value="${note.id}">
         <div class="col-12 col-xl-8">
@@ -45,14 +45,15 @@
                         <input class="form-control" name="title" maxlength="500" required th:value="${note.title}" placeholder="Короткое название заметки">
                     </div>
                     <div class="mb-3">
-                        <label class="form-label" for="noteBody">Текст и вложения</label>
+                        <label class="form-label" for="noteText">Текст и вложения</label>
                         <div class="note-photo-tools">
-                            <button class="btn btn-sm btn-outline-secondary" type="button" data-note-add-photo><i class="bi bi-paperclip me-1" aria-hidden="true"></i>Добавить файлы</button>
+                            <button class="btn btn-outline-secondary ui-icon-button" type="button" data-note-add-photo aria-label="Добавить файлы" data-ui-tooltip="Добавить файлы"><i class="bi bi-paperclip" aria-hidden="true"></i></button>
                             <input type="file" multiple hidden data-note-photo-input aria-label="Вложения заметки">
                             <span class="small text-muted">Фото — до 10 МБ, остальные файлы — до 50 МБ. Можно вставить из буфера.</span>
                         </div>
                         <div class="small mb-2" role="status" aria-live="polite" data-note-photo-state></div>
-                        <textarea class="form-control" id="noteBody" name="body" rows="10" maxlength="100000" th:text="${note.body}" placeholder="Добавьте текст, фотографии или другие вложения."></textarea>
+                        <textarea id="noteBody" name="body" hidden maxlength="100000" th:text="${note.body}"></textarea>
+                        <textarea class="form-control" id="noteText" data-note-text rows="10" maxlength="100000" aria-label="Текст заметки" placeholder="Добавьте текст заметки."></textarea>
                         <div class="note-body-preview" data-note-body-preview aria-label="Предпросмотр заметки" hidden></div>
                     </div>
 
@@ -120,8 +121,8 @@
 </main>
 <script src="/vendor/bootstrap/5.3.3/bootstrap.bundle.min.js"></script>
 <script th:src="@{/js/knowledge-note-content.js(v='20261124-note-viewer')}"></script>
-<script th:src="@{/js/knowledge-notes.js(v='20261124-note-attachments')}"></script>
-<script th:if="${embeddedNoteEditor}" th:src="@{/js/knowledge-note-embedded.js(v='20261202-notes-r337')}"></script>
+<script th:src="@{/js/knowledge-notes.js(v='20261210-polish-366')}"></script>
+<script th:if="${embeddedNoteEditor}" th:src="@{/js/knowledge-note-embedded.js(v='20261210-polish-366')}"></script>
 <link th:if="${embeddedNoteEditor}" rel="stylesheet" th:href="@{/css/dialog-note-editor.css(v='20261202-notes-r337')}">
 </body>
 </html>

@@ -12,6 +12,10 @@
     UNBLOCK: 'unblock',
   });
   const OUTPUT_GAIN = 3;
+  const PREFERENCE_KEY = 'iguana:notification-sound-enabled';
+  function readEnabled() { try { return window.localStorage.getItem(PREFERENCE_KEY) === '1'; } catch (_) { return false; } }
+  let enabled = readEnabled();
+  const activeTones = new Set();
   const GENERIC_DELAY_MS = 420;
   const SPECIFIC_SUPPRESSION_MS = 1000;
   const MIN_INTERVAL_MS = Object.freeze({
@@ -71,18 +75,23 @@
   function updateSoundControls() {
     const ready = audioUnlocked && audioContext?.state === 'running';
     document.querySelectorAll('[data-notification-sound-enable]').forEach(button => {
-      button.setAttribute('aria-label', ready ? 'Проверить звук оповещений' : 'Включить звук оповещений');
-      button.setAttribute('title', ready ? 'Проверить звук оповещений' : 'Включить звук оповещений');
-      button.querySelector('i')?.setAttribute('class', ready ? 'bi bi-volume-up' : 'bi bi-volume-mute');
+      const label = enabled ? 'Выключить звук оповещений' : 'Включить звук оповещений';
+      button.setAttribute('aria-label', label);
+      button.setAttribute('data-ui-tooltip', label);
+      button.setAttribute('aria-pressed', String(enabled));
+      button.setAttribute('data-audio-ready', String(ready));
+      button.removeAttribute('title');
+      button.querySelector('i')?.setAttribute('class', enabled ? 'bi bi-volume-up' : 'bi bi-volume-mute');
     });
   }
 
   async function unlockAudio() {
+    if (!enabled) return false;
     const context = getAudioContext();
     if (!context) return false;
     try { if (context.state !== 'running') await context.resume(); }
     catch (_) { /* Keep gesture listeners: the next explicit action may unlock audio. */ }
-    audioUnlocked = context.state === 'running';
+    audioUnlocked = enabled && context.state === 'running';
     updateSoundControls();
     return audioUnlocked;
   }
@@ -102,7 +111,7 @@
 
   function play(category) {
     const pattern = SOUND_PATTERNS[category];
-    if (!audioUnlocked || !pattern) return;
+    if (!enabled || !audioUnlocked || !pattern) return;
     const context = getAudioContext();
     if (!context) return;
     if (context.state !== 'running') {
@@ -126,6 +135,8 @@
       gain.gain.exponentialRampToValueAtTime(volume * OUTPUT_GAIN, toneStart + 0.012);
       gain.gain.exponentialRampToValueAtTime(0.0001, toneEnd);
       oscillator.connect(gain).connect(context.destination);
+      activeTones.add(oscillator);
+      oscillator.addEventListener?.('ended', () => { activeTones.delete(oscillator); gain.disconnect(); }, { once: true });
       oscillator.start(toneStart);
       oscillator.stop(toneEnd + 0.02);
     });
@@ -211,9 +222,28 @@
   window.addEventListener('keydown', unlockAudio);
   window.addEventListener('touchend', unlockAudio, { passive: true });
   document.querySelectorAll('[data-notification-sound-enable]').forEach(button => {
-    button.addEventListener('click', () => void unlockAudio().then(ready => { if (ready) play(CATEGORY.MESSAGE); }));
+    button.addEventListener('click', () => {
+      enabled = !enabled;
+      try { window.localStorage.setItem(PREFERENCE_KEY, enabled ? '1' : '0'); } catch (_) { /* Current-page choice still works. */ }
+      if (!enabled) {
+        audioUnlocked = false;
+        cancelGenericSound();
+        for (const tone of activeTones) { try { tone.stop(); } catch (_) {} }
+        activeTones.clear();
+      }
+      updateSoundControls();
+      if (enabled) void unlockAudio().then(ready => { if (ready && enabled) play(CATEGORY.MESSAGE); });
+    });
+  });
+  window.addEventListener('storage', event => {
+    if (event.key !== PREFERENCE_KEY) return;
+    enabled = readEnabled();
+    if (!enabled) { audioUnlocked = false; cancelGenericSound(); for (const tone of activeTones) { try { tone.stop(); } catch (_) {} } activeTones.clear(); }
+    updateSoundControls();
+    if (enabled) void unlockAudio();
   });
   updateSoundControls();
+  if (enabled) void unlockAudio();
   window.addEventListener('iguana:notification-count', handleNotificationCount);
   window.addEventListener('iguana:notification-snapshot', handleNotificationSnapshot);
   window.addEventListener('iguana:unblock-count', handleUnblockCount);

@@ -260,6 +260,10 @@
   }
 
   function render(payload) {
+    const filterButton = document.getElementById('taskAnalyticsFiltersBtn');
+    const count = Object.keys(currentFilters()).length;
+    filterButton?.classList.toggle('has-active-filter', count > 0);
+    filterButton?.setAttribute('data-ui-tooltip', count ? `Фильтры аналитики · условий: ${count}` : 'Фильтры аналитики');
     renderMetrics(payload);
     renderBreakdown(statusList, payload.status_breakdown, 'Нет данных по статусам');
     renderBreakdown(assigneeList, payload.assignee_breakdown, 'Нет данных по исполнителям');

@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="/vendor/bootstrap/5.3.3/bootstrap.min.css" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
     <th:block th:replace="~{fragments/ui-head :: uiHead}"></th:block>
     <link rel="stylesheet" th:href="@{/css/style.css(v='20261210-wide-363')}">
-	<link rel="stylesheet" th:href="@{/css/app.css(v='20261210-wide-363')}">
+	<link rel="stylesheet" th:href="@{/css/app.css(v='20261210-polish-366')}">
 	<link rel="stylesheet" th:href="@{/css/sidebar.css(v='20261119-refined-r1')}">
     <script src="/js/common.js"></script>
 </head>
@@ -98,42 +98,16 @@
             </button>
         </div>
         <div id="clientAnalyticsCollapse" class="collapse">
-            <div class="card-body">
-                <div th:if="${#lists.isEmpty(profile.categoryStats) and #lists.isEmpty(profile.locationStats)}" class="text-muted">
-                    Недостаточно данных для аналитики.
-                </div>
-                <div th:if="${!#lists.isEmpty(profile.categoryStats) or !#lists.isEmpty(profile.locationStats)}">
-                    <div class="mb-3">
-                        <input type="search" class="form-control form-control-sm" id="clientAnalyticsSearch" placeholder="Поиск по темам и локациям">
-                    </div>
-                    <div id="clientAnalyticsList">
-                        <div class="searchable-group mb-3" data-group-container="categories">
-                            <div class="small text-muted text-uppercase fw-semibold mb-2">Темы обращений</div>
-                            <div class="list-group list-group-flush">
-                                <div class="list-group-item d-flex justify-content-between align-items-center"
-                                     th:each="item : ${profile.categoryStats}"
-                                     th:attr="data-search-value=${item.label()},data-group-key='categories'">
-                                    <span th:text="${item.label()}">—</span>
-                                    <span class="badge bg-info" th:text="${item.count()}">0</span>
-                                </div>
-                                <div class="list-group-item text-muted" th:if="${#lists.isEmpty(profile.categoryStats)}">Темы не найдены</div>
-                            </div>
-                        </div>
-                        <div class="searchable-group" data-group-container="locations">
-                            <div class="small text-muted text-uppercase fw-semibold mb-2">Локации</div>
-                            <div class="list-group list-group-flush">
-                                <div class="list-group-item d-flex justify-content-between align-items-center"
-                                     th:each="item : ${profile.locationStats}"
-                                     th:attr="data-search-value=${item.label()},data-group-key='locations'">
-                                    <span th:text="${item.label()}">—</span>
-                                    <span class="badge bg-secondary" th:text="${item.count()}">0</span>
-                                </div>
-                                <div class="list-group-item text-muted" th:if="${#lists.isEmpty(profile.locationStats)}">Локации не найдены</div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="text-muted small mt-3" id="clientAnalyticsEmpty" style="display: none;">Совпадений не найдено.</div>
-                </div>
+            <div class="card-body client-analytics" data-client-analytics>
+                <form class="client-analytics-filters" data-client-analytics-filters>
+                    <div><label class="form-label" for="clientAnalyticsFrom">Создано с (МСК)</label><input id="clientAnalyticsFrom" type="date" name="from" class="form-control"></div>
+                    <div><label class="form-label" for="clientAnalyticsTo">по</label><input id="clientAnalyticsTo" type="date" name="to" class="form-control"></div>
+                    <div><label class="form-label" for="clientAnalyticsSearch">Тема или локация</label><input id="clientAnalyticsSearch" type="search" class="form-control"></div>
+                    <button class="btn btn-outline-secondary ui-icon-button" aria-label="Применить фильтры" data-ui-tooltip="Применить фильтры" type="submit" data-client-analytics-apply><i class="bi bi-check-lg" aria-hidden="true"></i></button><button type="button" class="btn btn-outline-secondary ui-icon-button" aria-label="Сбросить фильтры" data-ui-tooltip="Сбросить фильтры" data-client-analytics-reset><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i></button>
+                </form>
+                <p class="small text-muted" role="status" aria-live="polite" data-client-analytics-summary></p>
+                <div class="client-analytics-metrics" data-client-analytics-metrics></div>
+                <div class="client-analytics-groups"><section><h3 class="h6">Темы обращений</h3><div data-client-analytics-categories></div></section><section><h3 class="h6">Локации</h3><div data-client-analytics-locations></div></section></div>
             </div>
         </div>
     </div>
@@ -144,7 +118,7 @@
             <div class="card-body" th:if="${!#lists.isEmpty(profile.tickets)}"><input type="search" class="form-control form-control-sm" id="clientTicketsSearch" placeholder="Поиск по обращениям"></div>
             <div class="accordion client-profile-tickets-accordion" id="clientTicketsAccordion">
                 <div class="p-4 text-center text-muted" th:if="${#lists.isEmpty(profile.tickets)}">Обращения отсутствуют</div>
-                <div class="accordion-item" th:each="ticket, iter : ${profile.tickets}" th:attr="data-search-value=${ticket.ticketId} + ' ' + ${ticket.requestNumber} + ' ' + ${ticket.problem} + ' ' + ${ticket.business} + ' ' + ${ticket.city} + ' ' + ${ticket.locationName} + ' ' + ${ticket.status} + ' ' + ${ticket.channelName}">
+                <div class="accordion-item" th:each="ticket, iter : ${profile.tickets}" data-client-analytics-ticket th:data-analytics-ticket-id="${ticket.ticketId}" th:data-analytics-channel-id="${ticket.channelId}" th:data-analytics-business="${ticket.business}" th:data-analytics-created-at="${ticket.createdAt}" th:data-analytics-resolved-at="${ticket.resolvedAt}" th:data-analytics-status="${ticket.status}" th:data-analytics-category="${ticket.category}" th:data-analytics-city="${ticket.city}" th:data-analytics-location="${ticket.locationName}" th:attr="data-search-value=${ticket.ticketId} + ' ' + ${ticket.requestNumber} + ' ' + ${ticket.problem} + ' ' + ${ticket.business} + ' ' + ${ticket.city} + ' ' + ${ticket.locationName} + ' ' + ${ticket.status} + ' ' + ${ticket.channelName}">
                     <h2 class="accordion-header" th:attr="id='ticket-heading-' + ${iter.index}"><button class="accordion-button collapsed" type="button" th:attr="data-bs-target='#ticket-collapse-' + ${iter.index},aria-controls='ticket-collapse-' + ${iter.index}" data-bs-toggle="collapse" aria-expanded="false"><span class="client-ticket-summary"><strong class="client-ticket-number" th:text="${ticket.requestNumber != null and !#strings.isEmpty(ticket.requestNumber) ? '№ ' + ticket.requestNumber : ticket.ticketId}">—</strong><span class="client-ticket-business" th:text="${ticket.business} ?: '—'">—</span><span class="client-ticket-location"><span class="text-muted">Локация:</span><span th:text="${ticket.locationName != null and !#strings.isEmpty(ticket.locationName) ? ticket.locationName : (ticket.city != null ? ticket.city : '—')}">—</span></span></span></button></h2>
                     <div class="accordion-collapse collapse" th:attr="id='ticket-collapse-' + ${iter.index},aria-labelledby='ticket-heading-' + ${iter.index}" data-bs-parent="#clientTicketsAccordion">
                         <div class="accordion-body">
@@ -289,7 +263,7 @@
     </div>
 </div>
 <script src="/vendor/bootstrap/5.3.3/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
-<script src="/js/passport-dialog-preview-runtime.js?v=20261120-passport-overlay-r2"></script>
+<script src="/js/passport-dialog-preview-runtime.js?v=20261210-polish-366"></script>
 <script th:inline="javascript">
     window.PassportDialogPreviewRuntime?.mount();
     const clientUserId = /*[[${profile.header.userId}]]*/ 0;
@@ -817,10 +791,8 @@
         applyFilter();
     }
 
-    initSearch('clientAnalyticsSearch', '#clientAnalyticsList [data-search-value]', {
-        groupContainerSelector: '#clientAnalyticsList [data-group-container]',
-        emptyIndicatorId: 'clientAnalyticsEmpty',
-    });
+
 </script>
+<script src="/js/client-analytics.js?v=20261210-polish-366"></script>
 </body>
 </html>

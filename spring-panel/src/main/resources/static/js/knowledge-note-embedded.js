@@ -25,6 +25,7 @@
         }
         const data = await response.json();
         if (data?.success !== true || !/^[1-9][0-9]*$/.test(String(data.noteId || ''))) throw new Error('Не получено подтверждение сохранения. Проверьте список заметок перед повтором.');
+        window.IguanaNoteEditorState?.markSaved();
         state.textContent = 'Заметка сохранена.'; announce('iguana-note-editor-saved', { noteId: String(data.noteId) });
       } catch (error) {
         state.textContent = error?.message || 'Результат сохранения неизвестен. Проверьте список заметок перед повтором.';

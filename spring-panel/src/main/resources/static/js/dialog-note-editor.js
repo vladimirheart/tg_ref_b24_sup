@@ -2,6 +2,18 @@
 (function () {
   'use strict';
   let dialog, frame, state, active, returnFocus, previousOverflow;
+  let confirmingClose = false;
+  async function requestClose() {
+    if (confirmingClose || !dialog?.open) return;
+    let dirty = false;
+    try { dirty = frame?.contentWindow?.IguanaNoteEditorState?.hasChanges() === true; } catch (_) {}
+    if (dirty) {
+      confirmingClose = true;
+      try { if (!await window.PanelDialogs.confirm('Закрыть заметку без сохранения изменений?')) return; }
+      finally { confirmingClose = false; }
+    }
+    dialog.close();
+  }
   function ensure() {
     if (dialog) return;
     dialog = document.createElement('dialog'); dialog.id = 'dialogNoteEditor'; dialog.className = 'dialog-note-editor';
@@ -9,10 +21,11 @@
     const header = document.createElement('header'); header.className = 'dialog-note-editor__header';
     const title = document.createElement('h2'); title.id = 'dialogNoteEditorTitle'; title.className = 'h5 mb-0'; title.textContent = 'Новая заметка';
     const close = document.createElement('button'); close.type = 'button'; close.className = 'btn-close'; close.setAttribute('aria-label', 'Закрыть редактор заметки');
-    close.addEventListener('click', () => dialog.close()); header.append(title, close);
+    close.addEventListener('click', requestClose); header.append(title, close);
     state = document.createElement('p'); state.className = 'small text-muted px-3 mb-2'; state.setAttribute('role', 'status');
     dialog.append(header, state); document.body.append(dialog);
     dialog.addEventListener('keydown', event => { if (event.key === 'Escape') event.stopPropagation(); });
+    dialog.addEventListener('cancel', event => { event.preventDefault(); void requestClose(); });
     // Bootstrap's underlying modal must not reclaim focus from the top-layer editor.
     document.addEventListener('focusin', event => { if (dialog.open && dialog.contains(event.target)) event.stopImmediatePropagation(); }, true);
     dialog.addEventListener('close', () => {
@@ -28,7 +41,7 @@
       if (data.type === 'iguana-note-editor-saved' && /^[1-9][0-9]*$/.test(String(data.noteId || ''))) {
         if (session.isCurrentView(session.view)) session.onSaved?.(String(data.noteId));
         dialog.close();
-      } else if (data.type === 'iguana-note-editor-close') dialog.close();
+      } else if (data.type === 'iguana-note-editor-close') void requestClose();
     });
   }
   function open(options) {

@@ -301,9 +301,9 @@
         <td class="small text-danger">${escapeHtml(site.error_message || '')}</td>
         <td class="text-end">
           <div class="btn-group btn-group-sm">
-            <button class="btn btn-outline-secondary" type="button" data-action="refresh">Обновить</button>
-            <button class="btn btn-outline-primary" type="button" data-action="edit">Изменить</button>
-            <button class="btn btn-outline-danger" type="button" data-action="delete">Удалить</button>
+            <button class="btn btn-outline-secondary ui-icon-button" type="button" data-action="refresh" aria-label="Обновить" data-ui-tooltip="Обновить"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i></button>
+            <button class="btn btn-outline-primary ui-icon-button" type="button" data-action="edit" aria-label="Изменить" data-ui-tooltip="Изменить"><i class="bi bi-pencil" aria-hidden="true"></i></button>
+            <button class="btn btn-outline-danger ui-icon-button" type="button" data-action="delete" aria-label="Удалить" data-ui-tooltip="Удалить"><i class="bi bi-trash" aria-hidden="true"></i></button>
           </div>
         </td>
       `;
@@ -473,7 +473,7 @@
   async function refreshAll() {
     if (refreshAllBtn) {
       refreshAllBtn.disabled = true;
-      refreshAllBtn.textContent = 'Обновляем...';
+      refreshAllBtn.setAttribute('aria-busy', 'true'); refreshAllBtn.querySelector('i').className = 'spinner-border spinner-border-sm';
     }
     try {
       await requestJson('/api/monitoring/certificates/refresh', {
@@ -486,7 +486,7 @@
     } finally {
       if (refreshAllBtn) {
         refreshAllBtn.disabled = false;
-        refreshAllBtn.textContent = 'Обновить все сертификаты';
+        refreshAllBtn.removeAttribute('aria-busy'); refreshAllBtn.querySelector('i').className = 'bi bi-arrow-clockwise';
       }
     }
   }

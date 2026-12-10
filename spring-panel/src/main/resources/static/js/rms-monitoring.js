@@ -713,19 +713,23 @@
 
     if (refreshLicensesBtn) {
       refreshLicensesBtn.disabled = Boolean(licenses.running || licenses.queued);
-      refreshLicensesBtn.textContent = licenses.running
+      refreshLicensesBtn.setAttribute('data-ui-tooltip', licenses.running
         ? 'Обновление лицензий...'
         : licenses.queued
           ? 'Лицензии в очереди'
-          : 'Обновить лицензии';
+          : 'Обновить лицензии');
+      refreshLicensesBtn.setAttribute('aria-label', refreshLicensesBtn.getAttribute('data-ui-tooltip'));
+      refreshLicensesBtn.querySelector('i').className = licenses.running || licenses.queued ? 'spinner-border spinner-border-sm' : 'bi bi-key';
     }
     if (refreshNetworkBtn) {
       refreshNetworkBtn.disabled = Boolean(network.running || network.queued);
-      refreshNetworkBtn.textContent = network.running
+      refreshNetworkBtn.setAttribute('data-ui-tooltip', network.running
         ? 'Обновление статусов...'
         : network.queued
           ? 'Статусы в очереди'
-          : 'Обновить статусы RMS';
+          : 'Обновить статусы RMS');
+      refreshNetworkBtn.setAttribute('aria-label', refreshNetworkBtn.getAttribute('data-ui-tooltip'));
+      refreshNetworkBtn.querySelector('i').className = network.running || network.queued ? 'spinner-border spinner-border-sm' : 'bi bi-activity';
     }
   }
 
@@ -878,7 +882,7 @@
       const licenseLevel = normalizeStatus(site.license_status_level || site.license_status);
       const rmsLevel = normalizeStatus(site.rms_status_level || site.rms_status);
       const tracerouteButton = site.has_traceroute_report
-        ? `<a class="btn btn-outline-secondary btn-sm" href="/api/monitoring/rms/sites/${encodeURIComponent(site.id)}/traceroute">Трассировка</a>`
+        ? `<a class="btn btn-outline-secondary btn-sm ui-icon-button" href="/api/monitoring/rms/sites/${encodeURIComponent(site.id)}/traceroute" aria-label="Трассировка" data-ui-tooltip="Трассировка"><i class="bi bi-diagram-3" aria-hidden="true"></i></a>`
         : '';
       const recordEnabled = Boolean(site.enabled);
       const licenseFeatureEnabled = Boolean(site.license_monitoring_enabled);
@@ -938,9 +942,7 @@
           <div class="d-flex flex-wrap justify-content-end gap-2">
             ${tracerouteButton}
             <div class="btn-group">
-              <button class="btn btn-outline-primary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                Действия
-              </button>
+              <button class="btn btn-outline-secondary btn-sm ui-icon-button" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Действия RMS" data-ui-tooltip="Действия RMS"><i class="bi bi-three-dots" aria-hidden="true"></i></button>
               <ul class="dropdown-menu dropdown-menu-end">
                 <li><button class="dropdown-item" type="button" data-action="copy-address">Копировать адрес RMS</button></li>
                 <li><hr class="dropdown-divider"></li>
@@ -949,8 +951,8 @@
                 <li><button class="dropdown-item" type="button" data-action="refresh-network" ${recordEnabled && networkFeatureEnabled ? '' : 'disabled'}>Проверить доступность</button></li>
                 <li><button class="dropdown-item" type="button" data-action="diagnostics">Диагностика</button></li>
                 <li><hr class="dropdown-divider"></li>
-                <li><button class="dropdown-item" type="button" data-action="edit">Изменить</button></li>
-                <li><button class="dropdown-item text-danger" type="button" data-action="delete">Удалить</button></li>
+                <li><button class="dropdown-item" type="button" data-action="edit" aria-label="Изменить" data-ui-tooltip="Изменить"><i class="bi bi-pencil" aria-hidden="true"></i></button></li>
+                <li><button class="dropdown-item text-danger" type="button" data-action="delete" aria-label="Удалить" data-ui-tooltip="Удалить"><i class="bi bi-trash" aria-hidden="true"></i></button></li>
               </ul>
             </div>
           </div>
@@ -990,7 +992,11 @@
       ? locationCoverageSettings.excluded_location_names
       : [];
     coverageExcludedNamesInput.value = names.join('\n');
-    coverageSettingsModal.show();
+    const coverage = document.getElementById('rmsCoverageModal');
+    if (coverage?.classList.contains('show')) {
+      coverage.addEventListener('hidden.bs.modal', () => coverageSettingsModal.show(), { once: true });
+      bootstrap.Modal.getOrCreateInstance(coverage).hide();
+    } else coverageSettingsModal.show();
   }
 
   async function saveCoverageSettings(event) {
@@ -1028,7 +1034,7 @@
         createSubmitBtn.dataset.rmsCreateIdleHtml = createSubmitBtn.innerHTML;
         createSubmitBtn.dataset.rmsCreateIdleDisabled = String(createSubmitBtn.disabled);
         createSubmitBtn.disabled = true;
-        createSubmitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Добавляем RMS…';
+        createSubmitBtn.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span><span class="visually-hidden">Добавляем RMS…</span>';
       } else if (!isBusy && createSubmitBtn.dataset.rmsCreateIdleHtml) {
         createSubmitBtn.innerHTML = createSubmitBtn.dataset.rmsCreateIdleHtml;
         createSubmitBtn.disabled = createSubmitBtn.dataset.rmsCreateIdleDisabled === 'true';

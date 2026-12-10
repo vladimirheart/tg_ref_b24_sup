@@ -13,7 +13,7 @@
   <link href="/vendor/bootstrap/5.3.3/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
   <th:block th:replace="~{fragments/ui-head :: uiHead}"></th:block>
   <link th:href="@{/css/style.css(v='20261210-wide-363')}" rel="stylesheet">
-  <link th:href="@{/css/app.css(v='20261210-wide-363')}" rel="stylesheet">
+  <link th:href="@{/css/app.css(v='20261210-polish-366')}" rel="stylesheet">
   <link th:href="@{/css/sidebar.css(v='20261208-ui-350')}" rel="stylesheet">
 </head>
 <body class="with-sidebar sidebar-pinned" data-ui-page="tasks">
@@ -151,11 +151,12 @@
           <select id="taskAnalyticsSavedView" class="form-select form-select-sm">
             <option value="">Сохранённые представления</option>
           </select>
-          <button id="taskAnalyticsSaveViewBtn" class="btn btn-sm btn-outline-secondary" type="button"><i class="bi bi-bookmark-plus" aria-hidden="true"></i><span>Сохранить</span></button>
-          <button id="taskAnalyticsDeleteViewBtn" class="btn btn-sm btn-outline-danger" type="button" disabled><i class="bi bi-trash" aria-hidden="true"></i><span>Удалить</span></button>
-          <button id="taskAnalyticsExportBtn" class="btn btn-sm btn-outline-secondary ms-auto" type="button"><i class="bi bi-download" aria-hidden="true"></i><span>CSV</span></button>
+          <button type="button" class="btn btn-outline-secondary ui-icon-button" aria-label="Сохранить представление" data-ui-tooltip="Сохранить представление" id="taskAnalyticsSaveViewBtn"><i class="bi bi-bookmark-plus" aria-hidden="true"></i></button>
+          <button type="button" class="btn btn-outline-secondary ui-icon-button" aria-label="Удалить представление" data-ui-tooltip="Удалить представление" id="taskAnalyticsDeleteViewBtn" disabled><i class="bi bi-trash" aria-hidden="true"></i></button>
+          <button type="button" class="btn btn-outline-secondary ui-icon-button" aria-label="Фильтры аналитики" data-ui-tooltip="Фильтры аналитики" id="taskAnalyticsFiltersBtn" data-bs-toggle="collapse" data-bs-target="#taskAnalyticsFilters" aria-expanded="false" aria-controls="taskAnalyticsFilters"><i class="bi bi-funnel" aria-hidden="true"></i></button>
+          <button type="button" class="btn btn-outline-secondary ui-icon-button" aria-label="Выгрузить CSV" data-ui-tooltip="Выгрузить CSV" id="taskAnalyticsExportBtn"><i class="bi bi-download" aria-hidden="true"></i></button>
         </div>
-        <form id="taskAnalyticsFilters" class="tasks-analytics-filters">
+        <form id="taskAnalyticsFilters" class="tasks-analytics-filters collapse">
           <div><label class="form-label" for="taskAnalyticsFrom">Период с</label><input id="taskAnalyticsFrom" name="from" type="date" class="form-control form-control-sm"></div>
           <div><label class="form-label" for="taskAnalyticsTo">по</label><input id="taskAnalyticsTo" name="to" type="date" class="form-control form-control-sm"></div>
           <div><label class="form-label" for="taskAnalyticsProject">Проект</label><select id="taskAnalyticsProject" name="project_id" class="form-select form-select-sm"><option value="">Все проекты</option></select></div>
@@ -177,7 +178,7 @@
         <section class="tasks-analytics-panel"><h6>События за период</h6><div id="taskAnalyticsEvents" class="tasks-analytics-breakdown"></div></section>
         <section class="tasks-analytics-panel"><h6>Время в статусах</h6><div id="taskAnalyticsTimeInStatus" class="tasks-analytics-breakdown"></div></section>
       </div>
-      <div class="tasks-analytics-note"><strong>Покрытие метрик</strong><ul id="taskAnalyticsNotes"></ul></div>
+      <details class="tasks-analytics-note ui-disclosure-native"><summary>О метриках</summary><ul id="taskAnalyticsNotes"></ul></details>
     </section>
 
     <div class="modal fade task-side-sheet" id="taskModal" tabindex="-1" aria-labelledby="taskModalLabel" aria-hidden="true">
@@ -289,6 +290,11 @@
               </aside>
             </form>
           </div>
+          <dialog class="passport-dialog-preview" id="passportDialogPreview" aria-labelledby="passportDialogPreviewTitle">
+            <header class="passport-dialog-preview__header"><h2 id="passportDialogPreviewTitle">Обращение</h2><button type="button" class="btn btn-outline-secondary ui-icon-button" aria-label="Вернуться к задаче" data-ui-tooltip="Вернуться к задаче" data-passport-dialog-close><i class="bi bi-x-lg" aria-hidden="true"></i></button></header>
+            <div class="passport-dialog-preview__loading" data-passport-dialog-loading role="status">Загружаем диалог…</div>
+            <iframe class="passport-dialog-preview__frame" data-passport-dialog-frame title="Карточка обращения"></iframe>
+          </dialog>
           <div class="modal-footer tasks-sheet-footer">
             <button id="deleteTaskBtn" data-work-write disabled class="btn btn-outline-danger" type="button" hidden><i class="bi bi-trash"></i><span>Удалить</span></button>
             <span id="taskSaveState" class="tasks-save-state" role="status" aria-live="polite"></span>
@@ -306,9 +312,11 @@
   <script th:src="@{/js/knowledge-note-content.js?v=20261124-task-card-r3}"></script>
   <script th:src="@{/js/markdown-visual-editor.js?v=20261209-settings-359}"></script>
   <script th:src="@{/js/task-attachments.js?v=20261209-settings-359}"></script>
+  <script src="/js/passport-dialog-preview-runtime.js?v=20261210-polish-366"></script>
+  <script>window.PassportDialogPreviewRuntime?.mount({ linkSelector: '#taskModal a[href]' });</script>
   <script th:src="@{/js/tasks.js?v=20261209-settings-359}"></script>
   <script th:src="@{/js/tasks-board.js?v=20261209-settings-359}"></script>
-  <script th:src="@{/js/tasks-analytics.js?v=20261209-settings-359}"></script>
+  <script th:src="@{/js/tasks-analytics.js?v=20261210-polish-366}"></script>
   <script th:src="@{/js/modal-transitions.js}"></script>
 </body>
 </html>
