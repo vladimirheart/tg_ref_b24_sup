@@ -14,13 +14,13 @@ function fixture() {
     querySelector() { return icon; },
     addEventListener(name, fn) { controls[name] = fn; },
   };
-  const state = { resumes: 0, tones: 0, deny: true, now: 5000, requests: 0, timers: [] };
+  const state = { resumes: 0, tones: 0, deny: true, now: 5000, requests: 0, timers: [], peaks: [] };
   class AudioContext {
     constructor() { this.state = 'suspended'; this.currentTime = 1; this.destination = {}; }
     addEventListener() {}
     async resume() { state.resumes++; if (state.deny) throw new Error('Browser denied autoplay'); this.state = 'running'; }
     createOscillator() { return { frequency: { setValueAtTime() {} }, connect: () => ({ connect() {} }), start() { state.tones++; }, stop() {} }; }
-    createGain() { return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {} }; }
+    createGain() { return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime(value) { if (value > 0.0001) state.peaks.push(value); } }, connect() {} }; }
   }
   const window = {
     AudioContext, location: { origin: 'http://10.20.30.40:8080' },
@@ -101,4 +101,16 @@ test('push supplies the incident sound category without hidden notification requ
   f.handlers.get('panel:sse:dialogs_changed').fn({detail:{reason:'dialog_feedback_created'}});
   for(const callback of f.state.timers.splice(0))await callback();
   assert.equal(f.state.requests,0,'initial count, push, generic sound and rating must not load the inbox');
+});
+
+test('all signal categories have an audible boost with headroom below clipping', async () => {
+  const f=fixture();f.state.deny=false;await f.handlers.get('pointerdown').fn();
+  for(const category of ['message','system','incident','rating','unblock']) {
+    f.window.IguanaNotificationSounds.preview(category);
+    f.state.now+=3000;
+  }
+  assert.equal(f.state.peaks.length,10);
+  assert(Math.abs(f.state.peaks[0]-0.135)<0.00001);
+  assert(f.state.peaks.every(value=>value>=0.105&&value<=0.21+0.00001));
+  assert.equal(f.state.requests,0);
 });

@@ -18,7 +18,7 @@ class ObjectPassportsListUiSourceContractTest {
     void listTemplateKeepsCompactActionsPhotoPreviewAndSoftDeleteVisibilityContract() throws IOException {
         String html = read("src/main/resources/templates/passports/list.html");
         assertTrue(html.contains("passport-icon-action"));
-        assertTrue(html.contains("title=\"Фильтры\""));
+        assertTrue(html.contains("data-ui-tooltip=\"Фильтры\""));
         assertTrue(html.contains("aria-label=\"Создать паспорт\""));
         assertTrue(html.contains("data-passport-title-photo"));
         assertTrue(html.contains("passportPhotoPreview"));
@@ -32,7 +32,7 @@ class ObjectPassportsListUiSourceContractTest {
         assertTrue(html.contains("visibilityRows.length"));
         assertTrue(html.contains("passportsTableTopScroll"));
         assertTrue(html.contains("bindTableHorizontalScroll"));
-        assertTrue(html.contains("@{/css/app.css(v='20261119-refined-r1')}"));
+        assertTrue(html.contains("@{/css/app.css(v='20261210-wide-363')}"));
         assertTrue(html.contains("new ResizeObserver(updateTableHorizontalScroll)"));
         assertTrue(html.contains("tableShell.scrollLeft = tableTopScroll.scrollLeft"));
     }

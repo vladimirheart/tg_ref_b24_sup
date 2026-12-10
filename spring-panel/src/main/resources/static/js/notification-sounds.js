@@ -11,6 +11,7 @@
     RATING: 'rating',
     UNBLOCK: 'unblock',
   });
+  const OUTPUT_GAIN = 3;
   const GENERIC_DELAY_MS = 420;
   const SPECIFIC_SUPPRESSION_MS = 1000;
   const MIN_INTERVAL_MS = Object.freeze({
@@ -122,7 +123,7 @@
       oscillator.type = waveform;
       oscillator.frequency.setValueAtTime(frequency, toneStart);
       gain.gain.setValueAtTime(0.0001, toneStart);
-      gain.gain.exponentialRampToValueAtTime(volume, toneStart + 0.012);
+      gain.gain.exponentialRampToValueAtTime(volume * OUTPUT_GAIN, toneStart + 0.012);
       gain.gain.exponentialRampToValueAtTime(0.0001, toneEnd);
       oscillator.connect(gain).connect(context.destination);
       oscillator.start(toneStart);

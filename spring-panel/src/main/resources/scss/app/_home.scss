@@ -1,5 +1,5 @@
 body[data-ui-page='home'] {
-  .home-shell { max-width: 1780px; padding-top: 28px; padding-bottom: 36px; }
+  .home-shell { max-width: none; padding-top: 28px; padding-bottom: 36px; }
   .home-header, .home-refresh, .home-panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
   .home-header { margin-bottom: 24px; flex-wrap: wrap; }
   .home-header h1 { margin: 4px 0 8px; font-size: 1.7rem; letter-spacing: -0.04em; }

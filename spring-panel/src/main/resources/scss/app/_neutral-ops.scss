@@ -10,7 +10,7 @@ body[data-ui-page='dialogs'][data-ui-visual='neutral-ops'] {
   background: var(--color-bg);
 
   .page-shell--dialogs {
-    max-width: 1780px;
+    max-width: none;
     padding-top: 1rem;
     padding-bottom: 1.5rem;
   }
@@ -149,7 +149,7 @@ body[data-ui-page='dashboard'][data-ui-visual='neutral-ops'] {
   }
 
   .reports-shell {
-    max-width: 1780px;
+    max-width: none;
     padding-top: 1rem;
     padding-bottom: 1.5rem;
   }

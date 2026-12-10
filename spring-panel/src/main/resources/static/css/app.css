@@ -5399,7 +5399,7 @@ body[data-ui-page=clients] .client-profile-page-header {
 }
 
 [data-ui-page=ai-ops] .aiops-shell {
-  max-width: 1660px;
+  max-width: none;
 }
 
 /* Header */
@@ -5732,7 +5732,7 @@ body[data-ui-page=clients] .client-profile-page-header {
 }
 
 [data-ui-page=knowledge] .page-shell {
-  max-width: 1520px;
+  max-width: none;
 }
 
 [data-ui-page=knowledge] .kb-page-header__layout {
@@ -6116,7 +6116,7 @@ body[data-ui-page=clients] .client-profile-page-header {
 }
 
 [data-ui-page=knowledge] .page-shell {
-  max-width: 1520px;
+  max-width: none;
 }
 
 [data-ui-page=knowledge] .kb-page-header {
@@ -6957,7 +6957,7 @@ body[data-ui-page=clients] .client-profile-page-header {
 }
 
 [data-ui-page=passports] .passports-page-shell {
-  max-width: 1600px;
+  max-width: none;
 }
 
 [data-ui-page=passports].passports-list-page .passports-page-shell {
@@ -7208,8 +7208,8 @@ body[data-ui-page=clients] .client-profile-page-header {
   }
 }
 @media (max-width: 575.98px) {
-  [data-ui-page=passports] .passports-page-actions .btn,
-  [data-ui-page=passports] .passports-page-actions a {
+  [data-ui-page=passports] .passports-page-actions .btn:not(.ui-icon-button),
+  [data-ui-page=passports] .passports-page-actions a:not(.ui-icon-button) {
     width: 100%;
   }
   [data-ui-page=passports].passports-list-page .passport-summary-chip {
@@ -7981,16 +7981,6 @@ body[data-ui-page=clients] .client-profile-page-header {
   max-width: 34rem;
 }
 
-[data-ui-page=passports].passports-list-page .passport-icon-action {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 36px;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-}
-
 [data-ui-page=passports].passports-list-page .passport-icon-action svg {
   width: 18px;
   height: 18px;
@@ -8107,10 +8097,6 @@ body[data-ui-page=clients] .client-profile-page-header {
   }
 }
 @media (max-width: 575.98px) {
-  [data-ui-page=passports].passports-list-page .passports-page-actions .passport-icon-action {
-    flex: 0 0 36px;
-    width: 36px;
-  }
   [data-ui-page=passports].passports-list-page .passport-photo-preview {
     display: none !important;
   }
@@ -8331,11 +8317,11 @@ body[data-ui-page=clients] .client-profile-page-header {
   display: flex;
   gap: 0.18rem;
   overflow-x: auto;
-  padding: 0.28rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: color-mix(in srgb, var(--surface-card) 94%, transparent);
-  backdrop-filter: blur(10px);
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--color-border);
+  border-radius: 0;
+  background: var(--surface-page);
 }
 
 [data-ui-page=passports].passport-detail-page .passport-workspace-tab {
@@ -8345,17 +8331,19 @@ body[data-ui-page=clients] .client-profile-page-header {
   min-height: 34px;
   padding: 0.35rem 0.65rem;
   border: 0;
-  border-radius: var(--radius-md);
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
   background: transparent;
   color: var(--color-text-muted);
-  font-size: 0.8rem;
-  font-weight: 700;
+  font-size: 0.9375rem;
+  font-weight: 600;
   white-space: nowrap;
 }
 
 [data-ui-page=passports].passport-detail-page .passport-workspace-tab:hover,
 [data-ui-page=passports].passport-detail-page .passport-workspace-tab.is-active {
-  background: var(--surface-selected);
+  border-bottom-color: var(--primary);
+  background: transparent;
   color: var(--primary);
 }
 
@@ -9822,7 +9810,7 @@ body.passport-photo-viewer-open {
 }
 
 [data-ui-page=tasks] .tasks-page-shell {
-  max-width: 1680px;
+  max-width: none;
 }
 
 [data-ui-page=tasks] .tasks-sticky-bar {
@@ -10808,7 +10796,7 @@ body.passport-photo-viewer-open {
 }
 
 [data-ui-page=projects] .projects-page-shell {
-  max-width: 1500px;
+  max-width: none;
 }
 
 [data-ui-page=projects] .projects-header-row,
@@ -10992,7 +10980,7 @@ body.passport-photo-viewer-open {
 }
 
 [data-ui-page=analytics] .page-shell {
-  max-width: 1600px;
+  max-width: none;
 }
 
 [data-ui-page=analytics] .analytics-page-header {
@@ -14826,7 +14814,7 @@ body[data-ui-page=users] .admin-empty-cell {
  */
 .ops-page-shell {
   width: 100%;
-  max-width: 1600px;
+  max-width: none;
 }
 
 .ops-page-header {
@@ -14989,7 +14977,7 @@ body[data-ui-page=users] .admin-empty-cell {
 
 /* Clients: search/blacklist are one quiet working toolbar. */
 [data-ui-page=clients] .clients-page-shell {
-  max-width: 1600px;
+  max-width: none;
 }
 
 [data-ui-page=clients] .clients-filter-panel.ops-list-toolbar {
@@ -15413,7 +15401,7 @@ body[data-ui-page=users] .admin-empty-cell {
 }
 /* Calm incident composition overrides */
 [data-ui-page=incidents] .incident-shell {
-  max-width: 1600px;
+  max-width: none;
 }
 
 [data-ui-page=incidents] .page-header-card.ops-page-header {
@@ -15517,7 +15505,7 @@ body[data-ui-page=users] .admin-empty-cell {
 
 /* AI Ops */
 [data-ui-page=ai-ops] .aiops-shell.ops-page-shell {
-  max-width: 1600px;
+  max-width: none;
 }
 
 [data-ui-page=ai-ops] .aiops-page-header.ops-page-header {
@@ -15561,7 +15549,7 @@ body[data-ui-page=users] .admin-empty-cell {
 
 /* Reports / Dashboard */
 [data-ui-page=dashboard] .reports-shell.ops-page-shell {
-  max-width: 1600px;
+  max-width: none;
 }
 
 [data-ui-page=dashboard] .reports-page-header.ops-page-header {
@@ -16105,7 +16093,7 @@ body[data-ui-page=dialogs][data-ui-visual=neutral-ops] {
   background: var(--color-bg);
 }
 body[data-ui-page=dialogs][data-ui-visual=neutral-ops] .page-shell--dialogs {
-  max-width: 1780px;
+  max-width: none;
   padding-top: 1rem;
   padding-bottom: 1.5rem;
 }
@@ -16218,7 +16206,7 @@ body[data-ui-page=dashboard][data-ui-visual=neutral-ops] .main-content {
   background: var(--color-bg);
 }
 body[data-ui-page=dashboard][data-ui-visual=neutral-ops] .reports-shell {
-  max-width: 1780px;
+  max-width: none;
   padding-top: 1rem;
   padding-bottom: 1.5rem;
 }
@@ -17034,6 +17022,7 @@ body[data-ui-page=tasks] .tasks-metrics, body[data-ui-page=tasks] .projects-metr
   }
 }
 
+body[data-ui-page=passports] .passport-workspace-header, body[data-ui-page=passports] .passport-compact-section, body[data-ui-page=passports] .passport-kpi-strip,
 body[data-ui-page=passports] .passport-card, body[data-ui-page=passports] .passport-section, body[data-ui-page=passports] .passport-workspace-panel,
 body[data-ui-page=passports] .passport-detail-card, body[data-ui-page=passports] .passport-edit-panel, body[data-ui-page=passports] .passport-edit-equipment-card,
 body[data-ui-page=passports] .passport-summary-panel, body[data-ui-page=passports] .passport-table-card, body[data-ui-page=passports] .passport-asset-card, body[data-ui-page=passports] .passport-record-card {
@@ -17844,7 +17833,7 @@ body[data-ui-page=dashboard][data-ui-visual=neutral-ops] .staff-time-detail {
 }
 
 body[data-ui-page=home] .home-shell {
-  max-width: 1780px;
+  max-width: none;
   padding-top: 28px;
   padding-bottom: 36px;
 }
@@ -19263,7 +19252,7 @@ details.ui-disclosure-native .dialog-details-disclosure-caret {
 }
 
 body[data-ui-page=incidents] .incident-shell {
-  max-width: 1800px;
+  max-width: none;
 }
 body[data-ui-page=incidents] #incidentWorkbenchDetail {
   transition-property: none;

@@ -23,16 +23,6 @@
     max-width: 34rem;
 }
 
-[data-ui-page='passports'].passports-list-page .passport-icon-action {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex: 0 0 36px;
-    width: 36px;
-    height: 36px;
-    padding: 0;
-}
-
 [data-ui-page='passports'].passports-list-page .passport-icon-action svg {
     width: 18px;
     height: 18px;
@@ -150,10 +140,6 @@
 }
 
 @media (max-width: 575.98px) {
-    [data-ui-page='passports'].passports-list-page .passports-page-actions .passport-icon-action {
-        flex: 0 0 36px;
-        width: 36px;
-    }
     [data-ui-page='passports'].passports-list-page .passport-photo-preview {
         display: none !important;
     }

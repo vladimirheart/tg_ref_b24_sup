@@ -8,7 +8,7 @@
   --ui-shell: default;
   --ui-panel: default;
   --ui-page-gap: 1.2rem;
-  --ui-page-max-width: 1640px;
+  --ui-page-max-width: none;
   --ui-page-padding-x: 1.1rem;
   --ui-page-padding-y: 1.15rem;
   --ui-page-padding-bottom: 1.6rem;
@@ -261,38 +261,6 @@ body[data-ui-density='compact'] {
   --ui-panel-radius: 0.8rem;
   --ui-panel-padding: 0.85rem;
   --ui-panel-padding-lg: 1rem;
-}
-
-body[data-ui-page='settings'] {
-  --ui-page-max-width: 1680px;
-}
-
-body[data-ui-page='dashboard'] {
-  --ui-page-max-width: 1720px;
-}
-
-body[data-ui-page='dialogs'] {
-  --ui-page-max-width: 1760px;
-}
-
-body[data-ui-page='ai-ops'] {
-  --ui-page-max-width: 1760px;
-}
-
-body[data-ui-page='analytics'] {
-  --ui-page-max-width: 1720px;
-}
-
-body[data-ui-page='clients'],
-body[data-ui-page='knowledge'],
-body[data-ui-page='channels'],
-body[data-ui-page='users'] {
-  --ui-page-max-width: 1680px;
-}
-
-body[data-ui-page='tasks'],
-body[data-ui-page='passports'] {
-  --ui-page-max-width: 1640px;
 }
 
 body[data-ui-page='public'] {

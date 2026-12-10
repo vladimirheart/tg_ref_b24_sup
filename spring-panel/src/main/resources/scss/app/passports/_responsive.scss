@@ -20,8 +20,8 @@
 }
 
 @media (max-width: 575.98px) {
-    [data-ui-page='passports'] .passports-page-actions .btn,
-    [data-ui-page='passports'] .passports-page-actions a {
+    [data-ui-page='passports'] .passports-page-actions .btn:not(.ui-icon-button),
+    [data-ui-page='passports'] .passports-page-actions a:not(.ui-icon-button) {
         width: 100%;
     }
 

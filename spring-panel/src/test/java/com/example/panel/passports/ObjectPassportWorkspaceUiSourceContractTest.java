@@ -49,8 +49,8 @@ class ObjectPassportWorkspaceUiSourceContractTest {
         assertTrue(equipmentMediaRuntime.contains("function coverUrl(raw)"));
         assertTrue(pageRuntime.contains("PassportDetailCoreRuntime"));
         assertTrue(html.contains("/js/passport-detail-equipment-runtime.js?v=20261120-equipment-preview-r1"));
-        assertTrue(html.contains("passport-ui-polish.css(v='20261005-01-280-r43')"));
-        assertTrue(listHtml.contains("passport-ui-polish.css(v='20261005-01-280-r43')"));
+        assertTrue(html.contains("passport-ui-polish.css(v='20261210-wide-363')"));
+        assertTrue(listHtml.contains("passport-ui-polish.css(v='20261210-wide-363')"));
         assertTrue(pageRuntime.contains("PassportDetailEquipmentRuntime"));
         assertTrue(coreRuntime.contains("equipmentMediaRuntime.coverUrl"));
         assertTrue(equipmentRuntime.contains("passport-asset-card__visual-placeholder"));
@@ -62,7 +62,7 @@ class ObjectPassportWorkspaceUiSourceContractTest {
         assertTrue(equipmentRuntime.contains("expandedEquipmentTypeKeys"));
         assertTrue(equipmentRuntime.contains("const expandForSearch = Boolean(query)"));
         assertTrue(!equipmentRuntime.contains("media.photos.find"));
-        assertTrue(html.contains("/js/passport-detail-editor-runtime.js?v=20261006-modern-create-r12"));
+        assertTrue(html.contains("/js/passport-detail-editor-runtime.js?v=20261209-settings-359"));
         assertTrue(html.contains("/js/passport-detail-header-runtime.js?v=20261006-legacy-editor-removal-r1"));
         assertTrue(html.contains("/js/passport-detail-page-runtime.js?v=20261120-equipment-preview-r1"));
         assertTrue(html.contains("data-passport-tab=\"documents\""));
@@ -157,9 +157,9 @@ class ObjectPassportWorkspaceUiSourceContractTest {
         assertTrue(runtime.contains("firstPhoto(item)"));
         assertTrue(runtime.contains("data-it-equipment-action=\"preview-photo\""));
         assertTrue(runtime.contains("buildEquipmentHierarchy"));
-        assertTrue(settings.contains("/css/settings.css(v='20261125-user-status-menu-r1')"));
+        assertTrue(settings.contains("/css/settings.css(v='20261209-dialog-360')"));
         assertTrue(settings.contains("/js/equipment-media-runtime.js?v=20260922-01-272-s7"));
-        assertTrue(settings.contains("/js/settings-it-equipment-runtime.js?v=20261123-equipment-catalog-hierarchy-r2"));
+        assertTrue(settings.contains("/js/settings-it-equipment-runtime.js?v=20261209-settings-359"));
         assertTrue(settingsCatalogueScss.contains("Equipment catalogue media and lifecycle — 01-259 r4.4"));
     }
 

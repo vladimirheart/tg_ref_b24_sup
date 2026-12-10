@@ -56,7 +56,7 @@
 [data-ui-page='passports'].passports-list-page .passport-summary-chip,
 [data-ui-page='passports'].passports-list-page .passport-table,
 [data-ui-page='passports'].passports-list-page .passport-quick-search {
-  font-size: 0.86rem;
+  font-size: 0.9375rem;
 }
 
 [data-ui-page='passports'].passports-list-page .passport-summary-panel .small {
@@ -76,17 +76,17 @@
 [data-ui-page='passports'].passport-detail-page .passport-contact a,
 [data-ui-page='passports'].passport-detail-page .passport-asset-type,
 [data-ui-page='passports'].passport-detail-page .passport-asset-model {
-  font-size: 0.8rem;
+  font-size: 0.875rem;
 }
 
 [data-ui-page='passports'].passport-detail-page .passport-property__value,
 [data-ui-page='passports'].passport-detail-page .passport-contact strong,
 [data-ui-page='passports'].passport-detail-page .passport-asset-card__head h3 {
-  font-size: 0.88rem;
+  font-size: 0.9375rem;
 }
 
 [data-ui-page='passports'].passport-detail-page .passport-asset-card__quick > span {
-  font-size: 0.8rem;
+  font-size: 0.875rem;
 }
 
 [data-ui-page='passports'].passport-detail-page .passport-asset-card__quick small {
@@ -134,7 +134,7 @@
 [data-ui-page='passports'].passport-detail-page .passport-equipment-group__label {
   min-width: 0;
   overflow-wrap: anywhere;
-  font-size: 0.86rem;
+  font-size: 0.9375rem;
   font-weight: 800;
 }
 

@@ -12,10 +12,10 @@
 
 <th:block th:replace="~{fragments/ui-head :: uiHead}"></th:block>
 
-<link rel="stylesheet" th:href="@{/css/style.css(v='20261127-modules-330')}">
-<link rel="stylesheet" th:href="@{/css/app.css(v='20261209-dialog-360')}">
+<link rel="stylesheet" th:href="@{/css/style.css(v='20261210-wide-363')}">
+<link rel="stylesheet" th:href="@{/css/app.css(v='20261210-wide-363')}">
 <link rel="stylesheet" th:href="@{/css/sidebar.css(v='20261119-refined-r1')}">
-<link rel="stylesheet" th:href="@{/css/passport-ui-polish.css(v='20261005-01-280-r43')}">
+<link rel="stylesheet" th:href="@{/css/passport-ui-polish.css(v='20261210-wide-363')}">
 </head>
 <body class="with-sidebar sidebar-pinned passports-list-page" data-ui-page="passports">
 <div th:replace="~{fragments/navbar :: navbar('passports')}"></div>
@@ -33,10 +33,10 @@
                    placeholder="Поиск по всем полям"
                    aria-label="Поиск по паспортам объектов">
 
-            <button class="btn btn-outline-secondary passport-icon-action"
+            <button class="btn btn-outline-secondary ui-icon-button passport-icon-action"
                     id="passportsFiltersBtn"
                     type="button"
-                    title="Фильтры"
+                    data-ui-tooltip="Фильтры"
                     aria-label="Фильтры"
                     data-bs-toggle="modal"
                     data-bs-target="#passportsFiltersModal">
@@ -45,10 +45,10 @@
                 </svg>
             </button>
 
-            <a class="btn btn-primary passport-icon-action"
+            <a class="btn btn-outline-secondary ui-icon-button passport-icon-action"
                th:if="${canViewSettings}"
                th:href="@{/object-passports/new}"
-               title="Создать паспорт"
+               data-ui-tooltip="Создать паспорт"
                aria-label="Создать паспорт">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                     <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>

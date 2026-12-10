@@ -215,11 +215,11 @@
     display: flex;
     gap: 0.18rem;
     overflow-x: auto;
-    padding: 0.28rem;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
-    background: color-mix(in srgb, var(--surface-card) 94%, transparent);
-    backdrop-filter: blur(10px);
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid var(--color-border);
+    border-radius: 0;
+    background: var(--surface-page);
 }
 
 [data-ui-page='passports'].passport-detail-page .passport-workspace-tab {
@@ -229,17 +229,19 @@
     min-height: 34px;
     padding: 0.35rem 0.65rem;
     border: 0;
-    border-radius: var(--radius-md);
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
     background: transparent;
     color: var(--color-text-muted);
-    font-size: 0.8rem;
-    font-weight: 700;
+    font-size: 0.9375rem;
+    font-weight: 600;
     white-space: nowrap;
 }
 
 [data-ui-page='passports'].passport-detail-page .passport-workspace-tab:hover,
 [data-ui-page='passports'].passport-detail-page .passport-workspace-tab.is-active {
-    background: var(--surface-selected);
+    border-bottom-color: var(--primary);
+    background: transparent;
     color: var(--primary);
 }
 

@@ -1,5 +1,5 @@
 body[data-ui-page='incidents'] {
-  .incident-shell { max-width: 1800px; }
+  .incident-shell { max-width: none; }
   #incidentWorkbenchDetail { transition-property: none; }
   .incident-filter-grid { margin-bottom: 0; }
   .ops-section-card > .card-body:has(> #incidentFilters:not(.show):not(.collapsing)) { padding-top: 0; padding-bottom: 0; }
