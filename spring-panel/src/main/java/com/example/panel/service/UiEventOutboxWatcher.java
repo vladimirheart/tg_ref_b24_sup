@@ -85,10 +85,13 @@ public class UiEventOutboxWatcher {
                        ticket_user_id, ticket_public_id, ticket_scope_kind, ticket_business_id
                   FROM ui_event_outbox
                  WHERE id > ?
-                 ORDER BY id ASC
+                 ORDER BY id ASC LIMIT 200
                 """, (ResultSetExtractor<Void>) rs -> {
                 long maxSeen = afterId;
-                while (rs.next()) {
+                long deadline=System.nanoTime()+Duration.ofSeconds(2).toNanos();
+                int handled=0;
+                while ((handled==0 || System.nanoTime()<deadline) && rs.next()) {
+                    handled++;
                     long id = rs.getLong("id");
                     if (id > maxSeen) {
                         maxSeen = id;

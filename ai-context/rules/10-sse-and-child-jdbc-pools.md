@@ -64,3 +64,9 @@
 - RabbitMQ healthcheck сохраняет `rabbitmq-diagnostics -q ping` каждые 5 секунд.
   `RABBITMQ_CTL_ERL_ARGS='+S 1:1 +sbwt none +sbwtdcpu none +sbwtdio none'`
   задаётся только процессу диагностики. Не применять эти параметры к broker VM.
+
+## 01-377: граница доставки и ограничение прохода
+
+Shared-work membership/read gate допускает только быстрый coalesced snapshot enqueue, без SseEmitter.send. Snapshot reader повторяет текущие проверки, заканчивает JDBC transaction до отправки. Compatibility host без push может отправить только двухполевую invalidation без identity, после gate и вне внешней transaction. Отзыв прав и numeric account scope сохраняются.
+
+UI outbox читает до 200 записей и ограничивает проход двумя секундами между событиями. Последний обработанный ID фиксируется; хвост продолжается в следующем проходе. saveLongCursor не откатывает прогресс при запоздалой реплике. Явный авторизованный saveCursor для ручного reset/replay сохраняется. Эти меры не заменяют fencing/DB claim и отдельную приёмку многорепличных worker для всех workload.

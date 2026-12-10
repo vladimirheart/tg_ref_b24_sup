@@ -1,3 +1,4 @@
+@charset "UTF-8";
 /* Shared by Settings and the standalone user directory. */
 /* Shared permission editors. Keep role/user presentation here, using panel tokens. */
 .permissions-editor {

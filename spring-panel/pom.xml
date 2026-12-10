@@ -183,7 +183,8 @@
                     <loadPaths>
                         <loadPath>src/main/resources/scss</loadPath>
                     </loadPaths>
-                    <noCharset>true</noCharset>
+                    <!-- Match the checked-in UTF-8 CSS emitted by the pinned Sass compiler. -->
+                    <noCharset>false</noCharset>
                     <noSourceMap>true</noSourceMap>
                     <stopOnError>true</stopOnError>
                     <style>EXPANDED</style>

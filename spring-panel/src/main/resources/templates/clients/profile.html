@@ -9,7 +9,7 @@
     <th:block th:replace="~{fragments/ui-head :: uiHead}"></th:block>
     <link rel="stylesheet" th:href="@{/css/style.css(v='20261210-wide-363')}">
 	<link rel="stylesheet" th:href="@{/css/app.css(v='20261210-polish-366')}">
-	<link rel="stylesheet" th:href="@{/css/sidebar.css(v='20261119-refined-r1')}">
+	<link rel="stylesheet" th:href="@{/css/sidebar.css(v='20261210-audit-377')}">
     <script src="/js/common.js"></script>
 </head>
 <body class="with-sidebar sidebar-pinned" data-ui-page="clients">
@@ -59,6 +59,7 @@
                 <div class="client-profile-stats-grid">
                     <div class="client-profile-stat"><div class="client-profile-stat__label">Всего обращений</div><div class="client-profile-stat__value" th:text="${profile.stats.total}">0</div></div>
                     <div class="client-profile-stat"><div class="client-profile-stat__label">Решено</div><div class="client-profile-stat__value" th:text="${profile.stats.resolved}">0</div></div>
+                    <div class="client-profile-stat"><div class="client-profile-stat__label">Закрыто</div><div class="client-profile-stat__value" th:text="${profile.stats.total - profile.stats.resolved - profile.stats.pending}">0</div></div>
                     <div class="client-profile-stat"><div class="client-profile-stat__label">Ожидают</div><div class="client-profile-stat__value" th:text="${profile.stats.pending}">0</div></div>
                     <div class="client-profile-stat client-profile-stat--rating"><div class="client-profile-stat__label">Средняя оценка диалогов</div><div class="client-profile-stat__value"><span th:text="${profile.averageRating != null ? #numbers.formatDecimal(profile.averageRating, 1, 2) : '—'}">—</span><small class="text-muted"> / 5</small></div></div>
                     <div class="client-profile-stat client-profile-stat--time"><div class="client-profile-stat__label">Затрачено времени</div><div class="client-profile-stat__value" th:text="${profile.stats.formattedTime}">0 мин</div></div>
@@ -98,7 +99,7 @@
             </button>
         </div>
         <div id="clientAnalyticsCollapse" class="collapse">
-            <div class="card-body client-analytics" data-client-analytics>
+            <div class="card-body client-analytics" data-client-analytics th:attr="data-analytics-url=@{/api/clients/{id}/analytics(id=${profile.header.userId})}">
                 <form class="client-analytics-filters" data-client-analytics-filters>
                     <div><label class="form-label" for="clientAnalyticsFrom">Создано с (МСК)</label><input id="clientAnalyticsFrom" type="date" name="from" class="form-control"></div>
                     <div><label class="form-label" for="clientAnalyticsTo">по</label><input id="clientAnalyticsTo" type="date" name="to" class="form-control"></div>
@@ -113,12 +114,12 @@
     </div>
 
     <div class="card searchable-collapse client-profile-collapse">
-        <div class="card-header p-0"><button class="btn btn-link text-decoration-none collapsed client-profile-collapse-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#clientTicketsCollapse" aria-expanded="false">📋 Обращения клиента</button></div>
-        <div id="clientTicketsCollapse" class="collapse">
-            <div class="card-body" th:if="${!#lists.isEmpty(profile.tickets)}"><input type="search" class="form-control form-control-sm" id="clientTicketsSearch" placeholder="Поиск по обращениям"></div>
+        <div class="card-header p-0"><button class="btn btn-link text-decoration-none client-profile-collapse-toggle" th:classappend="${historyRequested == true} ? '' : 'collapsed'" type="button" data-bs-toggle="collapse" data-bs-target="#clientTicketsCollapse" th:attr="aria-expanded=${historyRequested == true}">📋 Обращения клиента</button></div>
+        <div id="clientTicketsCollapse" class="collapse" th:classappend="${historyRequested == true} ? 'show' : ''">
+            <form method="get" class="card-body d-flex gap-2" th:if="${profile.stats.total > 0}" th:action="@{/client/{id}(id=${profile.header.userId})} + '#clientTicketsCollapse'"><input type="search" class="form-control form-control-sm" id="clientTicketsSearch" name="ticket_q" th:value="${ticketQuery}" placeholder="Поиск по всем обращениям"><button class="btn btn-sm btn-outline-secondary ui-icon-button" type="submit" aria-label="Найти обращения" data-ui-tooltip="Найти обращения"><i class="bi bi-search" aria-hidden="true"></i></button></form>
             <div class="accordion client-profile-tickets-accordion" id="clientTicketsAccordion">
-                <div class="p-4 text-center text-muted" th:if="${#lists.isEmpty(profile.tickets)}">Обращения отсутствуют</div>
-                <div class="accordion-item" th:each="ticket, iter : ${profile.tickets}" data-client-analytics-ticket th:data-analytics-ticket-id="${ticket.ticketId}" th:data-analytics-channel-id="${ticket.channelId}" th:data-analytics-business="${ticket.business}" th:data-analytics-created-at="${ticket.createdAt}" th:data-analytics-resolved-at="${ticket.resolvedAt}" th:data-analytics-status="${ticket.status}" th:data-analytics-category="${ticket.category}" th:data-analytics-city="${ticket.city}" th:data-analytics-location="${ticket.locationName}" th:attr="data-search-value=${ticket.ticketId} + ' ' + ${ticket.requestNumber} + ' ' + ${ticket.problem} + ' ' + ${ticket.business} + ' ' + ${ticket.city} + ' ' + ${ticket.locationName} + ' ' + ${ticket.status} + ' ' + ${ticket.channelName}">
+                <div class="p-4 text-center text-muted" th:if="${#lists.isEmpty(historyTickets != null ? historyTickets : profile.tickets)}">Обращения отсутствуют</div>
+                <div class="accordion-item" th:each="ticket, iter : ${historyTickets != null ? historyTickets : profile.tickets}" th:attr="data-search-value=${ticket.ticketId} + ' ' + ${ticket.requestNumber} + ' ' + ${ticket.problem} + ' ' + ${ticket.business} + ' ' + ${ticket.city} + ' ' + ${ticket.locationName} + ' ' + ${ticket.status} + ' ' + ${ticket.channelName}">
                     <h2 class="accordion-header" th:attr="id='ticket-heading-' + ${iter.index}"><button class="accordion-button collapsed" type="button" th:attr="data-bs-target='#ticket-collapse-' + ${iter.index},aria-controls='ticket-collapse-' + ${iter.index}" data-bs-toggle="collapse" aria-expanded="false"><span class="client-ticket-summary"><strong class="client-ticket-number" th:text="${ticket.requestNumber != null and !#strings.isEmpty(ticket.requestNumber) ? '№ ' + ticket.requestNumber : ticket.ticketId}">—</strong><span class="client-ticket-business" th:text="${ticket.business} ?: '—'">—</span><span class="client-ticket-location"><span class="text-muted">Локация:</span><span th:text="${ticket.locationName != null and !#strings.isEmpty(ticket.locationName) ? ticket.locationName : (ticket.city != null ? ticket.city : '—')}">—</span></span></span></button></h2>
                     <div class="accordion-collapse collapse" th:attr="id='ticket-collapse-' + ${iter.index},aria-labelledby='ticket-heading-' + ${iter.index}" data-bs-parent="#clientTicketsAccordion">
                         <div class="accordion-body">
@@ -133,7 +134,11 @@
                     </div>
                 </div>
             </div>
-            <div class="text-muted small mt-3 px-4" id="clientTicketsEmpty" style="display: none;">Совпадений не найдено.</div>
+            <nav th:if="${history != null}" class="d-flex align-items-center justify-content-between gap-2 p-3" aria-label="Страницы обращений клиента">
+                <small class="text-muted" th:text="'Найдено: ' + ${history.total} + ' · ' + ${history.page} + ' / ' + ${history.pages}"></small>
+                <div class="d-flex gap-2"><a class="btn btn-sm btn-outline-secondary ui-icon-button" th:classappend="${history.page == 1} ? 'disabled' : ''" aria-label="Предыдущие обращения" data-ui-tooltip="Предыдущие обращения" th:href="@{/client/{id}(id=${profile.header.userId},ticket_page=${history.page - 1},ticket_q=${ticketQuery})} + '#clientTicketsCollapse'"><i class="bi bi-chevron-left" aria-hidden="true"></i></a>
+                <a class="btn btn-sm btn-outline-secondary ui-icon-button" th:classappend="${history.page == history.pages} ? 'disabled' : ''" aria-label="Следующие обращения" data-ui-tooltip="Следующие обращения" th:href="@{/client/{id}(id=${profile.header.userId},ticket_page=${history.page + 1},ticket_q=${ticketQuery})} + '#clientTicketsCollapse'"><i class="bi bi-chevron-right" aria-hidden="true"></i></a></div>
+            </nav>
         </div>
     </div>
 
@@ -726,73 +731,7 @@
         }
     };
 
-    const ticketsSearch = document.getElementById('clientTicketsSearch');
-    if (ticketsSearch) {
-        ticketsSearch.addEventListener('input', () => {
-            const query = ticketsSearch.value.trim().toLowerCase();
-            let visibleCount = 0;
-            document.querySelectorAll('#clientTicketsAccordion .accordion-item').forEach((item) => {
-                const haystack = (item.dataset.searchValue || '').toLowerCase();
-                const matches = !query || haystack.includes(query);
-                item.classList.toggle('d-none', !matches);
-                if (matches) {
-                    visibleCount += 1;
-                }
-            });
-            const emptyIndicator = document.getElementById('clientTicketsEmpty');
-            if (emptyIndicator) {
-                emptyIndicator.style.display = visibleCount ? 'none' : '';
-            }
-        });
-    }
-
-    function initSearch(inputId, selector, options = {}) {
-        const input = document.getElementById(inputId);
-        if (!input) return;
-        const items = Array.from(document.querySelectorAll(selector));
-        if (!items.length) return;
-
-        const groupContainers = {};
-        if (options.groupContainerSelector) {
-            document.querySelectorAll(options.groupContainerSelector).forEach((el) => {
-                const key = el.dataset.groupContainer;
-                if (key) groupContainers[key] = el;
-            });
-        }
-
-        const emptyIndicator = options.emptyIndicatorId ? document.getElementById(options.emptyIndicatorId) : null;
-
-        const applyFilter = () => {
-            const query = input.value.trim().toLowerCase();
-            let visibleCount = 0;
-            const visibleByGroup = {};
-            items.forEach((item) => {
-                const value = (item.dataset.searchValue || '').toLowerCase();
-                const groupKey = item.dataset.groupKey || '';
-                const matches = !query || value.includes(query);
-                item.classList.toggle('d-none', !matches);
-                if (matches) {
-                    visibleCount += 1;
-                    visibleByGroup[groupKey] = (visibleByGroup[groupKey] || 0) + 1;
-                }
-            });
-
-            Object.entries(groupContainers).forEach(([key, container]) => {
-                const hasVisible = (visibleByGroup[key] || 0) > 0;
-                container.classList.toggle('d-none', !hasVisible);
-            });
-
-            if (emptyIndicator) {
-                emptyIndicator.style.display = visibleCount ? 'none' : '';
-            }
-        };
-
-        input.addEventListener('input', applyFilter);
-        applyFilter();
-    }
-
-
 </script>
-<script src="/js/client-analytics.js?v=20261210-polish-366"></script>
+<script src="/js/client-analytics.js?v=20261210-audit-377"></script>
 </body>
 </html>

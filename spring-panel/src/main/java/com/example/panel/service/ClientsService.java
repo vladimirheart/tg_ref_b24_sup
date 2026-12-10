@@ -62,9 +62,12 @@ public class ClientsService {
         this.blacklistHistoryService = blacklistHistoryService;
     }
 
-    List<ClientProfileTicket> loadProfileTickets(long userId) {
-        return jdbcTemplate.query(
-            """
+    public record ClientTicketPage(List<ClientProfileTicket> items,long total,int page,int pages) {}
+    List<ClientProfileTicket> loadProfileTickets(long userId) { return loadProfileTicketPage(userId,1,"").items(); }
+    public ClientTicketPage loadProfileTicketPage(long userId,int requestedPage,String query) {
+        String sql="""
+            WITH roots AS (
+
                 SELECT
                     m.ticket_id,
                     m.group_msg_id AS request_number,
@@ -86,10 +89,21 @@ public class ClientsService {
                 LEFT JOIN tickets t ON m.ticket_id = t.ticket_id AND t.user_id = m.user_id
                     AND t.channel_id IS NOT DISTINCT FROM m.channel_id
                 LEFT JOIN channels c ON m.channel_id = c.id
-                WHERE m.user_id = ?
-                ORDER BY m.created_at DESC NULLS LAST
-                """,
-            (rs, rowNum) -> new ClientProfileTicket(
+                WHERE m.user_id = :user
+ AND (:query='' OR strpos(lower(concat_ws(' ',m.ticket_id,m.group_msg_id::text,m.problem,m.business,m.city,m.location_name,t.status)),lower(:query))>0)
+            ),bounds AS (SELECT count(*) AS total,CAST(GREATEST(1,CEIL(count(*)::numeric/20)) AS integer) AS pages,
+                CAST(LEAST(:page,GREATEST(1,CEIL(count(*)::numeric/20))) AS integer) AS page FROM roots),
+            page_rows AS (SELECT * FROM roots ORDER BY created_at DESC NULLS LAST,ticket_id COLLATE "C" LIMIT 20
+                OFFSET (SELECT (page-1)::bigint*20 FROM bounds))
+            SELECT bounds.*,p.* FROM bounds LEFT JOIN page_rows p ON TRUE ORDER BY p.created_at DESC NULLS LAST,p.ticket_id COLLATE "C"
+            """;
+        var args=new org.springframework.jdbc.core.namedparam.MapSqlParameterSource("user",userId).addValue("page",Math.max(1,requestedPage))
+            .addValue("query",query==null?"":query.strip());
+        return new org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate(jdbcTemplate).query(sql,args,rs->{
+            List<ClientProfileTicket> items=new ArrayList<>();long total=0;int page=1,pages=1;
+            while(rs.next()) {
+                total=rs.getLong("total");page=rs.getInt("page");pages=rs.getInt("pages");if(rs.getString("ticket_id")==null)continue;
+                items.add(new ClientProfileTicket(
                 rs.getString("ticket_id"),
                 rs.getString("request_number"),
                 rs.getString("business"),
@@ -105,10 +119,10 @@ public class ClientsService {
                 resolveChannelName(rs.getString("channel_name"), rs.getString("bot_name")),
                 rs.getObject("channel_id") != null ? rs.getLong("channel_id") : null,
                 profileDialogUrl(rs)
-            ),
-            userId
-        );
-
+            ));
+            }
+            return new ClientTicketPage(List.copyOf(items),total,page,pages);
+        });
     }
 
     private String profileDialogUrl(java.sql.ResultSet row) throws java.sql.SQLException {
@@ -130,96 +144,33 @@ public class ClientsService {
         return loadClientPage(blacklistFilter, statusFilter).clients();
     }
 
-    public record ClientListPage(List<ClientListItem> clients, long totalCount, long blacklistedCount) {}
+    public record ClientListPage(List<ClientListItem> clients, long totalCount, long blacklistedCount,
+                                 long filteredCount, int page, int pageSize, int totalPages) {
+        public ClientListPage(List<ClientListItem> clients,long totalCount,long blacklistedCount) {
+            this(clients,totalCount,blacklistedCount,clients.size(),1,20,1);
+        }
+    }
 
     public ClientListPage loadClientPage(String blacklistFilter, String statusFilter) {
-        List<ClientRow> baseRows = jdbcTemplate.query(
-            """
-                SELECT
-                    m.user_id,
-                    (
-                        SELECT latest_username.username
-                          FROM messages latest_username
-                         WHERE latest_username.user_id = m.user_id
-                           AND latest_username.username IS NOT NULL
-                           AND latest_username.username <> ''
-                         ORDER BY latest_username.created_at DESC NULLS LAST
-                         LIMIT 1
-                    ) AS username,
-                    (
-                        SELECT latest_client.client_name
-                          FROM messages latest_client
-                         WHERE latest_client.user_id = m.user_id
-                           AND latest_client.client_name IS NOT NULL
-                           AND latest_client.client_name <> ''
-                         ORDER BY latest_client.created_at DESC NULLS LAST
-                         LIMIT 1
-                    ) AS client_name,
-                    COUNT(*) AS ticket_count,
-                    MIN(m.created_at) AS first_contact,
-                    MAX(m.created_at) AS last_contact,
-                    (
-                        SELECT latest_channel.channel_id
-                          FROM messages latest_channel
-                         WHERE latest_channel.user_id = m.user_id
-                         ORDER BY latest_channel.created_at DESC NULLS LAST
-                         LIMIT 1
-                    ) AS channel_id
-                FROM messages m
-                WHERE m.user_id IS NOT NULL
-                GROUP BY m.user_id
-                ORDER BY last_contact DESC NULLS LAST
-                """,
-            (rs, rowNum) -> new ClientRow(
-                rs.getLong("user_id"),
-                rs.getString("username"),
-                rs.getString("client_name"),
-                rs.getLong("ticket_count"),
-                rs.getString("first_contact"),
-                rs.getString("last_contact"),
-                rs.getObject("channel_id") != null ? rs.getLong("channel_id") : null
-            )
-        );
+        return loadClientPage(blacklistFilter,statusFilter,"",1,20,"last","desc");
+    }
 
-        Map<String, BlacklistInfo> blacklistMap = loadBlacklistInfo();
-        Map<Long, String> statusMap = loadStatusInfo();
-        Map<Long, String> channelMap = loadChannelNames(baseRows);
-
-        List<ClientListItem> clients = new ArrayList<>();
-        for (ClientRow row : baseRows) {
-            BlacklistInfo blacklistInfo = blacklistMap.getOrDefault(
-                String.valueOf(row.userId()),
-                new BlacklistInfo(false, false)
-            );
-            String status = statusMap.get(row.userId());
-            String channelName = row.channelId() != null ? channelMap.get(row.channelId()) : null;
-            int totalMinutes = loadTotalMinutes(row.userId());
-            clients.add(new ClientListItem(
-                row.userId(),
-                row.username(),
-                row.clientName(),
-                channelName,
-                row.ticketCount(),
-                totalMinutes,
-                formatTimeDuration(totalMinutes),
-                formatTimestamp(row.firstContact()),
-                formatTimestamp(row.lastContact()),
-                status,
-                generatePanelId(row.userId()),
-                blacklistInfo.blacklisted(),
-                blacklistInfo.unblockRequested()
-            ));
+    public ClientListPage loadClientPage(String blacklist,String status,String query,int page,int size,String sort,String direction) {
+        String search=query==null?"":query.strip();
+        List<Long> publicIds=null;
+        // Compatibility search for the existing SHA-1 public label, without adding a database extension.
+        // Only this explicit public-label search reads the compact numeric identity index.
+        if(search.toUpperCase(java.util.Locale.ROOT).startsWith("CL-")) {
+            final String publicSearch=search.toUpperCase(java.util.Locale.ROOT);
+            publicIds=jdbcTemplate.queryForList("SELECT DISTINCT user_id FROM messages WHERE user_id IS NOT NULL",Long.class)
+                .stream().filter(id->generatePanelId(id).contains(publicSearch)).toList();
+            search="";
         }
-
-        long totalCount = clients.size();
-        long blacklistedCount = clients.stream().filter(ClientListItem::blacklisted).count();
-        if (StringUtils.hasText(blacklistFilter)) {
-            clients.removeIf(client -> !String.valueOf(client.blacklisted() ? 1 : 0).equals(blacklistFilter));
-        }
-        if (StringUtils.hasText(statusFilter)) {
-            clients.removeIf(client -> !statusFilter.equals(client.clientStatus()));
-        }
-        return new ClientListPage(clients, totalCount, blacklistedCount);
+        var result=ClientDirectoryQuery.load(jdbcTemplate,blacklist,status,search,publicIds,page,size,sort,direction);
+        var clients=result.rows().stream().map(row->new ClientListItem(row.userId(),row.username(),row.clientName(),row.channelName(),
+            row.ticketCount(),row.minutes(),formatTimeDuration(row.minutes()),formatTimestamp(row.firstContact()),formatTimestamp(row.lastContact()),
+            row.status(),generatePanelId(row.userId()),row.blacklisted(),row.unblockRequested())).toList();
+        return new ClientListPage(clients,result.total(),result.blacklisted(),result.filtered(),result.page(),result.size(),result.pages());
     }
 
     public Optional<ClientProfile> loadClientProfile(long userId) {
@@ -294,10 +245,11 @@ public class ClientsService {
             """
                 SELECT
                     COUNT(*) AS total,
-                    SUM(CASE WHEN t.status = 'resolved' THEN 1 ELSE 0 END) AS resolved,
-                    SUM(CASE WHEN t.status <> 'resolved' OR t.status IS NULL THEN 1 ELSE 0 END) AS pending
+                    SUM(CASE WHEN lower(trim(t.status)) = 'resolved' THEN 1 ELSE 0 END) AS resolved,
+                    SUM(CASE WHEN COALESCE(lower(trim(t.status)), 'pending') NOT IN ('resolved','closed') THEN 1 ELSE 0 END) AS pending
                 FROM messages m
-                LEFT JOIN tickets t ON m.ticket_id = t.ticket_id
+                LEFT JOIN tickets t ON m.ticket_id = t.ticket_id AND t.user_id = m.user_id
+                    AND t.channel_id IS NOT DISTINCT FROM m.channel_id
                 WHERE m.user_id = ?
                 """,
             rs -> {
@@ -328,9 +280,10 @@ public class ClientsService {
         String clientStatus = loadClientStatus(userId);
         List<ClientUsernameEntry> usernameHistory = loadUsernameHistory(userId);
         List<ClientBlacklistHistoryEntry> blacklistHistory = loadBlacklistHistory(userId);
-        List<ClientAnalyticsItem> categoryStats = buildCategoryStats(tickets);
-        List<ClientAnalyticsItem> locationStats = buildLocationStats(tickets);
-        List<ClientProfile.ClientPeriodComparison> periodComparisons = buildPeriodComparisons(tickets);
+        var aggregate=ClientAnalyticsQuery.load(jdbcTemplate,userId,null,null,"");
+        List<ClientAnalyticsItem> categoryStats=aggregate.categories();
+        List<ClientAnalyticsItem> locationStats=aggregate.locations();
+        List<ClientProfile.ClientPeriodComparison> periodComparisons=loadPeriodComparisons(userId);
         List<ClientPhoneEntry> phonesTelegram = loadClientPhones(userId, "telegram");
         List<ClientPhoneEntry> phonesManual = loadClientPhones(userId, "manual");
 
@@ -405,8 +358,29 @@ public class ClientsService {
         return history;
     }
 
-    private List<ClientProfile.ClientPeriodComparison> buildPeriodComparisons(List<ClientProfileTicket> tickets) {
-        return buildPeriodComparisons(tickets, ZonedDateTime.now(DEFAULT_ZONE));
+    public Map<String,Object> loadClientAnalytics(long userId,java.time.LocalDate from,java.time.LocalDate to,String query) {
+        var slice=ClientAnalyticsQuery.load(jdbcTemplate,userId,from,to,query);
+        Map<String,Object> result=new LinkedHashMap<>();result.put("total",slice.total());result.put("resolved",slice.resolved());
+        result.put("closed",slice.closed());result.put("active",slice.active());result.put("averageMinutes",slice.averageMinutes());
+        result.put("categories",slice.categories());result.put("locations",slice.locations());result.put("breakdownLimit",20);
+        return result;
+    }
+    private List<ClientProfile.ClientPeriodComparison> loadPeriodComparisons(long userId) {
+        var now=ZonedDateTime.now(ZoneId.of("Europe/Moscow"));
+        var starts=List.of(now.toLocalDate().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).atStartOfDay(now.getZone()),
+            now.toLocalDate().withDayOfMonth(1).atStartOfDay(now.getZone()),now.toLocalDate().withDayOfYear(1).atStartOfDay(now.getZone()));
+        List<ClientProfile.ClientPeriodComparison> result=new ArrayList<>();
+        for(int i=0;i<3;i++) {
+            var start=starts.get(i);var previousStart=i==0?start.minusWeeks(1):i==1?start.minusMonths(1):start.minusYears(1);
+            var previousEnd=i==0?now.minusWeeks(1):i==1?now.minusMonths(1):now.minusYears(1);
+            var current=ClientAnalyticsQuery.period(jdbcTemplate,userId,start.toInstant(),now.toInstant());
+            var previous=ClientAnalyticsQuery.period(jdbcTemplate,userId,previousStart.toInstant(),previousEnd.toInstant());
+            long currentTotal=current.values().stream().mapToLong(Long::longValue).sum(),previousTotal=previous.values().stream().mapToLong(Long::longValue).sum();
+            result.add(new ClientProfile.ClientPeriodComparison(List.of("wow","mom","yoy").get(i),List.of("WoW","MoM","YoY").get(i),
+                List.of("Неделя к неделе","Месяц к месяцу","Год к году").get(i),currentTotal,previousTotal,formatPeriodDelta(currentTotal,previousTotal),
+                resolvePeriodDeltaTone(currentTotal,previousTotal),formatPeriodRange(start,now),formatPeriodRange(previousStart,previousEnd),buildTypeComparisons(current,previous)));
+        }
+        return List.copyOf(result);
     }
 
     List<ClientProfile.ClientPeriodComparison> buildPeriodComparisons(List<ClientProfileTicket> tickets, ZonedDateTime now) {
@@ -589,43 +563,6 @@ public class ClientsService {
         return PERIOD_RANGE_FORMAT.format(start) + "–" + PERIOD_RANGE_FORMAT.format(end);
     }
 
-    private List<ClientAnalyticsItem> buildCategoryStats(List<ClientProfileTicket> tickets) {
-        Map<String, Long> counts = new HashMap<>();
-        for (ClientProfileTicket ticket : tickets) {
-            String value = ticket.category();
-            if (!StringUtils.hasText(value)) {
-                continue;
-            }
-            counts.merge(value.trim(), 1L, Long::sum);
-        }
-        return toAnalyticsList(counts);
-    }
-
-    private List<ClientAnalyticsItem> buildLocationStats(List<ClientProfileTicket> tickets) {
-        Map<String, Long> counts = new HashMap<>();
-        for (ClientProfileTicket ticket : tickets) {
-            String city = ticket.city() != null ? ticket.city().trim() : "";
-            String location = ticket.locationName();
-            String locationLabel = StringUtils.hasText(location) ? location.trim() : "Без названия";
-            String label = StringUtils.hasText(city) ? city + " — " + locationLabel : locationLabel;
-            counts.merge(label, 1L, Long::sum);
-        }
-        return toAnalyticsList(counts);
-    }
-
-    private List<ClientAnalyticsItem> toAnalyticsList(Map<String, Long> counts) {
-        if (counts.isEmpty()) {
-            return List.of();
-        }
-        return counts.entrySet().stream()
-            .sorted((a, b) -> {
-                int countCompare = Long.compare(b.getValue(), a.getValue());
-                return countCompare != 0 ? countCompare : a.getKey().compareToIgnoreCase(b.getKey());
-            })
-            .map(entry -> new ClientAnalyticsItem(entry.getKey(), entry.getValue()))
-            .toList();
-    }
-
     private int loadTotalMinutes(long userId) {
         List<TicketTimingRow> rows = jdbcTemplate.query(
             """
@@ -635,16 +572,19 @@ public class ClientsService {
                     t.resolved_at,
                     ch.first_response_time
                 FROM messages m
-                JOIN tickets t ON m.ticket_id = t.ticket_id
+                JOIN tickets t ON m.ticket_id = t.ticket_id AND t.user_id = m.user_id
+                    AND t.channel_id IS NOT DISTINCT FROM m.channel_id
                 LEFT JOIN (
-                    SELECT ticket_id, MIN(timestamp) AS first_response_time
+                    SELECT ticket_id, channel_id, MIN(timestamp) AS first_response_time
                     FROM chat_history
                     WHERE sender IS NOT NULL
                       AND TRIM(sender) <> ''
-                      AND LOWER(sender) NOT IN ('user', 'клиент', 'client', 'customer', 'пользователь')
-                    GROUP BY ticket_id
-                ) ch ON t.ticket_id = ch.ticket_id
+                      AND LOWER(TRIM(sender)) NOT IN ('user', 'клиент', 'client', 'customer', 'пользователь', 'system', 'bot', 'questionnaire')
+                    GROUP BY ticket_id, channel_id
+                ) ch ON t.ticket_id = ch.ticket_id AND t.channel_id IS NOT DISTINCT FROM ch.channel_id
                 WHERE m.user_id = ?
+                  AND 1=(SELECT count(*) FROM tickets collision WHERE collision.ticket_id=t.ticket_id
+                    AND collision.channel_id IS NOT DISTINCT FROM t.channel_id)
                 """,
             (rs, rowNum) -> new TicketTimingRow(
                 rs.getString("ticket_id"),
@@ -843,70 +783,6 @@ public class ClientsService {
         return stats;
     }
 
-    private Map<String, BlacklistInfo> loadBlacklistInfo() {
-        return jdbcTemplate.query(
-            "SELECT user_id, is_blacklisted, unblock_requested FROM client_blacklist",
-            rs -> {
-                Map<String, BlacklistInfo> map = new HashMap<>();
-                while (rs.next()) {
-                    map.put(
-                        rs.getString("user_id"),
-                        new BlacklistInfo(
-                            rs.getBoolean("is_blacklisted"),
-                            rs.getBoolean("unblock_requested")
-                        )
-                    );
-                }
-                return map;
-            }
-        );
-    }
-
-    private Map<Long, String> loadStatusInfo() {
-        return jdbcTemplate.query(
-            "SELECT user_id, status FROM client_statuses",
-            rs -> {
-                Map<Long, String> map = new HashMap<>();
-                while (rs.next()) {
-                    String status = rs.getString("status");
-                    if (StringUtils.hasText(status)) {
-                        map.put(rs.getLong("user_id"), status.trim());
-                    }
-                }
-                return map;
-            }
-        );
-    }
-
-    private Map<Long, String> loadChannelNames(List<ClientRow> rows) {
-        Set<Long> channelIds = new HashSet<>();
-        for (ClientRow row : rows) {
-            if (row.channelId() != null) {
-                channelIds.add(row.channelId());
-            }
-        }
-        if (channelIds.isEmpty()) {
-            return Map.of();
-        }
-
-        String placeholders = String.join(",", channelIds.stream().map(id -> "?").toList());
-        List<Object> params = new ArrayList<>(channelIds);
-        return jdbcTemplate.query(
-            "SELECT id, channel_name, bot_name FROM channels WHERE id IN (" + placeholders + ")",
-            rs -> {
-                Map<Long, String> map = new HashMap<>();
-                while (rs.next()) {
-                    map.put(
-                        rs.getLong("id"),
-                        resolveChannelName(rs.getString("channel_name"), rs.getString("bot_name"))
-                    );
-                }
-                return map;
-            },
-            params.toArray()
-        );
-    }
-
     private String resolveChannelName(String channelName, String botName) {
         if (StringUtils.hasText(channelName)) {
             return channelName.trim();
@@ -956,7 +832,7 @@ public class ClientsService {
     }
 
     private boolean isResolvedStatus(String status) {
-        return StringUtils.hasText(status) && "resolved".equalsIgnoreCase(status.trim());
+        return com.example.panel.model.clients.ClientTicketState.of(status).isCompleted();
     }
 
     private Instant parseInstant(String rawValue) {
@@ -1035,20 +911,6 @@ public class ClientsService {
     }
 
     private record ClientPeriodSlice(long total, Map<String, Long> types) {
-    }
-
-    private record ClientRow(
-        Long userId,
-        String username,
-        String clientName,
-        long ticketCount,
-        String firstContact,
-        String lastContact,
-        Long channelId
-    ) {
-    }
-
-    private record BlacklistInfo(boolean blacklisted, boolean unblockRequested) {
     }
 
     private record TicketTimingRow(

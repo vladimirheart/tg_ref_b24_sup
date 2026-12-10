@@ -33,8 +33,12 @@ import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(ClientsController.class)
 @AutoConfigureMockMvc
-@Import(NavigationService.class)
+@Import({NavigationService.class,ClientsControllerWebMvcTest.MethodSecurity.class})
 class ClientsControllerWebMvcTest {
+    @org.springframework.boot.test.context.TestConfiguration
+    @org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity
+    static class MethodSecurity {}
+
 
     @Autowired
     private MockMvc mockMvc;
@@ -98,6 +102,29 @@ class ClientsControllerWebMvcTest {
     }
 
     @Test
+    void boundedDirectoryRendersGlobalNavigationAndLoadingState() throws Exception {
+        var rows=java.util.stream.LongStream.rangeClosed(1,20).mapToObj(id->new ClientListItem(id,"user"+id,"Клиент "+id,"Telegram",1,60,"1 ч",
+            "10.12.2026 10:00","10.12.2026 11:00",null,"CL-"+id,false,false)).toList();
+        when(clientsService.loadClientPage(null,null)).thenReturn(new ClientsService.ClientListPage(rows,41,2,41,1,20,3));
+        when(sharedConfigService.loadSettings()).thenReturn(Map.of());when(permissionService.hasAuthority(any(),any())).thenReturn(false);
+        when(panelUserRepository.findByUsernameIgnoreCase("operator")).thenReturn(Optional.empty());
+        when(panelUserPhotoService.resolveUrl(any(),any())).thenReturn("/avatar_default.svg");
+        var html=mockMvc.perform(get("/clients").with(user("operator").authorities(()->"PAGE_CLIENTS")))
+            .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        assertThat(html).contains("clients-directory.js","clientDirectoryBusy","page=2","Страница 1 из 3");
+        Files.writeString(Path.of("target/audit-377-rendered-clients.html"),html);
+    }
+
+    @Test void analyticsUsesFullPopulationAndRequiresTheClientPagePermission() throws Exception {
+        when(clientsService.loadClientAnalytics(55,null,null,"")).thenReturn(Map.of("total",41,"closed",1,"active",0));
+        mockMvc.perform(get("/api/clients/55/analytics").with(user("operator").authorities(()->"PAGE_CLIENTS")))
+            .andExpect(status().isOk()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.total").value(41));
+        mockMvc.perform(get("/api/clients/55/analytics").with(user("other").authorities(()->"PAGE_DIALOGS"))).andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/clients/55/analytics").param("from","2026-12-03").param("to","2026-12-02")
+            .with(user("operator").authorities(()->"PAGE_CLIENTS"))).andExpect(status().isBadRequest());
+    }
+
+    @Test
     void profileRendersDirectNormalAndGeneralLinksWithoutInventingOrphanLinks() throws Exception {
         when(sharedConfigService.loadSettings()).thenReturn(Map.of());
         when(permissionService.hasAuthority(any(), any())).thenReturn(false);
@@ -122,6 +149,9 @@ class ClientsControllerWebMvcTest {
         Path capture = Path.of("target/298-rendered-profile.html");
         Files.createDirectories(capture.getParent());
         Files.writeString(capture,html);
+        var reopened=mockMvc.perform(get("/client/55").param("ticket_page","1").with(user("operator").authorities(()->"PAGE_CLIENTS")))
+            .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        assertThat(reopened).contains("id=\"clientTicketsCollapse\" class=\"collapse show\"").contains("#clientTicketsCollapse");
     }
 
     private ClientProfileTicket profileTicket(String id,String number,String url) {

@@ -42,13 +42,13 @@ class ClientsServiceTest {
     void loadClientsUsesLatestUsernameWithoutViolatingPostgresGroupByRules() {
         jdbcTemplate.update("INSERT INTO channels(id, channel_name) VALUES (?, ?)", 7L, "Telegram");
         jdbcTemplate.update(
-                "INSERT INTO tickets(ticket_id, status, resolved_at) VALUES (?, ?, ?)",
+                "INSERT INTO tickets(ticket_id, status, resolved_at, user_id, channel_id) VALUES (?, ?, ?,55,7)",
                 "T-100",
                 "resolved",
                 "2026-04-21T10:45:00Z"
         );
         jdbcTemplate.update(
-                "INSERT INTO tickets(ticket_id, status, resolved_at) VALUES (?, ?, ?)",
+                "INSERT INTO tickets(ticket_id, status, resolved_at, user_id, channel_id) VALUES (?, ?, ?,55,7)",
                 "T-101",
                 "pending",
                 null
@@ -79,8 +79,8 @@ class ClientsServiceTest {
         );
         jdbcTemplate.update(
                 """
-                INSERT INTO chat_history(ticket_id, sender, timestamp)
-                VALUES (?, ?, ?)
+                INSERT INTO chat_history(ticket_id, sender, timestamp,channel_id)
+                VALUES (?, ?, ?,7)
                 """,
                 "T-100",
                 "operator",
@@ -212,6 +212,52 @@ class ClientsServiceTest {
         );
     }
 
+    @Test
+    void automaticallyClosedTicketIsNotPendingOrSuccessfullyResolved() {
+        jdbcTemplate.update("INSERT INTO channels(id,channel_name,platform) VALUES(7,'Telegram','telegram')");
+        jdbcTemplate.update("INSERT INTO tickets(ticket_id,user_id,channel_id,status,resolved_at) VALUES('AUTO',55,7,'closed','2026-12-01T10:00:00Z')");
+        jdbcTemplate.update("INSERT INTO messages(ticket_id,user_id,channel_id,created_at) VALUES('AUTO',55,7,'2026-12-01T09:00:00Z')");
+        var stats=service.loadClientProfile(55).orElseThrow().stats();
+        assertThat(stats.total()).isEqualTo(1);
+        assertThat(stats.resolved()).isZero();
+        assertThat(stats.pending()).isZero();
+    }
+
+    @Test
+    void profileCountsDoNotMultiplyAnOpaqueIdOwnedByAnotherClient() {
+        jdbcTemplate.execute("ALTER TABLE tickets DROP CONSTRAINT tickets_pkey");
+        jdbcTemplate.update("INSERT INTO channels(id,channel_name,platform) VALUES(7,'Telegram','telegram'),(8,'MAX','max')");
+        jdbcTemplate.update("INSERT INTO tickets(ticket_id,user_id,channel_id,status) VALUES('SAME',55,7,'resolved'),('SAME',66,8,'pending')");
+        jdbcTemplate.update("INSERT INTO messages(ticket_id,user_id,channel_id,created_at) VALUES('SAME',55,7,'2026-12-01T09:00:00Z')");
+        var stats=service.loadClientProfile(55).orElseThrow().stats();
+        assertThat(stats.total()).isEqualTo(1);
+        assertThat(stats.resolved()).isEqualTo(1);
+        assertThat(stats.pending()).isZero();
+    }
+
+    @Test
+    void boundedHistoryAndDateAnalyticsCountAllFortyOneTickets() {
+        jdbcTemplate.update("INSERT INTO channels(id,channel_name,platform) VALUES(7,'Telegram','telegram')");
+        jdbcTemplate.update("INSERT INTO tickets(ticket_id,user_id,channel_id,status,resolved_at) SELECT 'P-'||n,55,7,CASE WHEN n=41 THEN 'closed' ELSE 'resolved' END,'2026-12-02T10:00:00Z' FROM generate_series(1,41) n");
+        jdbcTemplate.update("INSERT INTO messages(ticket_id,user_id,channel_id,created_at,category) SELECT 'P-'||n,55,7,'2026-12-02T09:00:00Z','billing' FROM generate_series(1,41) n");
+        var profile=service.loadClientProfile(55).orElseThrow();
+        assertThat(profile.tickets()).hasSize(20);assertThat(profile.stats().total()).isEqualTo(41);
+        assertThat(service.loadProfileTicketPage(55,999,"").items()).hasSize(1);
+        assertThat(service.loadProfileTicketPage(55,1,"P-41").items()).hasSize(1);
+        var analytics=service.loadClientAnalytics(55,java.time.LocalDate.of(2026,12,2),java.time.LocalDate.of(2026,12,2),"billing");
+        assertThat(analytics).containsEntry("total",41L).containsEntry("resolved",40L).containsEntry("closed",1L).containsEntry("active",0L);
+        assertThat(service.loadClientAnalytics(55,java.time.LocalDate.of(2026,12,3),null,"")).containsEntry("total",0L);
+    }
+
+    @Test void systemMessagesAndOtherChannelsDoNotInflateProfileWorkTime() {
+        jdbcTemplate.update("INSERT INTO channels(id,channel_name,platform) VALUES(7,'Telegram','telegram')");
+        jdbcTemplate.update("INSERT INTO tickets(ticket_id,user_id,channel_id,status,resolved_at) VALUES('WORK',55,7,'closed','2026-12-01T10:00:00Z')");
+        jdbcTemplate.update("INSERT INTO messages(ticket_id,user_id,channel_id,created_at) VALUES('WORK',55,7,'2026-12-01T08:00:00Z')");
+        jdbcTemplate.update("INSERT INTO chat_history(ticket_id,channel_id,sender,timestamp) VALUES('WORK',7,'system','2026-12-01T08:00:00Z'),('WORK',7,'operator','2026-12-01T09:00:00Z'),('WORK',8,'operator','2026-11-01T09:00:00Z')");
+        assertThat(service.loadClientProfile(55).orElseThrow().stats().totalMinutes()).isEqualTo(60);
+        assertThat(service.loadClientPage(null,null).clients().getFirst().totalMinutes()).isEqualTo(60);
+    }
+
     private void createSchema() {
         jdbcTemplate.execute("""
                 CREATE TABLE messages (
@@ -245,6 +291,7 @@ class ClientsServiceTest {
                 """);
         jdbcTemplate.execute("""
                 CREATE TABLE chat_history (
+                    channel_id BIGINT,
                     id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
                     ticket_id VARCHAR(120),
                     sender VARCHAR(120),

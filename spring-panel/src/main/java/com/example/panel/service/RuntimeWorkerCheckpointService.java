@@ -75,8 +75,16 @@ public class RuntimeWorkerCheckpointService {
         ));
     }
 
+    /** A delayed replica must never rewind an append-only worker. Explicit operator resets use saveCursor. */
     public void saveLongCursor(String workerKey, long cursor) {
-        saveCursor(workerKey, Long.toString(Math.max(0L, cursor)));
+        if(!StringUtils.hasText(workerKey))return;
+        jdbcTemplate.update("""
+            INSERT INTO runtime_worker_checkpoints(worker_key,cursor_text,updated_at) VALUES(?,?,CURRENT_TIMESTAMP)
+            ON CONFLICT(worker_key) DO UPDATE SET cursor_text=GREATEST(
+                CASE WHEN runtime_worker_checkpoints.cursor_text ~ '^[0-9]{1,19}$'
+                    THEN LEAST(runtime_worker_checkpoints.cursor_text::numeric,9223372036854775807::numeric)
+                    ELSE 0 END,EXCLUDED.cursor_text::numeric)::text,updated_at=CURRENT_TIMESTAMP
+            """,workerKey.trim(),Long.toString(Math.max(0L,cursor)));
     }
 
     public void saveCursor(String workerKey, String cursorText) {

@@ -32,6 +32,18 @@ function ReadRepo([string]$RelativePath) {
     return [System.IO.File]::ReadAllText($path)
 }
 
+function Get-CssSnapshot {
+    $snapshot = @{}
+    $cssRoot = Join-Path $root 'spring-panel/src/main/resources/static/css'
+    foreach ($file in Get-ChildItem -LiteralPath $cssRoot -Filter '*.css' -Recurse -File) {
+        $text = [System.IO.File]::ReadAllText($file.FullName).Replace("`r`n", "`n").Replace("`r", "`n")
+        $hash = [System.Security.Cryptography.SHA256]::Create()
+        try { $snapshot[$file.FullName] = [BitConverter]::ToString($hash.ComputeHash([Text.Encoding]::UTF8.GetBytes($text))) }
+        finally { $hash.Dispose() }
+    }
+    return $snapshot
+}
+
 function Has([string]$Text, [string]$Needle, [string]$Label) {
     if ($null -eq $Text) { return }
     if ($Text.Contains($Needle)) { Pass $Label } else { Fail "$Label (missing marker)" }
@@ -188,6 +200,7 @@ if (-not $SkipBuild) {
     if (-not (Test-Path -LiteralPath $mvnw)) {
         Fail 'spring-panel\mvnw.cmd missing'
     } else {
+        $cssBefore = Get-CssSnapshot
         Push-Location $panelDir
         try {
             & $mvnw -q generate-resources
@@ -203,8 +216,12 @@ if (-not $SkipBuild) {
             Pop-Location
         }
 
-        $cssDiff = Git @('diff', '--exit-code', '--', 'spring-panel/src/main/resources/static/css')
-        if ($cssDiff.Code -eq 0) { Pass 'Generated CSS is in sync' } else { Fail 'Generated CSS drift detected' }
+        $cssAfter = Get-CssSnapshot
+        $cssStable = $cssBefore.Count -eq $cssAfter.Count
+        foreach ($key in $cssBefore.Keys) {
+            if (-not $cssAfter.ContainsKey($key) -or $cssAfter[$key] -ne $cssBefore[$key]) { $cssStable = $false }
+        }
+        if ($cssStable) { Pass 'Generated CSS is reproducible from the proposed source' } else { Fail 'Generated CSS drift detected' }
     }
 } else {
     Write-Host '[SKIP] Maven build checks'
@@ -222,6 +239,13 @@ if ($failures.Count -gt 0) {
 }
 
 Write-Host ''
+if (-not $SkipBuild) {
+    & (Join-Path $PSScriptRoot 'audit-regression-377.ps1')
+    if ($LASTEXITCODE -ne 0) { throw 'Audit regression gate failed.' }
+} else {
+    Write-Host '[SKIP] Regression execution: this is an intermediate source check, not release acceptance.'
+}
+
 Write-Host 'Release-readiness gate PASSED.'
 Write-Host 'Manual smoke remains: light/dark, 1366/1920/mobile, Dialogs media/reply/drop/paste/emoji, Settings resize/nested modals, Dashboard widgets, offline hard refresh.'
 exit 0

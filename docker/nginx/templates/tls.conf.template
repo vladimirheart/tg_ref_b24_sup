@@ -15,6 +15,9 @@ server {
         return 200 "ok\n";
     }
 
+    # Scrape is restricted to the private service network.
+    location ~ "^/actuator/(?:prometheus|info)(?:[;/]|$)" { return 404; }
+
     location / {
         return 301 https://$host$request_uri;
     }
@@ -78,6 +81,9 @@ server {
         proxy_next_upstream_tries 3;
         proxy_pass http://panel_web;
     }
+
+    # Scrape is restricted to the private service network.
+    location ~ "^/actuator/(?:prometheus|info)(?:[;/]|$)" { return 404; }
 
     location / {
         proxy_http_version 1.1;

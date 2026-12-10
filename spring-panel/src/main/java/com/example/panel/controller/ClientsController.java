@@ -43,10 +43,21 @@ public class ClientsController {
     public String clients(Authentication authentication,
                           @RequestParam(name = "blacklist", required = false) String blacklistFilter,
                           @RequestParam(name = "client_status", required = false) String statusFilter,
+                          @RequestParam(name = "q", defaultValue = "") String query,
+                          @RequestParam(name = "page", defaultValue = "1") int requestedPage,
+                          @RequestParam(name = "size", defaultValue = "20") int pageSize,
+                          @RequestParam(name = "sort", defaultValue = "last") String sort,
+                          @RequestParam(name = "direction", defaultValue = "desc") String direction,
                           Model model) {
         navigationService.enrich(model, authentication);
         try {
-            ClientsService.ClientListPage page = clientsService.loadClientPage(blacklistFilter, statusFilter);
+            ClientsService.ClientListPage page = query.isBlank() && requestedPage == 1 && pageSize == 20 && "last".equals(sort) && "desc".equals(direction)
+                ? clientsService.loadClientPage(blacklistFilter, statusFilter)
+                : clientsService.loadClientPage(blacklistFilter,statusFilter,query,requestedPage,pageSize,sort,direction);
+            model.addAttribute("directory",page);
+            model.addAttribute("clientQuery",query);
+            model.addAttribute("clientSort",sort);
+            model.addAttribute("clientDirection",direction);
             List<ClientListItem> clients = page.clients();
             model.addAttribute("clients", clients);
             model.addAttribute("totalClients", page.totalCount());
@@ -68,6 +79,9 @@ public class ClientsController {
     @PreAuthorize("hasAuthority('PAGE_CLIENTS')")
     public String clientProfile(@PathVariable("userId") long userId,
                                 Authentication authentication,
+                                jakarta.servlet.http.HttpServletRequest request,
+                                @RequestParam(name="ticket_page",defaultValue="1") int ticketPage,
+                                @RequestParam(name="ticket_q",defaultValue="") String ticketQuery,
                                 Model model) {
         navigationService.enrich(model, authentication);
         Optional<ClientProfile> profile = clientsService.loadClientProfile(userId);
@@ -75,10 +89,27 @@ public class ClientsController {
             return "redirect:/clients";
         }
         model.addAttribute("profile", profile.get());
+        var history=ticketPage==1&&ticketQuery.isBlank()
+            ? new ClientsService.ClientTicketPage(profile.get().tickets(),profile.get().stats().total(),1,Math.max(1,(profile.get().stats().total()+19)/20))
+            : clientsService.loadProfileTicketPage(userId,ticketPage,ticketQuery);
+        model.addAttribute("history",history);model.addAttribute("historyTickets",history.items());model.addAttribute("ticketQuery",ticketQuery);
+        model.addAttribute("historyRequested",request.getParameterMap().containsKey("ticket_page")||request.getParameterMap().containsKey("ticket_q"));
         Map<String, Object> settings = sharedConfigService.loadSettings();
         model.addAttribute("clientStatuses", resolveClientStatusOptions(settings, profile.get()));
         model.addAttribute("clientStatusColors", settings.getOrDefault("client_status_colors", Map.of()));
         return "clients/profile";
+    }
+
+    @GetMapping("/api/clients/{userId}/analytics")
+    @org.springframework.web.bind.annotation.ResponseBody
+    @PreAuthorize("hasAuthority('PAGE_CLIENTS')")
+    public Map<String,Object> analytics(@PathVariable long userId,
+            @RequestParam(required=false) @org.springframework.format.annotation.DateTimeFormat(iso=org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate from,
+            @RequestParam(required=false) @org.springframework.format.annotation.DateTimeFormat(iso=org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate to,
+            @RequestParam(defaultValue="") String q) {
+        if(from!=null&&to!=null&&from.isAfter(to))throw new org.springframework.web.server.ResponseStatusException(
+            org.springframework.http.HttpStatus.BAD_REQUEST,"Дата окончания должна быть не раньше начала.");
+        return clientsService.loadClientAnalytics(userId,from,to,q);
     }
 
     private List<String> resolveClientStatusOptions(Map<String, Object> settings, ClientProfile profile) {

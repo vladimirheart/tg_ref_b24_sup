@@ -259,9 +259,18 @@ public class UiEventStreamService {
                     ||!(payload.get("sharedRecipientId") instanceof String recipientId)
                     ||!objectId.matches("[1-9][0-9]*")||!recipientId.matches("[1-9][0-9]*")
                     ||Long.parseLong(recipientId)!=recipient.userId())return;
-                var publicPayload=Map.<String,Object>of("reason","shared_work_changed","emittedAt",nowUtc());
-                sharedWorkAccess.deliverIfReadable(SharedWorkAccessService.Kind.valueOf(kind),Long.parseLong(objectId),
-                    recipient.userId(),recipient.username(),()->sendToEmitter(recipient,emitter,eventName,publicPayload,null));
+                // Only a bounded, coalesced enqueue runs under the membership transaction.
+                // The existing snapshot reader rechecks current access; its JDBC transaction ends before SSE I/O.
+                if(notificationPush!=null) {
+                    sharedWorkAccess.deliverIfReadable(SharedWorkAccessService.Kind.valueOf(kind),Long.parseLong(objectId),
+                        recipient.userId(),recipient.username(),()->notificationPush.request(recipient));
+                } else if(!org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive()
+                        && sharedWorkAccess.deliverIfReadable(SharedWorkAccessService.Kind.valueOf(kind),Long.parseLong(objectId),
+                            recipient.userId(),recipient.username(),()->{})) {
+                    // Compatibility hosts without snapshot push may send only an identity-free invalidation,
+                    // after the read-gate transaction has ended. Never send it under an outer transaction.
+                    sendToEmitter(recipient,emitter,eventName,Map.of("reason","shared_work_changed","emittedAt",nowUtc()),null);
+                }
             }catch(IllegalArgumentException invalid){return;}
             return;
         }

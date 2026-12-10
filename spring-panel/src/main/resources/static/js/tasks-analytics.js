@@ -23,6 +23,8 @@
   let savedViewsLoaded = false;
   let savedViews = [];
   let loading = false;
+  let requestedGeneration = 0;
+  let pendingReload = false;
 
   function escapeHtml(value) {
     return String(value ?? '')
@@ -291,19 +293,23 @@
   }
 
   async function loadAnalytics() {
-    if (loading || view.hidden) return;
+    const generation = ++requestedGeneration;
+    if (view.hidden) return;
+    if (loading) { pendingReload = true; return; }
     loading = true;
     clearError();
     try {
       ensureDefaultPeriod();
       await Promise.all([loadProjects(), loadSavedViews()]);
+      if (generation !== requestedGeneration) return;
       const query = currentQuery();
       const payload = await httpJson(`/api/task-analytics?${query.toString()}`);
-      render(payload);
+      if (generation === requestedGeneration) render(payload);
     } catch (error) {
-      showError(error);
+      if (generation === requestedGeneration) showError(error);
     } finally {
       loading = false;
+      if (pendingReload) { pendingReload = false; void loadAnalytics(); }
     }
   }
 

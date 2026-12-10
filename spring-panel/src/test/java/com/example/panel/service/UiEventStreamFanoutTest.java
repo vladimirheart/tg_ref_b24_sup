@@ -45,6 +45,26 @@ class UiEventStreamFanoutTest {
         verify(push,org.mockito.Mockito.times(2)).request(new UiEventRecipient(7,"operator",3));
     }
 
+    @Test void sharedWorkRefreshQueuesSnapshotUnderReadGateAndDoesNotSendBytes() {
+        var service=new UiEventStreamService(mock(UiEventFanoutPublisher.class),uniqueTicketGuard(),mock(UiEventTicketAccessService.class));
+        var access=mock(SharedWorkAccessService.class);var push=mock(NotificationPushService.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(service,"sharedWorkAccess",access);
+        org.springframework.test.util.ReflectionTestUtils.setField(service,"notificationPush",push);
+        var principal=new com.example.panel.security.PanelUserPrincipal(7,"operator","test",true,java.util.List.of(),3);
+        var auth=org.springframework.security.authentication.UsernamePasswordAuthenticationToken.authenticated(principal,null,principal.getAuthorities());
+        var emitter=service.connect(auth);org.mockito.Mockito.clearInvocations(push);
+        int before=((java.util.Set<?>)org.springframework.test.util.ReflectionTestUtils.getField(emitter,"earlySendAttempts")).size();
+        var envelope=new UiEventFanoutEnvelope("event","instance","operator","notifications_changed",Map.of("sharedWorkKind","TASK","sharedWorkId","42","sharedRecipientId","7"));
+        when(access.deliverIfReadable(eq(SharedWorkAccessService.Kind.TASK),eq(42L),eq(7L),eq("operator"),any()))
+            .thenAnswer(call->{((Runnable)call.getArgument(4)).run();return true;});
+        service.deliverFanoutEvent(envelope);
+        verify(push).request(new UiEventRecipient(7,"operator",3));
+        assertThat(((java.util.Set<?>)org.springframework.test.util.ReflectionTestUtils.getField(emitter,"earlySendAttempts")).size()).isEqualTo(before);
+        org.mockito.Mockito.clearInvocations(push);
+        when(access.deliverIfReadable(eq(SharedWorkAccessService.Kind.TASK),eq(42L),eq(7L),eq("operator"),any())).thenReturn(false);
+        service.deliverFanoutEvent(envelope);org.mockito.Mockito.verifyNoInteractions(push);
+    }
+
     @Test
     void dialogsChangedUsesDistributedFanoutEnvelope() {
         UiEventFanoutPublisher publisher = mock(UiEventFanoutPublisher.class);

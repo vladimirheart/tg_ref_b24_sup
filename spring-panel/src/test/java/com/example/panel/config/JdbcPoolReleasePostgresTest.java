@@ -14,13 +14,31 @@ import org.springframework.orm.jpa.vendor.HibernateJpaVendorAdapter;
 import org.springframework.transaction.support.*;
 
 /** Native isolated PG: real OSIV/JPA -> independent session transaction, beyond pool concurrency. */
-@EnabledIfSystemProperty(named="r326.jdbc",matches="jdbc:postgresql://127.0.0.1:.*?/r326_test")
 class JdbcPoolReleasePostgresTest {
+    private static org.testcontainers.containers.PostgreSQLContainer<?> owned;
+    private static String jdbcUrl,nonce,password;
+    @org.junit.jupiter.api.BeforeAll static void isolatedDatabase() {
+        jdbcUrl=System.getProperty("r326.jdbc");nonce=System.getProperty("r326.nonce");
+        if(jdbcUrl==null) {
+            owned=new org.testcontainers.containers.PostgreSQLContainer<>(org.testcontainers.utility.DockerImageName.parse("postgres:16-alpine"))
+                .withDatabaseName("r326_test").withUsername("r326_test").withPassword(java.util.UUID.randomUUID().toString());
+            owned.start();jdbcUrl=owned.getJdbcUrl();password=owned.getPassword();nonce=java.util.UUID.randomUUID().toString().replace("-","");
+            var jdbc=new org.springframework.jdbc.core.JdbcTemplate(new DriverManagerDataSource(jdbcUrl,"r326_test",password));
+            jdbc.execute("CREATE TABLE r326_owner(nonce text NOT NULL)");jdbc.update("INSERT INTO r326_owner VALUES(?)",nonce);
+        } else {
+            if(!jdbcUrl.matches("jdbc:postgresql://127\\.0\\.0\\.1:[0-9]+/r326_test") || nonce==null || !nonce.matches("[a-f0-9]{32}"))
+                throw new IllegalArgumentException("Only the nonce-owned isolated test database is accepted");
+            int port=java.net.URI.create(jdbcUrl.substring(5)).getPort();
+            if(port<=1024||port==5432)throw new IllegalArgumentException("Disposable port required");
+        }
+    }
+    @org.junit.jupiter.api.AfterAll static void closeOwnedDatabase() {if(owned!=null)owned.stop();}
+
     @Test void notificationJitIsLocalToTheReadTransaction() {
         try(var ds=new HikariDataSource()){
-            ds.setJdbcUrl(System.getProperty("r326.jdbc"));ds.setUsername("r326_test");ds.setMaximumPoolSize(1);
+            ds.setJdbcUrl(jdbcUrl);ds.setUsername("r326_test");ds.setPassword(password);ds.setMaximumPoolSize(1);
             var jdbc=new org.springframework.jdbc.core.JdbcTemplate(ds);
-            assertThat(jdbc.queryForObject("SELECT nonce FROM r326_owner",String.class)).isEqualTo(System.getProperty("r326.nonce"));
+            assertThat(jdbc.queryForObject("SELECT nonce FROM r326_owner",String.class)).isEqualTo(nonce);
             var repository=org.mockito.Mockito.mock(com.example.panel.repository.NotificationRepository.class);
             org.mockito.Mockito.when(repository.findVisiblePage(org.mockito.ArgumentMatchers.anyString(),
                 org.mockito.ArgumentMatchers.anyBoolean(),org.mockito.ArgumentMatchers.any(org.springframework.data.domain.Pageable.class)))
@@ -38,10 +56,10 @@ class JdbcPoolReleasePostgresTest {
         String mode=yaml.getObject().getProperty("spring.jpa.properties.hibernate.connection.handling_mode");
         assertThat(mode).isEqualTo("DELAYED_ACQUISITION_AND_HOLD");
         for(int poolSize:new int[]{6,15})try(var ds=new HikariDataSource()){
-            ds.setJdbcUrl(System.getProperty("r326.jdbc"));ds.setUsername("r326_test");
+            ds.setJdbcUrl(jdbcUrl);ds.setUsername("r326_test");ds.setPassword(password);
             ds.setMaximumPoolSize(poolSize);ds.setMinimumIdle(0);ds.setConnectionTimeout(5000);
             var jdbc=new org.springframework.jdbc.core.JdbcTemplate(ds);
-            assertThat(jdbc.queryForObject("SELECT nonce FROM r326_owner",String.class)).isEqualTo(System.getProperty("r326.nonce"));
+            assertThat(jdbc.queryForObject("SELECT nonce FROM r326_owner",String.class)).isEqualTo(nonce);
             if(jdbc.queryForObject("SELECT to_regclass('spring_session') IS NULL",Boolean.class))
                 new org.springframework.jdbc.datasource.init.ResourceDatabasePopulator(
                     new ClassPathResource("org/springframework/session/jdbc/schema-postgresql.sql")).execute(ds);

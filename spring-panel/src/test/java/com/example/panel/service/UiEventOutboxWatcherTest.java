@@ -136,6 +136,20 @@ class UiEventOutboxWatcherTest {
         assertThat(fixture.checkpoint.readLongCursor("ui-event-outbox-watch")).isEqualTo(Optional.of(11L));
     }
 
+    @Test void boundedPassResumesWithoutLosingTheTail() {
+        var fixture=new WatcherFixture();fixture.jdbc.update("INSERT INTO tickets(user_id,ticket_id) VALUES(1,'T-BATCH')");
+        fixture.jdbc.update("""
+            INSERT INTO ui_event_outbox(id,event_type,ticket_id,channel_id,message_text,message_type,rating,ticket_user_id,ticket_public_id,ticket_scope_kind)
+            SELECT n,'feedback_created',owner.ticket_id,9,'message','text',5,owner.user_id,owner.ticket_public_id,'UNRESOLVED'
+            FROM tickets owner CROSS JOIN generate_series(1,401) n
+            """);
+        fixture.watcher.watch();
+        long first=fixture.checkpoint.readLongCursor("ui-event-outbox-watch").orElseThrow();assertThat(first).isBetween(1L,200L);
+        for(int i=0;i<20&&fixture.checkpoint.readLongCursor("ui-event-outbox-watch").orElseThrow()<401;i++)fixture.watcher.watch();
+        assertThat(fixture.checkpoint.readLongCursor("ui-event-outbox-watch")).contains(401L);
+        org.mockito.Mockito.verify(fixture.events,org.mockito.Mockito.times(401)).handleScopedFeedbackCreated(fixture.scope("T-BATCH"),5);
+    }
+
     private static final class WatcherFixture {
         private final JdbcTemplate jdbc = PostgresqlJdbcTestSupport.freshJdbcTemplate("ui_outbox_guard");
         private final DialogRealtimeEventService events = mock(DialogRealtimeEventService.class);
