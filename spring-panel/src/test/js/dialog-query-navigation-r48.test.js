@@ -76,7 +76,7 @@ assert.equal(resolveLocationTicket(), exactId);
   const elements={clientHistoryMeta:{},clientHistoryOpenDialog:link,clientHistoryMessages:{}};
   const window={},requests=[],pending=new Map(),rendered=[];
   const start=profile.indexOf('    let clientHistoryModalInstance = null;');
-  const end=profile.indexOf('    const ticketsSearch',start);
+  const end=profile.indexOf('\n</script>',start);
   assert(start>=0&&end>start);
   vm.runInNewContext(profile.slice(start,end),{
     window,document:{getElementById:id=>elements[id]||null},

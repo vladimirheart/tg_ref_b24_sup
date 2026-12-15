@@ -33,6 +33,7 @@ class DialogAttachmentMetadataProjectionPostgresqlTest {
     private Fixture fixture(boolean failedOwnerLookup) throws Exception {
         JdbcTemplate jdbc = PostgresqlJdbcTestSupport.freshJdbcTemplate("history_metadata_projection");
         jdbc.execute("CREATE TABLE tickets(is_general BOOLEAN NOT NULL DEFAULT FALSE,user_id BIGINT, ticket_id TEXT, PRIMARY KEY(user_id,ticket_id))");
+        jdbc.execute("CREATE TABLE users(id BIGINT PRIMARY KEY,username TEXT,full_name TEXT,photo TEXT)");
         jdbc.execute("""
                 CREATE TABLE chat_history(
                     id BIGINT PRIMARY KEY, ticket_id TEXT, sender TEXT DEFAULT 'client',

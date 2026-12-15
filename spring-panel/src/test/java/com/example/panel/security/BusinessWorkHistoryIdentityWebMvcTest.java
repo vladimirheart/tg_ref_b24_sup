@@ -68,6 +68,7 @@ class BusinessWorkHistoryIdentityWebMvcTest {
         jdbc.update("INSERT INTO business_ticket_work_events(ticket_user_id,ticket_id,ticket_public_id,business_id,revision,action,from_status,to_status,previous_categories,categories,actor_user_id,actor) VALUES(9007199254740993,?,?,11,1,'close','open','resolved','[]','[\"Private\"]',9223372036854775807,' old actor ')",RAW,PUBLIC);
     }
     private MockHttpSession login() throws Exception {
+        jdbc.execute("TRUNCATE public_auth_rate_limits,public_auth_events");
         var page=mvc.perform(get("/login")).andExpect(status().isOk()).andReturn();
         var cookie=page.getResponse().getCookie("XSRF-TOKEN");assertThat(cookie).isNotNull();
         var matcher=Pattern.compile("name=\"_csrf\"[^>]*value=\"([^\"]+)\"").matcher(page.getResponse().getContentAsString());
@@ -111,6 +112,6 @@ class BusinessWorkHistoryIdentityWebMvcTest {
         mvc.perform(get(PATH).session(session)).andExpect(status().isForbidden());
         jdbc.update("INSERT INTO user_authorities(user_id,authority) VALUES(2,'PAGE_DIALOGS')");flags.getFoundation().setEnabled(false);
         mvc.perform(get(PATH).session(session)).andExpect(status().isNotFound());
-        mvc.perform(get(PATH)).andExpect(redirectedUrl("http://localhost/login"));
+        mvc.perform(get(PATH)).andExpect(redirectedUrl("/login"));
     }
 }

@@ -63,6 +63,138 @@ class DialogListPaginationPostgresqlTest {
     }
     private DialogListPage page(DialogListQuery q) { return lookup.loadDialogsPage("operator", q, policy); }
 
+    @Test void pageAndMyPreviewEachBuildHistorySnapshotsOnlyOnce() throws Exception {
+        seed(10000);
+        jdbc.update("INSERT INTO chat_history(ticket_id,sender,message,timestamp) SELECT ticket_id,'user','history',created_at FROM tickets CROSS JOIN generate_series(1,3)");
+        jdbc.execute("ANALYZE");
+        var statements = new java.util.ArrayList<DialogListPageSql.Statement>();
+        var observed = org.mockito.Mockito.spy(jdbc);
+        org.mockito.Mockito.doAnswer(call -> {
+            String sql = call.getArgument(0);
+            if (sql.contains("source_rows AS NOT MATERIALIZED")) statements.add(
+                    new DialogListPageSql.Statement(sql, ((Object[])call.getRawArguments()[2]).clone()));
+            return call.callRealMethod();
+        }).when(observed).query(org.mockito.ArgumentMatchers.anyString(),
+                org.mockito.ArgumentMatchers.any(org.springframework.jdbc.core.RowMapper.class),
+                org.mockito.ArgumentMatchers.any(Object[].class));
+        var reads = new DialogLookupReadService(observed, jdbc, mock(PanelUserPhotoService.class),
+                new PanelTimestampSqlSupport(), new LegacyTicketIdJdbcGuard(jdbc));
+        assertThat(reads.loadDialogsPage("operator", DialogListQuery.defaults(), policy).dialogs()).hasSize(20);
+        assertThat(reads.loadMyDialogsPreview("operator", policy).dialogs().newUnassigned()).hasSize(20);
+        assertThat(statements).hasSize(2);
+        for (var statement : statements) {
+            String plan = jdbc.queryForObject("EXPLAIN (ANALYZE, BUFFERS, TIMING OFF, FORMAT JSON) " + statement.sql(),
+                    String.class, statement.bindings());
+            var tree = new com.fasterxml.jackson.databind.ObjectMapper().readTree(plan);
+            assertThat(planNodes(tree, "CTE recent_history")).isEqualTo(1);
+            assertThat(planNodes(tree, "CTE unread_history")).isEqualTo(1);
+        }
+    }
+
+    private int planNodes(com.fasterxml.jackson.databind.JsonNode node, String name) {
+        int result = name.equals(node.path("Subplan Name").asText()) ? 1 : 0;
+        if (node.isContainerNode()) for (var child : node) result += planNodes(child, name);
+        return result;
+    }
+
+    @Test void scopedSchedulerReadDoesNotRescanTheHistorySnapshotForEveryTicket() throws Exception {
+        seed(10000);
+        jdbc.update("UPDATE tickets SET ticket_public_id=md5(ticket_id),business_id=(SELECT id FROM businesses WHERE code='sushi')");
+        jdbc.update("""
+            INSERT INTO chat_history(ticket_id,sender,message,timestamp)
+            SELECT ticket_id,CASE WHEN part=1 THEN 'user' ELSE 'operator' END,'history',created_at
+              FROM tickets CROSS JOIN generate_series(1,3) part
+            """);
+        jdbc.execute("ANALYZE tickets; ANALYZE messages; ANALYZE chat_history");
+        var observed = org.mockito.Mockito.spy(jdbc);
+        var statement = new java.util.concurrent.atomic.AtomicReference<String>();
+        var bindings = new java.util.concurrent.atomic.AtomicReference<Object[]>();
+        org.mockito.Mockito.doAnswer(call -> {
+            String sql = call.getArgument(0);
+            if (sql.contains("AS scoped_user_id")) {
+                statement.set(sql);
+                bindings.set(((Object[])call.getRawArguments()[2]).clone());
+            }
+            return call.callRealMethod();
+        }).when(observed).query(org.mockito.ArgumentMatchers.anyString(),
+                org.mockito.ArgumentMatchers.any(org.springframework.jdbc.core.RowMapper.class),
+                org.mockito.ArgumentMatchers.any(Object[].class));
+        var reads = new DialogLookupReadService(observed, jdbc, mock(PanelUserPhotoService.class),
+                new PanelTimestampSqlSupport(), new LegacyTicketIdJdbcGuard(jdbc));
+        assertThat(reads.loadScopedSlaDialogs()).hasSize(10000);
+        String plan = jdbc.queryForObject("EXPLAIN (ANALYZE, BUFFERS, TIMING OFF, FORMAT JSON) " + statement.get(),
+                String.class, bindings.get());
+        var tree = new com.fasterxml.jackson.databind.ObjectMapper().readTree(plan);
+        long comparisons = historyJoinComparisons(tree);
+        assertThat(comparisons).as("A history snapshot must not be rescanned quadratically").isLessThan(1_000_000L);
+        System.out.printf("HISTORY_PLAN_EVIDENCE roots=10000 rows=30000 join_comparisons=%d%n", comparisons);
+    }
+
+    private long historyJoinComparisons(com.fasterxml.jackson.databind.JsonNode node) {
+        long result = node.path("Rows Removed by Join Filter").asLong(0) * node.path("Actual Loops").asLong(1);
+        if (node.isContainerNode()) for (var child : node) result += historyJoinComparisons(child);
+        return result;
+    }
+
+    @Test void navigationWindowKeepsFullQueueOrderAndTotalsWithoutReturningTheArchive() {
+        seed(10000);
+        var window = lookup.loadNavigationWindow("operator", "T-05000");
+        assertThat(window.position()).isEqualTo(5001);
+        assertThat(window.total()).isEqualTo(10000);
+        assertThat(window.previous().ticketId()).isEqualTo("T-05001");
+        assertThat(window.next().ticketId()).isEqualTo("T-04999");
+        assertThat(lookup.loadNavigationWindow("operator", "T-10000").previous()).isNull();
+        assertThat(lookup.loadNavigationWindow("operator", "T-00001").next()).isNull();
+        var missing = lookup.loadNavigationWindow("operator", "absent");
+        assertThat(missing.position()).isZero();
+        assertThat(missing.total()).isEqualTo(10000);
+        assertThat(missing.previous()).isNull();
+        assertThat(missing.next()).isNull();
+    }
+
+    @Test void navigationWindowExcludesGeneralAndAmbiguousLegacyOwners() {
+        seed(3);
+        jdbc.update("INSERT INTO tickets(user_id,ticket_id,channel_id,is_general,general_selection_source) VALUES (90001,'T-00001',2,TRUE,'GENERAL_CHANNEL'), (90002,'GENERAL',2,TRUE,'GENERAL_CHANNEL')");
+        var window = lookup.loadNavigationWindow("operator", "T-00002");
+        assertThat(window.position()).isEqualTo(2);
+        assertThat(window.total()).isEqualTo(2);
+        assertThat(window.previous().ticketId()).isEqualTo("T-00003");
+        assertThat(window.next()).isNull();
+        assertThat(lookup.loadNavigationWindow("operator", "T-00001").position()).isZero();
+        assertThat(lookup.loadNavigationWindow("operator", "GENERAL").position()).isZero();
+    }
+
+    @Test void batchedHistoryMatchesSingleCardForReadBoundariesNullTimesAndProviderTies() {
+        seed(4);
+        jdbc.update("""
+            INSERT INTO ticket_responsibles(ticket_id,responsible,last_read_at) VALUES
+                ('T-00001','operator',timestamptz '2026-10-26 11:54:00Z'),
+                ('T-00002','someone_else',NULL);
+            INSERT INTO chat_history(ticket_id,sender,message,timestamp,tg_message_id) VALUES
+                ('T-00001','user','early',timestamptz '2026-10-26 11:50:00Z',1),
+                ('T-00001','user','after explicit read',timestamptz '2026-10-26 11:54:30Z',2),
+                ('T-00001','operator','reply',timestamptz '2026-10-26 11:55:00Z',3),
+                ('T-00001','user','last',timestamptz '2026-10-26 11:56:00Z',4),
+                ('T-00002','user','other owner',timestamptz '2026-10-26 11:56:00Z',5),
+                ('T-00003','user','before operator',timestamptz '2026-10-26 11:54:00Z',6),
+                ('T-00003','operator','boundary',timestamptz '2026-10-26 11:55:00Z',7),
+                ('T-00003','user','after operator',timestamptz '2026-10-26 11:56:00Z',8),
+                ('T-00004','user','null time',NULL,10),
+                ('T-00004','support','null time, lower provider id',NULL,9)
+            """);
+        var batch = page(DialogListQuery.defaults()).dialogs();
+        for (var item : batch) {
+            var single = lookup.findDialog(item.ticketId(), "operator").orElseThrow();
+            assertThat(item.lastMessageSender()).isEqualTo(single.lastMessageSender());
+            assertThat(item.lastMessageTimestamp()).isEqualTo(single.lastMessageTimestamp());
+            assertThat(item.unreadCount()).isEqualTo(single.unreadCount());
+        }
+        assertThat(batch.stream().filter(x -> x.ticketId().equals("T-00001")).findFirst().orElseThrow().unreadCount()).isEqualTo(2);
+        assertThat(batch.stream().filter(x -> x.ticketId().equals("T-00002")).findFirst().orElseThrow().unreadCount()).isZero();
+        assertThat(batch.stream().filter(x -> x.ticketId().equals("T-00003")).findFirst().orElseThrow().unreadCount()).isEqualTo(1);
+        assertThat(batch.stream().filter(x -> x.ticketId().equals("T-00004")).findFirst().orElseThrow().lastMessageSender()).isEqualTo("user");
+    }
+
     @Test void tenThousandRecordsReturnOnlyTheRequestedPageAndBoundedMyPreview() {
         seed(10000);
         long started = System.nanoTime();

@@ -357,6 +357,7 @@ public class CredentialRotationExternalMetadataImportService {
                 && StringUtils.hasText(backend.authToken())) {
                 requestBuilder.header(backend.headerName(), backend.authToken());
             }
+            com.example.panel.service.RuntimeLeaseGuard.check();
             HttpResponse<String> response = client.send(requestBuilder.build(), HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() < 200 || response.statusCode() >= 300) {
                 throw new IOException("HTTP " + response.statusCode());

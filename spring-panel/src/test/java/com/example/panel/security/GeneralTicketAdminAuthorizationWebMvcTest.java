@@ -42,6 +42,7 @@ class GeneralTicketAdminAuthorizationWebMvcTest {
     Map<String,List<Map<String,Object>>> snapshot(){var result=new LinkedHashMap<String,List<Map<String,Object>>>();for(String table:List.of("general_ticket_read_grants","general_ticket_operate_grants"))result.put(table,jdbc.queryForList("SELECT * FROM "+table+" ORDER BY user_id"));return result;}
     String token(String html){var match=Pattern.compile("name=\"_csrf\"[^>]*value=\"([^\"]+)\"").matcher(html);assertThat(match.find()).isTrue();return match.group(1);}
     MockHttpSession login()throws Exception{
+        jdbc.execute("TRUNCATE public_auth_rate_limits,public_auth_events");
         var page=mvc.perform(get("/login")).andExpect(status().isOk()).andReturn();var cookie=page.getResponse().getCookie("XSRF-TOKEN");assertThat(cookie).isNotNull();
         var result=mvc.perform(post("/login").cookie(cookie).param("_csrf",token(page.getResponse().getContentAsString())).param("username","caller").param("password",PASSWORD)).andExpect(redirectedUrl("/post-login")).andReturn();
         var session=(MockHttpSession)result.getRequest().getSession(false);assertThat(session).isNotNull();return session;

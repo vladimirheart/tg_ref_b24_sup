@@ -23,8 +23,11 @@ class MaxLinkedHistoryPostgresTest {
     static String schema;
     @BeforeAll static void database()throws Exception {
         jdbc=PostgresqlJdbcTestSupport.freshJdbcTemplate("r292_linked_history");schema=jdbc.queryForObject("SELECT current_schema()",String.class);
+        jdbc.execute("CREATE TABLE users(id bigint PRIMARY KEY,username text,full_name text,photo text)");
         jdbc.execute("CREATE TABLE channels(id bigint PRIMARY KEY,platform text,is_active boolean);INSERT INTO channels VALUES(55,'max',true),(56,'vk',true),(57,'max',false)");
-        jdbc.execute("CREATE TABLE chat_history(id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,user_id bigint,sender text,message text,timestamp timestamptz,ticket_id text,ticket_owner_user_id bigint,message_type text,attachment text,channel_id bigint REFERENCES channels(id),tg_message_id bigint,reply_to_tg_id bigint,original_message text,forwarded_from text,file_name text,edited_at timestamptz,deleted_at timestamptz)");
+        jdbc.execute("CREATE TABLE tickets(user_id bigint,ticket_id text,ticket_public_id text,channel_id bigint,is_general boolean)");
+        jdbc.update("INSERT INTO tickets VALUES(1001,' raw-root ',?,55,FALSE)","a".repeat(32));
+        jdbc.execute("CREATE TABLE chat_history(id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,user_id bigint,sender text,message text,timestamp timestamptz,ticket_id text,ticket_owner_user_id bigint,ticket_public_id text,message_type text,attachment text,channel_id bigint REFERENCES channels(id),tg_message_id bigint,reply_to_tg_id bigint,original_message text,forwarded_from text,file_name text,edited_at timestamptz,deleted_at timestamptz)");
         jdbc.execute(new ClassPathResource("db/migration/postgresql/V87__max_message_source_link.sql").getContentAsString(StandardCharsets.UTF_8));
         var configuration=new org.hibernate.cfg.Configuration().addAnnotatedClass(ChatHistory.class).addAnnotatedClass(Channel.class);
         configuration.getProperties().put("hibernate.connection.datasource",jdbc.getDataSource());
@@ -40,11 +43,12 @@ class MaxLinkedHistoryPostgresTest {
         long id;
         try(var session=sessions.openSession()) {
             var tx=session.beginTransaction();var row=new ChatHistory();row.setUserId(1001L);row.setTicketOwnerUserId(1001L);row.setTicketId(" raw-root ");
-            row.setChannel(session.getReference(Channel.class,55L));row.setSender("client");row.setMessage("Caption");row.setMessageType("document");row.setTimestamp(OffsetDateTime.now());
+            row.setTicketPublicId("a".repeat(32));row.setChannel(session.getReference(Channel.class,55L));row.setSender("client");row.setMessage("Caption");row.setMessageType("document");row.setTimestamp(OffsetDateTime.now());
             row.setTgMessageId(Long.MAX_VALUE);row.setSourceLinkJson(MessageSourceLinkJson.write(link));session.persist(row);tx.commit();id=row.getId();
         }
         try(var session=sessions.openSession()) {
             var restored=session.find(ChatHistory.class,id);assertThat(restored.getUserId()).isEqualTo(1001L);assertThat(restored.getTgMessageId()).isEqualTo(Long.MAX_VALUE);
+            assertThat(restored.getTicketPublicId()).isEqualTo("a".repeat(32));
             assertThat(restored.getReplyToTgId()).isNull();assertThat(MessageSourceLinkJson.read(restored.getSourceLinkJson())).isEqualTo(link);
         }
         var guard=mock(LegacyTicketIdJdbcGuard.class);when(guard.hasUniqueNonGeneralTicket(" raw-root ")).thenReturn(true);

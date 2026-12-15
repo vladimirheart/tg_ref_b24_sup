@@ -5,7 +5,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 @Component
-@RuntimeWorkload(id="dialog-auto-close-follow-up-dispatch",roles={RuntimeRole.WORKER},replicaPolicy=RuntimeReplicaPolicy.LEASED)
+@RuntimeWorkload(id="dialog-auto-close-follow-up-dispatch",roles={RuntimeRole.WORKER},replicaPolicy = RuntimeReplicaPolicy.LEASED)
 public class DialogAutoCloseFollowUpScheduler {
     private final DialogAutoCloseFollowUpTaskService tasks;
     public DialogAutoCloseFollowUpScheduler(DialogAutoCloseFollowUpTaskService tasks) { this.tasks=tasks; }

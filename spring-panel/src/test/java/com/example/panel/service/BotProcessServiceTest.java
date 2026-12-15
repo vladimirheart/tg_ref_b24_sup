@@ -321,10 +321,14 @@ class BotProcessServiceTest {
     }
 
     private Process launchProbe(String mode, Path processLog) throws IOException {
+        // Keep dependency paths out of the Windows CreateProcess command-line limit.
+        Path classpathArguments = tempDir.resolve("probe-classpath.args");
+        String classpath = System.getProperty("surefire.test.class.path", System.getProperty("java.class.path"));
+        Files.writeString(classpathArguments, "-cp\n\"" + classpath.replace("\\", "\\\\").replace("\"", "\\\"") + "\"\n",
+                java.nio.charset.StandardCharsets.UTF_8);
         ProcessBuilder builder = new ProcessBuilder(
             javaCommand(),
-            "-cp",
-            System.getProperty("java.class.path"),
+            "@" + classpathArguments,
             ProcessProbe.class.getName(),
             mode
         );

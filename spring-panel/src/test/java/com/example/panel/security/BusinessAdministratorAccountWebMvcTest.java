@@ -22,7 +22,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static com.example.panel.service.BusinessAdministratorAccountPostgresTest.*;
 
 /** Full HTTP security chain and actual administration SQL; no working datasource or Redis. */
-@SpringBootTest(classes=BusinessAdministratorAccountWebMvcTest.Application.class,properties={"spring.session.store-type=none","management.endpoint.health.group.readiness.include=ping"})
+@SpringBootTest(classes=BusinessAdministratorAccountWebMvcTest.Application.class,properties={"multibusiness.foundation.enabled=true","spring.session.store-type=none","management.endpoint.health.group.readiness.include=ping"})
 @AutoConfigureMockMvc
 class BusinessAdministratorAccountWebMvcTest {
     @Autowired MockMvc mvc;@Autowired JdbcTemplate jdbc;

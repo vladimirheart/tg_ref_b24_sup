@@ -729,4 +729,8 @@ class MaxQuestionnaireSelectionTest {
         verify(runtime,times(1)).questionnaireChoices(channel);verify(tickets,never()).createConversationTicket(any());
     }
 
+    @Test void parentReceiptDoesNotPollForSelectedQuestionnaire(){
+        when(tickets.usesParentReceiptDelivery()).thenReturn(true);answerFirst();send("last","Two");
+        verify(tickets,never()).awaitClientTicketNumber(any());verify(tickets).createConversationTicket(any());
+    }
 }

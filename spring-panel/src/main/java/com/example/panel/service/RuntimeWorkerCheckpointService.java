@@ -77,6 +77,7 @@ public class RuntimeWorkerCheckpointService {
 
     /** A delayed replica must never rewind an append-only worker. Explicit operator resets use saveCursor. */
     public void saveLongCursor(String workerKey, long cursor) {
+        RuntimeLeaseGuard.check();
         if(!StringUtils.hasText(workerKey))return;
         jdbcTemplate.update("""
             INSERT INTO runtime_worker_checkpoints(worker_key,cursor_text,updated_at) VALUES(?,?,CURRENT_TIMESTAMP)

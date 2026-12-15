@@ -565,6 +565,7 @@ public class ProviderHealthMonitoringService {
                 .timeout(Duration.ofSeconds(10))
                 .GET()
                 .build();
+            com.example.panel.service.RuntimeLeaseGuard.check();
             HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             long durationMs = elapsedMillis(startedAtNs);
             if (response.statusCode() / 100 != 2) {
@@ -613,6 +614,7 @@ public class ProviderHealthMonitoringService {
                 .timeout(Duration.ofSeconds(10))
                 .GET()
                 .build();
+            com.example.panel.service.RuntimeLeaseGuard.check();
             HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             long durationMs = elapsedMillis(startedAtNs);
             if (response.statusCode() / 100 != 2) {
@@ -659,6 +661,7 @@ public class ProviderHealthMonitoringService {
                 .header("Authorization", Objects.toString(channel.getToken(), ""))
                 .GET()
                 .build();
+            com.example.panel.service.RuntimeLeaseGuard.check();
             HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             long durationMs = elapsedMillis(startedAtNs);
             if (response.statusCode() / 100 != 2) {

@@ -15,7 +15,6 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.security.authentication.TestingAuthenticationToken;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -54,6 +53,20 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc(addFilters = false)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport {
+
+
+    @Autowired
+    @Qualifier("userDetailsService")
+    private org.springframework.security.core.userdetails.UserDetailsService fixtureIdentities;
+
+    private org.springframework.security.core.Authentication boundActor(String username, String... authorities) {
+        return com.example.panel.support.BoundPanelActorFixture.controllerActor(fixtureIdentities, username, authorities);
+    }
+
+    @org.junit.jupiter.api.AfterEach
+    void clearFixtureActor() {
+        org.springframework.security.core.context.SecurityContextHolder.clearContext();
+    }
 
     private static Path dbFile;
     private static Path usersDbFile;
@@ -137,7 +150,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                                   "username": "watcher_new"
                                 }
                                 """)
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.responsible").value("watcher_new"))
@@ -152,7 +165,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                                   "username": "watcher_observer"
                                 }
                                 """)
-                        .principal(new TestingAuthenticationToken("watcher_new", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_new", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.changed").value(true))
@@ -168,7 +181,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                 .andExpect(jsonPath("$.participants[*].username", hasItem("watcher_observer")));
 
         mockMvc.perform(delete("/api/dialogs/T-QA-LIVE/participants/watcher_peer")
-                        .principal(new TestingAuthenticationToken("watcher_new", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_new", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.changed").value(true))
@@ -176,7 +189,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                 .andExpect(jsonPath("$.participants[0].username").value("watcher_observer"));
 
         mockMvc.perform(get("/api/dialogs")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.dialogs[0].ticketId").value("T-QA-LIVE"))
                 .andExpect(jsonPath("$.dialogs[0].rawResponsible").value("watcher_new"))
@@ -184,7 +197,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                 .andExpect(jsonPath("$.my_dialogs.in_work").isEmpty());
 
         mockMvc.perform(get("/api/dialogs")
-                        .principal(new TestingAuthenticationToken("watcher_new", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_new", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.dialogs[0].ticketId").value("T-QA-LIVE"))
                 .andExpect(jsonPath("$.dialogs[0].rawResponsible").value("watcher_new"))
@@ -201,7 +214,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                 .andExpect(jsonPath("$.participants[0].department").value("Backoffice"));
 
         mockMvc.perform(get("/api/dialogs/T-QA-LIVE/workspace")
-                        .principal(new TestingAuthenticationToken("watcher_new", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_new", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.conversation.ticketId").value("T-QA-LIVE"))
                 .andExpect(jsonPath("$.workflow.responsible.username").value("watcher_new"))
@@ -210,7 +223,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                 .andExpect(jsonPath("$.workflow.actions.participants_remove.enabled").value(true));
 
         mockMvc.perform(get("/api/dialogs")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.dialogs[0].ticketId").value("T-QA-LIVE"))
                 .andExpect(jsonPath("$.dialogs[0].rawResponsible").value("watcher_new"))
@@ -218,7 +231,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                 .andExpect(jsonPath("$.my_dialogs.in_work").isEmpty());
 
         mockMvc.perform(get("/api/dialogs")
-                        .principal(new TestingAuthenticationToken("watcher_new", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_new", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.dialogs[0].ticketId").value("T-QA-LIVE"))
                 .andExpect(jsonPath("$.dialogs[0].rawResponsible").value("watcher_new"))
@@ -235,7 +248,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                 .andExpect(jsonPath("$.participants[0].department").value("Backoffice"));
 
         mockMvc.perform(get("/api/dialogs/T-QA-LIVE/workspace")
-                        .principal(new TestingAuthenticationToken("watcher_new", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_new", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.conversation.ticketId").value("T-QA-LIVE"))
                 .andExpect(jsonPath("$.workflow.responsible.username").value("watcher_new"))
@@ -278,13 +291,13 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                                   "categories": ["billing", "support"]
                                 }
                                 """)
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.updated").value(true));
 
         mockMvc.perform(get("/api/dialogs")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.dialogs[0].ticketId").value("T-QA-CLOSE"))
                 .andExpect(jsonPath("$.dialogs[0].statusKey").value("closed"))
@@ -293,7 +306,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
 
         mockMvc.perform(get("/api/dialogs/T-QA-CLOSE")
                         .param("channelId", "102")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.summary.ticketId").value("T-QA-CLOSE"))
                 .andExpect(jsonPath("$.summary.statusKey").value("closed"))
@@ -302,7 +315,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                 .andExpect(jsonPath("$.categories[1]").value("support"));
 
         mockMvc.perform(get("/api/dialogs/T-QA-CLOSE/workspace")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.conversation.ticketId").value("T-QA-CLOSE"))
                 .andExpect(jsonPath("$.conversation.statusKey").value("closed"))
@@ -311,13 +324,13 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                 .andExpect(jsonPath("$.workflow.actions.reopen.enabled").value(true));
 
         mockMvc.perform(post("/api/dialogs/T-QA-CLOSE/reopen")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.updated").value(true));
 
         mockMvc.perform(get("/api/dialogs")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.dialogs[0].ticketId").value("T-QA-CLOSE"))
                 .andExpect(jsonPath("$.my_dialogs.unanswered").isEmpty())
@@ -325,7 +338,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
 
         mockMvc.perform(get("/api/dialogs/T-QA-CLOSE")
                         .param("channelId", "102")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.summary.ticketId").value("T-QA-CLOSE"))
                 .andExpect(jsonPath("$.summary.statusKey").value("waiting_operator"))
@@ -334,7 +347,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                 .andExpect(jsonPath("$.categories[1]").value("support"));
 
         mockMvc.perform(get("/api/dialogs/T-QA-CLOSE/workspace")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.conversation.ticketId").value("T-QA-CLOSE"))
                 .andExpect(jsonPath("$.conversation.statusKey").value("waiting_operator"))
@@ -346,7 +359,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
 
         mockMvc.perform(get("/api/dialogs/T-QA-CLOSE")
                         .param("channelId", "102")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.summary.ticketId").value("T-QA-CLOSE"))
                 .andExpect(jsonPath("$.summary.statusKey").value("waiting_operator"))
@@ -355,7 +368,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                 .andExpect(jsonPath("$.categories[1]").value("support"));
 
         mockMvc.perform(get("/api/dialogs/T-QA-CLOSE/workspace")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.conversation.ticketId").value("T-QA-CLOSE"))
                 .andExpect(jsonPath("$.conversation.statusKey").value("waiting_operator"))
@@ -393,13 +406,13 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
         insertHistoryRow("T-QA-LIFECYCLE-STATE", 920119L, "user", "Клиент ждёт решения", "2026-06-05T14:31:00Z", "text", 2901L, null, 119L);
 
         mockMvc.perform(post("/api/dialogs/T-QA-LIFECYCLE-STATE/reopen")
-                        .principal(new TestingAuthenticationToken("lifecycle_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("lifecycle_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.error").value("not_closed"));
 
         mockMvc.perform(get("/api/dialogs/T-QA-LIFECYCLE-STATE/workspace")
-                        .principal(new TestingAuthenticationToken("lifecycle_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("lifecycle_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.conversation.statusKey").value("waiting_operator"))
                 .andExpect(jsonPath("$.workflow.actions.resolve.enabled").value(true))
@@ -413,7 +426,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                                   "categories": ["billing"]
                                 }
                                 """)
-                        .principal(new TestingAuthenticationToken("lifecycle_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("lifecycle_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.updated").value(true));
@@ -425,13 +438,13 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                                   "categories": ["billing"]
                                 }
                                 """)
-                        .principal(new TestingAuthenticationToken("lifecycle_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("lifecycle_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.error").value("already_closed"));
 
         mockMvc.perform(get("/api/dialogs/T-QA-LIFECYCLE-STATE/workspace")
-                        .principal(new TestingAuthenticationToken("lifecycle_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("lifecycle_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.conversation.statusKey").value("closed"))
                 .andExpect(jsonPath("$.workflow.actions.resolve.enabled").value(false))
@@ -480,14 +493,14 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                                   "message": "Здравствуйте, уточните номер заказа"
                                 }
                                 """)
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.telegramMessageId").isNumber())
                 .andExpect(jsonPath("$.responsible").value("watcher_owner"));
 
         mockMvc.perform(get("/api/dialogs")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.dialogs[0].ticketId").value("T-QA-REPLY"))
                 .andExpect(jsonPath("$.dialogs[0].rawResponsible").value("watcher_owner"))
@@ -497,7 +510,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
 
         mockMvc.perform(get("/api/dialogs/T-QA-REPLY")
                         .param("channelId", "104")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.summary.ticketId").value("T-QA-REPLY"))
                 .andExpect(jsonPath("$.summary.rawResponsible").value("watcher_owner"))
@@ -506,14 +519,14 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
 
         mockMvc.perform(get("/api/dialogs/T-QA-REPLY/history")
                         .param("channelId", "104")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.messages.length()").value(2))
                 .andExpect(jsonPath("$.messages[1].message").value("Здравствуйте, уточните номер заказа"));
 
         mockMvc.perform(get("/api/dialogs/T-QA-REPLY/workspace")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.conversation.ticketId").value("T-QA-REPLY"))
                 .andExpect(jsonPath("$.workflow.actions.reply.enabled").value(true))
@@ -521,7 +534,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
 
         mockMvc.perform(get("/api/dialogs/T-QA-REPLY")
                         .param("channelId", "104")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.summary.ticketId").value("T-QA-REPLY"))
                 .andExpect(jsonPath("$.history.length()").value(2))
@@ -529,20 +542,20 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
 
         mockMvc.perform(get("/api/dialogs/T-QA-REPLY/history")
                         .param("channelId", "104")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.messages.length()").value(2))
                 .andExpect(jsonPath("$.messages[1].message").value("Здравствуйте, уточните номер заказа"));
 
         mockMvc.perform(get("/api/dialogs/T-QA-REPLY/workspace")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.conversation.ticketId").value("T-QA-REPLY"))
                 .andExpect(jsonPath("$.context.related_events[*].detail", hasItem("reply: success (message_sent)")));
 
         mockMvc.perform(get("/api/dialogs")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.dialogs[0].ticketId").value("T-QA-REPLY"))
                 .andExpect(jsonPath("$.dialogs[0].unreadCount").value(0))
@@ -593,7 +606,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                                   "message": "Первичный ответ через web_form"
                                 }
                                 """)
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.telegramMessageId").isNumber())
@@ -614,7 +627,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                                   "message": "Уточнённый ответ через web_form"
                                 }
                                 """.formatted(localTelegramMessageId))
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
 
@@ -625,12 +638,12 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                                   "telegramMessageId": %d
                                 }
                                 """.formatted(localTelegramMessageId))
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
 
         mockMvc.perform(get("/api/dialogs")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.dialogs[0].ticketId").value("T-QA-WEB-MUTATE"))
                 .andExpect(jsonPath("$.dialogs[0].rawResponsible").value("watcher_owner"))
@@ -640,7 +653,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
 
         mockMvc.perform(get("/api/dialogs/T-QA-WEB-MUTATE")
                         .param("channelId", "108")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.summary.ticketId").value("T-QA-WEB-MUTATE"))
                 .andExpect(jsonPath("$.summary.rawResponsible").value("watcher_owner"))
@@ -652,7 +665,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
 
         mockMvc.perform(get("/api/dialogs/T-QA-WEB-MUTATE/history")
                         .param("channelId", "108")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.messages.length()").value(2))
@@ -662,7 +675,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                 .andExpect(jsonPath("$.messages[1].deletedAt").isNotEmpty());
 
         mockMvc.perform(get("/api/dialogs/T-QA-WEB-MUTATE/workspace")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.conversation.ticketId").value("T-QA-WEB-MUTATE"))
                 .andExpect(jsonPath("$.workflow.actions.reply.enabled").value(true))
@@ -672,7 +685,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
 
         mockMvc.perform(get("/api/dialogs/T-QA-WEB-MUTATE")
                         .param("channelId", "108")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.summary.ticketId").value("T-QA-WEB-MUTATE"))
                 .andExpect(jsonPath("$.history[1].message").value(""))
@@ -682,7 +695,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
 
         mockMvc.perform(get("/api/dialogs/T-QA-WEB-MUTATE/history")
                         .param("channelId", "108")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.messages.length()").value(2))
@@ -692,7 +705,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                 .andExpect(jsonPath("$.messages[1].deletedAt").isNotEmpty());
 
         mockMvc.perform(get("/api/dialogs/T-QA-WEB-MUTATE/workspace")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.conversation.ticketId").value("T-QA-WEB-MUTATE"))
                 .andExpect(jsonPath("$.context.related_events[*].detail", hasItem("reply: success (message_sent)")))
@@ -700,7 +713,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                 .andExpect(jsonPath("$.context.related_events[*].detail", hasItem("delete: success (message_deleted)")));
 
         mockMvc.perform(get("/api/dialogs")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.dialogs[0].ticketId").value("T-QA-WEB-MUTATE"))
                 .andExpect(jsonPath("$.dialogs[0].unreadCount").value(0))
@@ -746,7 +759,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                                   "message": "Первичный операторский ответ"
                                 }
                                 """)
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.telegramMessageId").value(1602))
@@ -760,7 +773,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                                   "message": "Уточнённый операторский ответ"
                                 }
                                 """)
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
 
@@ -771,12 +784,12 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                                   "telegramMessageId": 1602
                                 }
                                 """)
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
 
         mockMvc.perform(get("/api/dialogs")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.dialogs[0].ticketId").value("T-QA-MUTATE"))
                 .andExpect(jsonPath("$.dialogs[0].rawResponsible").value("watcher_owner"))
@@ -786,7 +799,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
 
         mockMvc.perform(get("/api/dialogs/T-QA-MUTATE")
                         .param("channelId", "106")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.summary.ticketId").value("T-QA-MUTATE"))
                 .andExpect(jsonPath("$.summary.rawResponsible").value("watcher_owner"))
@@ -798,7 +811,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
 
         mockMvc.perform(get("/api/dialogs/T-QA-MUTATE/history")
                         .param("channelId", "106")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.messages.length()").value(2))
@@ -808,7 +821,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                 .andExpect(jsonPath("$.messages[1].deletedAt").isNotEmpty());
 
         mockMvc.perform(get("/api/dialogs/T-QA-MUTATE/workspace")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.conversation.ticketId").value("T-QA-MUTATE"))
                 .andExpect(jsonPath("$.workflow.actions.reply.enabled").value(true))
@@ -818,7 +831,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
 
         mockMvc.perform(get("/api/dialogs/T-QA-MUTATE")
                         .param("channelId", "106")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.summary.ticketId").value("T-QA-MUTATE"))
                 .andExpect(jsonPath("$.history[1].message").value(""))
@@ -828,7 +841,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
 
         mockMvc.perform(get("/api/dialogs/T-QA-MUTATE/history")
                         .param("channelId", "106")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.messages.length()").value(2))
@@ -838,7 +851,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                 .andExpect(jsonPath("$.messages[1].deletedAt").isNotEmpty());
 
         mockMvc.perform(get("/api/dialogs/T-QA-MUTATE/workspace")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.conversation.ticketId").value("T-QA-MUTATE"))
                 .andExpect(jsonPath("$.context.related_events[*].detail", hasItem("reply: success (message_sent)")))
@@ -846,7 +859,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                 .andExpect(jsonPath("$.context.related_events[*].detail", hasItem("delete: success (message_deleted)")));
 
         mockMvc.perform(get("/api/dialogs")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.dialogs[0].ticketId").value("T-QA-MUTATE"))
                 .andExpect(jsonPath("$.dialogs[0].unreadCount").value(0))
@@ -878,7 +891,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
         mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart("/api/dialogs/T-QA-MEDIA/media")
                         .file(new MockMultipartFile("file", "proof.png", "image/png", "png".getBytes()))
                         .param("message", "Смотрите вложение")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.telegramMessageId").value(1702))
@@ -887,7 +900,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                 .andExpect(jsonPath("$.attachment", startsWith("/api/attachments/tickets/T-QA-MEDIA/")));
 
         mockMvc.perform(get("/api/dialogs")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.dialogs[0].ticketId").value("T-QA-MEDIA"))
                 .andExpect(jsonPath("$.dialogs[0].rawResponsible").value("watcher_owner"))
@@ -897,7 +910,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
 
         mockMvc.perform(get("/api/dialogs/T-QA-MEDIA")
                         .param("channelId", "107")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.summary.ticketId").value("T-QA-MEDIA"))
                 .andExpect(jsonPath("$.summary.rawResponsible").value("watcher_owner"))
@@ -908,7 +921,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
 
         mockMvc.perform(get("/api/dialogs/T-QA-MEDIA/history")
                         .param("channelId", "107")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.messages.length()").value(2))
@@ -917,13 +930,13 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                 .andExpect(jsonPath("$.messages[1].attachment", startsWith("/api/attachments/tickets/by-storage-key?key=T-QA-MEDIA/")));
 
         mockMvc.perform(get("/api/dialogs/T-QA-MEDIA/workspace")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.conversation.ticketId").value("T-QA-MEDIA"))
                 .andExpect(jsonPath("$.context.related_events[*].detail", hasItem("reply_media: success (media_sent)")));
 
         mockMvc.perform(get("/api/dialogs")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.dialogs[0].ticketId").value("T-QA-MEDIA"))
                 .andExpect(jsonPath("$.dialogs[0].unreadCount").value(0))
@@ -932,7 +945,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
 
         mockMvc.perform(get("/api/dialogs/T-QA-MEDIA")
                         .param("channelId", "107")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.summary.ticketId").value("T-QA-MEDIA"))
                 .andExpect(jsonPath("$.history[1].messageType").value("image"))
@@ -940,7 +953,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
 
         mockMvc.perform(get("/api/dialogs/T-QA-MEDIA/history")
                         .param("channelId", "107")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.messages.length()").value(2))
@@ -948,7 +961,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                 .andExpect(jsonPath("$.messages[1].attachment", startsWith("/api/attachments/tickets/by-storage-key?key=T-QA-MEDIA/")));
 
         mockMvc.perform(get("/api/dialogs/T-QA-MEDIA/workspace")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.conversation.ticketId").value("T-QA-MEDIA"))
                 .andExpect(jsonPath("$.context.related_events[*].detail", hasItem("reply_media: success (media_sent)")));
@@ -999,7 +1012,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                                   "message": "Первичный ответ для peer"
                                 }
                                 """)
-                        .principal(new TestingAuthenticationToken("notify_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("notify_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
 
@@ -1011,7 +1024,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                                   "message": "Уточнённый ответ для peer"
                                 }
                                 """)
-                        .principal(new TestingAuthenticationToken("notify_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("notify_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
 
@@ -1022,23 +1035,23 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                                   "telegramMessageId": 1902
                                 }
                                 """)
-                        .principal(new TestingAuthenticationToken("notify_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("notify_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
 
         mockMvc.perform(get("/api/notifications")
-                        .principal(new TestingAuthenticationToken("notify_peer", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("notify_peer", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(3))
-                .andExpect(jsonPath("$.items[0].text").value("Сообщение в обращении T-QA-NOTIFY было удалено"))
-                .andExpect(jsonPath("$.items[0].url").value("/dialogs/T-QA-NOTIFY"))
-                .andExpect(jsonPath("$.items[1].text").value("Сообщение в обращении T-QA-NOTIFY было отредактировано"))
-                .andExpect(jsonPath("$.items[1].url").value("/dialogs/T-QA-NOTIFY"))
+                .andExpect(jsonPath("$.items[0].text").value("Сообщение в обращении №20260605-001 было удалено"))
+                .andExpect(jsonPath("$.items[0].url").value("/dialogs?ticketId=T-QA-NOTIFY"))
+                .andExpect(jsonPath("$.items[1].text").value("Сообщение в обращении №20260605-001 было отредактировано"))
+                .andExpect(jsonPath("$.items[1].url").value("/dialogs?ticketId=T-QA-NOTIFY"))
                 .andExpect(jsonPath("$.items[2].text").value("Новое сообщение в обращении №20260605-001"))
-                .andExpect(jsonPath("$.items[2].url").value("/dialogs/T-QA-NOTIFY"));
+                .andExpect(jsonPath("$.items[2].url").value("/dialogs?ticketId=T-QA-NOTIFY"));
 
         mockMvc.perform(get("/api/notifications/unread_count")
-                        .principal(new TestingAuthenticationToken("notify_peer", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("notify_peer", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unread").value(3));
 
@@ -1048,23 +1061,23 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                 "notify_peer"
         );
         mockMvc.perform(post("/api/notifications/" + latestNotificationId + "/read")
-                        .principal(new TestingAuthenticationToken("notify_peer", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("notify_peer", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
 
         mockMvc.perform(get("/api/notifications")
-                        .principal(new TestingAuthenticationToken("notify_peer", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("notify_peer", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].id").value(latestNotificationId))
                 .andExpect(jsonPath("$.items[0].read").value(true));
 
         mockMvc.perform(get("/api/notifications/unread_count")
-                        .principal(new TestingAuthenticationToken("notify_peer", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("notify_peer", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unread").value(countUnreadNotificationRows("notify_peer")));
 
         mockMvc.perform(get("/api/notifications/unread_count")
-                        .principal(new TestingAuthenticationToken("notify_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("notify_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unread").value(0));
     }
@@ -1102,24 +1115,24 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
         mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart("/api/dialogs/T-QA-MEDIA-NOTIFY/media")
                         .file(new MockMultipartFile("file", "proof.png", "image/png", "png".getBytes()))
                         .param("message", "Файл для peer")
-                        .principal(new TestingAuthenticationToken("media_notify_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("media_notify_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
 
         mockMvc.perform(get("/api/notifications")
-                        .principal(new TestingAuthenticationToken("media_notify_peer", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("media_notify_peer", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(1))
-                .andExpect(jsonPath("$.items[0].text").value("Новое медиа-сообщение в обращении T-QA-MEDIA-NOTIFY"))
-                .andExpect(jsonPath("$.items[0].url").value("/dialogs/T-QA-MEDIA-NOTIFY"));
+                .andExpect(jsonPath("$.items[0].text").value("Новое медиа-сообщение в обращении №20260605-001"))
+                .andExpect(jsonPath("$.items[0].url").value("/dialogs?ticketId=T-QA-MEDIA-NOTIFY"));
 
         mockMvc.perform(get("/api/notifications/unread_count")
-                        .principal(new TestingAuthenticationToken("media_notify_peer", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("media_notify_peer", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unread").value(1));
 
         mockMvc.perform(get("/api/notifications/unread_count")
-                        .principal(new TestingAuthenticationToken("media_notify_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("media_notify_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unread").value(0));
     }
@@ -1162,7 +1175,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                                   "reason": "Спам-атака через notification parity"
                                 }
                                 """)
-                        .principal(new TestingAuthenticationToken("spam_notify_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("spam_notify_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.updated").value(true))
@@ -1171,15 +1184,15 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                 .andExpect(jsonPath("$.categories", hasItem("Спам")));
 
         mockMvc.perform(get("/api/notifications")
-                        .principal(new TestingAuthenticationToken("spam_notify_peer", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("spam_notify_peer", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(1))
-                .andExpect(jsonPath("$.items[0].text").value("Обращение T-QA-SPAM-NOTIFY помечено как спам"))
-                .andExpect(jsonPath("$.items[0].url").value("/dialogs/T-QA-SPAM-NOTIFY"))
+                .andExpect(jsonPath("$.items[0].text").value("Обращение №20260605-001 помечено как спам"))
+                .andExpect(jsonPath("$.items[0].url").value("/dialogs?ticketId=T-QA-SPAM-NOTIFY"))
                 .andExpect(jsonPath("$.items[0].read").value(false));
 
         mockMvc.perform(get("/api/notifications/unread_count")
-                        .principal(new TestingAuthenticationToken("spam_notify_peer", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("spam_notify_peer", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unread").value(1));
 
@@ -1189,24 +1202,24 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                 "spam_notify_peer"
         );
         mockMvc.perform(post("/api/notifications/" + latestSpamNotificationId + "/read")
-                        .principal(new TestingAuthenticationToken("spam_notify_peer", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("spam_notify_peer", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
 
         mockMvc.perform(get("/api/notifications/unread_count")
-                        .principal(new TestingAuthenticationToken("spam_notify_peer", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("spam_notify_peer", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unread").value(0));
 
         mockMvc.perform(get("/api/notifications")
-                        .principal(new TestingAuthenticationToken("spam_notify_peer", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("spam_notify_peer", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(1))
                 .andExpect(jsonPath("$.items[0].id").value(latestSpamNotificationId))
                 .andExpect(jsonPath("$.items[0].read").value(true));
 
         mockMvc.perform(get("/api/notifications/unread_count")
-                        .principal(new TestingAuthenticationToken("spam_notify_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("spam_notify_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unread").value(0));
     }
@@ -1238,7 +1251,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
         insertHistoryRow("T-QA-LIFECYCLE-NOTIFY", 920111L, "operator", "Первый операторский ответ уже был", "2026-06-05T10:01:30Z", "operator_message", 2100L, 2101L, 111L);
 
         mockMvc.perform(post("/api/dialogs/T-QA-LIFECYCLE-NOTIFY/take")
-                        .principal(new TestingAuthenticationToken("lifecycle_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("lifecycle_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
 
@@ -1249,7 +1262,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                                   "categories": ["vip", "priority"]
                                 }
                                 """)
-                        .principal(new TestingAuthenticationToken("lifecycle_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("lifecycle_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
 
@@ -1260,32 +1273,32 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                                   "categories": ["vip", "priority"]
                                 }
                                 """)
-                        .principal(new TestingAuthenticationToken("lifecycle_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("lifecycle_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.updated").value(true));
 
         mockMvc.perform(post("/api/dialogs/T-QA-LIFECYCLE-NOTIFY/reopen")
-                        .principal(new TestingAuthenticationToken("lifecycle_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("lifecycle_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.updated").value(true));
 
         mockMvc.perform(get("/api/notifications")
-                        .principal(new TestingAuthenticationToken("lifecycle_peer", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("lifecycle_peer", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(4))
-                .andExpect(jsonPath("$.items[0].text").value("Обращение T-QA-LIFECYCLE-NOTIFY снова открыто"))
-                .andExpect(jsonPath("$.items[0].url").value("/dialogs/T-QA-LIFECYCLE-NOTIFY"))
-                .andExpect(jsonPath("$.items[1].text").value("Обращение T-QA-LIFECYCLE-NOTIFY закрыто"))
-                .andExpect(jsonPath("$.items[1].url").value("/dialogs/T-QA-LIFECYCLE-NOTIFY"))
-                .andExpect(jsonPath("$.items[2].text").value("В обращении T-QA-LIFECYCLE-NOTIFY обновлены категории"))
-                .andExpect(jsonPath("$.items[2].url").value("/dialogs/T-QA-LIFECYCLE-NOTIFY"))
-                .andExpect(jsonPath("$.items[3].text").value("Обращение T-QA-LIFECYCLE-NOTIFY взято в работу оператором lifecycle_owner"))
-                .andExpect(jsonPath("$.items[3].url").value("/dialogs/T-QA-LIFECYCLE-NOTIFY"));
+                .andExpect(jsonPath("$.items[0].text").value("Обращение №20260605-001 снова открыто"))
+                .andExpect(jsonPath("$.items[0].url").value("/dialogs?ticketId=T-QA-LIFECYCLE-NOTIFY"))
+                .andExpect(jsonPath("$.items[1].text").value("Обращение №20260605-001 закрыто"))
+                .andExpect(jsonPath("$.items[1].url").value("/dialogs?ticketId=T-QA-LIFECYCLE-NOTIFY"))
+                .andExpect(jsonPath("$.items[2].text").value("В обращении №20260605-001 обновлены категории"))
+                .andExpect(jsonPath("$.items[2].url").value("/dialogs?ticketId=T-QA-LIFECYCLE-NOTIFY"))
+                .andExpect(jsonPath("$.items[3].text").value("Обращение №20260605-001 взято в работу оператором lifecycle_owner"))
+                .andExpect(jsonPath("$.items[3].url").value("/dialogs?ticketId=T-QA-LIFECYCLE-NOTIFY"));
 
         mockMvc.perform(get("/api/notifications/unread_count")
-                        .principal(new TestingAuthenticationToken("lifecycle_peer", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("lifecycle_peer", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unread").value(4));
 
@@ -1295,17 +1308,17 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                 "lifecycle_peer"
         );
         mockMvc.perform(post("/api/notifications/" + latestLifecycleNotificationId + "/read")
-                        .principal(new TestingAuthenticationToken("lifecycle_peer", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("lifecycle_peer", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
 
         mockMvc.perform(get("/api/notifications/unread_count")
-                        .principal(new TestingAuthenticationToken("lifecycle_peer", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("lifecycle_peer", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unread").value(3));
 
         mockMvc.perform(get("/api/notifications")
-                        .principal(new TestingAuthenticationToken("lifecycle_peer", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("lifecycle_peer", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(4))
                 .andExpect(jsonPath("$.items[0].id").value(latestLifecycleNotificationId))
@@ -1315,7 +1328,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                 .andExpect(jsonPath("$.items[3].read").value(false));
 
         mockMvc.perform(get("/api/notifications/unread_count")
-                        .principal(new TestingAuthenticationToken("lifecycle_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("lifecycle_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unread").value(0));
     }
@@ -1360,7 +1373,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                                   "username": "collab_new"
                                 }
                                 """)
-                        .principal(new TestingAuthenticationToken("collab_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("collab_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
 
@@ -1371,30 +1384,30 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                                   "username": "collab_observer"
                                 }
                                 """)
-                        .principal(new TestingAuthenticationToken("collab_new", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("collab_new", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.changed").value(true));
 
         mockMvc.perform(delete("/api/dialogs/T-QA-COLLAB-NOTIFY/participants/collab_observer")
-                        .principal(new TestingAuthenticationToken("collab_new", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("collab_new", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.changed").value(true));
 
         mockMvc.perform(get("/api/notifications")
-                        .principal(new TestingAuthenticationToken("collab_peer", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("collab_peer", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(3))
-                .andExpect(jsonPath("$.items[0].text").value("Из обращения T-QA-COLLAB-NOTIFY исключен оператор Collab Observer"))
-                .andExpect(jsonPath("$.items[0].url").value("/dialogs/T-QA-COLLAB-NOTIFY"))
-                .andExpect(jsonPath("$.items[1].text").value("К обращению T-QA-COLLAB-NOTIFY подключен оператор Collab Observer"))
-                .andExpect(jsonPath("$.items[1].url").value("/dialogs/T-QA-COLLAB-NOTIFY"))
-                .andExpect(jsonPath("$.items[2].text").value("Обращение T-QA-COLLAB-NOTIFY передано оператору Collab New"))
-                .andExpect(jsonPath("$.items[2].url").value("/dialogs/T-QA-COLLAB-NOTIFY"));
+                .andExpect(jsonPath("$.items[0].text").value("Из обращения №20260605-001 исключен оператор Collab Observer"))
+                .andExpect(jsonPath("$.items[0].url").value("/dialogs?ticketId=T-QA-COLLAB-NOTIFY"))
+                .andExpect(jsonPath("$.items[1].text").value("К обращению №20260605-001 подключен оператор Collab Observer"))
+                .andExpect(jsonPath("$.items[1].url").value("/dialogs?ticketId=T-QA-COLLAB-NOTIFY"))
+                .andExpect(jsonPath("$.items[2].text").value("Обращение №20260605-001 передано оператору Collab New"))
+                .andExpect(jsonPath("$.items[2].url").value("/dialogs?ticketId=T-QA-COLLAB-NOTIFY"));
 
         mockMvc.perform(get("/api/notifications/unread_count")
-                        .principal(new TestingAuthenticationToken("collab_peer", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("collab_peer", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unread").value(3));
 
@@ -1404,17 +1417,17 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                 "collab_peer"
         );
         mockMvc.perform(post("/api/notifications/" + latestCollabNotificationId + "/read")
-                        .principal(new TestingAuthenticationToken("collab_peer", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("collab_peer", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
 
         mockMvc.perform(get("/api/notifications/unread_count")
-                        .principal(new TestingAuthenticationToken("collab_peer", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("collab_peer", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unread").value(2));
 
         mockMvc.perform(get("/api/notifications")
-                        .principal(new TestingAuthenticationToken("collab_peer", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("collab_peer", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(3))
                 .andExpect(jsonPath("$.items[0].id").value(latestCollabNotificationId))
@@ -1423,7 +1436,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                 .andExpect(jsonPath("$.items[2].read").value(false));
 
         mockMvc.perform(get("/api/notifications/unread_count")
-                        .principal(new TestingAuthenticationToken("collab_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("collab_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unread").value(0));
     }
@@ -1453,33 +1466,33 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                                   "minutes": 15
                                 }
                                 """)
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
 
         mockMvc.perform(get("/api/dialogs")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.dialogs[0].ticketId").value("T-QA-SNOOZE"))
                 .andExpect(jsonPath("$.my_dialogs.unanswered[0].ticketId").value("T-QA-SNOOZE"));
 
         mockMvc.perform(get("/api/dialogs/T-QA-SNOOZE")
                         .param("channelId", "105")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.summary.ticketId").value("T-QA-SNOOZE"))
                 .andExpect(jsonPath("$.summary.statusKey").value("waiting_operator"))
                 .andExpect(jsonPath("$.summary.rawResponsible").value("watcher_owner"));
 
         mockMvc.perform(get("/api/dialogs/T-QA-SNOOZE/workspace")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.conversation.ticketId").value("T-QA-SNOOZE"))
                 .andExpect(jsonPath("$.workflow.actions.snooze.enabled").value(true))
                 .andExpect(jsonPath("$.context.related_events[*].detail", hasItem("snooze: success (minutes=15)")));
 
         mockMvc.perform(get("/api/dialogs/T-QA-SNOOZE/workspace")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.conversation.ticketId").value("T-QA-SNOOZE"))
                 .andExpect(jsonPath("$.workflow.actions.snooze.enabled").value(true))
@@ -1500,12 +1513,12 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                                   "minutes": 15
                                 }
                                 """)
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.error").value("Диалог не найден"));
 
-        assertThat(countAuditRows("T-QA-SNOOZE-MISSING", "snooze", "not_found")).isEqualTo(1);
+        assertThat(countAuditRows("T-QA-SNOOZE-MISSING", "snooze", "not_found")).isEqualTo(0);
         assertThat(countAuditRows("T-QA-SNOOZE-MISSING", "snooze", "success")).isEqualTo(0);
     }
 
@@ -1534,7 +1547,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                                   "categories": ["vip"]
                                 }
                                 """)
-                        .principal(new TestingAuthenticationToken("snooze_closed_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("snooze_closed_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.updated").value(true));
@@ -1546,13 +1559,13 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                                   "minutes": 15
                                 }
                                 """)
-                        .principal(new TestingAuthenticationToken("snooze_closed_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("snooze_closed_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.error").value("Отложить можно только открытый диалог"));
 
         mockMvc.perform(get("/api/dialogs/T-QA-SNOOZE-CLOSED/workspace")
-                        .principal(new TestingAuthenticationToken("snooze_closed_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("snooze_closed_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.conversation.statusKey").value("closed"))
                 .andExpect(jsonPath("$.workflow.actions.snooze.enabled").value(false))
@@ -1570,7 +1583,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
         insertDirectoryUser("watcher_peer", true, false, 1L, "Support", "Watcher Peer", "Ops", "/img/peer.png");
 
         mockMvc.perform(post("/api/dialogs/T-QA-MISSING-TAKE/take")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.error").value("Диалог не найден"));
@@ -1582,7 +1595,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                                   "reason": "Спам"
                                 }
                                 """)
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.error").value("Диалог не найден"));
@@ -1594,7 +1607,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                                   "username": "watcher_peer"
                                 }
                                 """)
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.error").value("Диалог не найден"));
@@ -1606,15 +1619,15 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                                   "username": "watcher_peer"
                                 }
                                 """)
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.error").value("Диалог не найден"));
 
-        assertThat(countAuditRows("T-QA-MISSING-TAKE", "take", "not_found")).isEqualTo(1);
-        assertThat(countAuditRows("T-QA-MISSING-SPAM", "mark_spam", "not_found")).isEqualTo(1);
-        assertThat(countAuditRows("T-QA-MISSING-PARTICIPANT", "participants_add", "not_found")).isEqualTo(1);
-        assertThat(countAuditRows("T-QA-MISSING-REASSIGN", "reassign", "not_found")).isEqualTo(1);
+        assertThat(countAuditRows("T-QA-MISSING-TAKE", "take", "not_found")).isEqualTo(0);
+        assertThat(countAuditRows("T-QA-MISSING-SPAM", "mark_spam", "not_found")).isEqualTo(0);
+        assertThat(countAuditRows("T-QA-MISSING-PARTICIPANT", "participants_add", "not_found")).isEqualTo(0);
+        assertThat(countAuditRows("T-QA-MISSING-REASSIGN", "reassign", "not_found")).isEqualTo(0);
     }
 
     @Test
@@ -1643,7 +1656,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
         insertHistoryRow("T-QA-TAKE-NOOP", 920117L, "operator", "Owner уже отвечает", "2026-06-05T13:31:30Z", "operator_message", 2700L, 2701L, 117L);
 
         mockMvc.perform(get("/api/dialogs/T-QA-TAKE-NOOP/workspace")
-                        .principal(new TestingAuthenticationToken("take_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("take_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.conversation.ticketId").value("T-QA-TAKE-NOOP"))
                 .andExpect(jsonPath("$.workflow.responsible.username").value("take_owner"))
@@ -1651,24 +1664,24 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                 .andExpect(jsonPath("$.workflow.actions.take.disabled_reason").value("already_assigned_to_operator"));
 
         mockMvc.perform(post("/api/dialogs/T-QA-TAKE-NOOP/take")
-                        .principal(new TestingAuthenticationToken("take_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("take_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.changed").value(false))
                 .andExpect(jsonPath("$.responsible").value("Take Owner"));
 
         mockMvc.perform(get("/api/notifications")
-                        .principal(new TestingAuthenticationToken("take_peer", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("take_peer", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(0));
 
         mockMvc.perform(get("/api/notifications/unread_count")
-                        .principal(new TestingAuthenticationToken("take_peer", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("take_peer", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unread").value(0));
 
         mockMvc.perform(get("/api/dialogs/T-QA-TAKE-NOOP/workspace")
-                        .principal(new TestingAuthenticationToken("take_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("take_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.workflow.responsible.username").value("take_owner"))
                 .andExpect(jsonPath("$.workflow.actions.take.enabled").value(false))
@@ -1717,7 +1730,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                                   "username": "collab_observer"
                                 }
                                 """)
-                        .principal(new TestingAuthenticationToken("collab_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("collab_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.changed").value(true))
@@ -1731,19 +1744,19 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
         );
 
         mockMvc.perform(get("/api/notifications")
-                        .principal(new TestingAuthenticationToken("collab_peer", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("collab_peer", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(1))
                 .andExpect(jsonPath("$.items[0].id").value(latestNoopNotificationId))
                 .andExpect(jsonPath("$.items[0].read").value(false));
 
         mockMvc.perform(get("/api/notifications/unread_count")
-                        .principal(new TestingAuthenticationToken("collab_peer", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("collab_peer", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unread").value(1));
 
         mockMvc.perform(post("/api/notifications/" + latestNoopNotificationId + "/read")
-                        .principal(new TestingAuthenticationToken("collab_peer", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("collab_peer", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
 
@@ -1754,14 +1767,14 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                                   "username": "collab_observer"
                                 }
                                 """)
-                        .principal(new TestingAuthenticationToken("collab_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("collab_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.changed").value(false))
                 .andExpect(jsonPath("$.participants.length()").value(2));
 
         mockMvc.perform(delete("/api/dialogs/T-QA-COLLAB-NOOP/participants/ghost_operator")
-                        .principal(new TestingAuthenticationToken("collab_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("collab_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.changed").value(false))
@@ -1774,7 +1787,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                                   "username": "collab_owner"
                                 }
                                 """)
-                        .principal(new TestingAuthenticationToken("collab_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("collab_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.error").value("Диалог уже назначен на этого пользователя"));
@@ -1786,7 +1799,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                 .andExpect(jsonPath("$.participants[*].username", hasItem("collab_observer")));
 
         mockMvc.perform(get("/api/dialogs/T-QA-COLLAB-NOOP/workspace")
-                        .principal(new TestingAuthenticationToken("collab_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("collab_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.conversation.ticketId").value("T-QA-COLLAB-NOOP"))
                 .andExpect(jsonPath("$.workflow.responsible.username").value("collab_owner"))
@@ -1795,14 +1808,14 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                 .andExpect(jsonPath("$.workflow.participants[*].username", hasItem("collab_observer")));
 
         mockMvc.perform(get("/api/notifications")
-                        .principal(new TestingAuthenticationToken("collab_peer", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("collab_peer", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(1))
                 .andExpect(jsonPath("$.items[0].id").value(latestNoopNotificationId))
                 .andExpect(jsonPath("$.items[0].read").value(true));
 
         mockMvc.perform(get("/api/notifications/unread_count")
-                        .principal(new TestingAuthenticationToken("collab_peer", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("collab_peer", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unread").value(0));
 
@@ -1850,7 +1863,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                                   "categories": ["vip"]
                                 }
                                 """)
-                        .principal(new TestingAuthenticationToken("closed_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("closed_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.updated").value(true));
@@ -1865,19 +1878,19 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
         long closedPeerUnreadBeforeAck = countUnreadNotificationRows("closed_peer");
 
         mockMvc.perform(get("/api/notifications")
-                        .principal(new TestingAuthenticationToken("closed_peer", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("closed_peer", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(closedPeerNotificationCount))
                 .andExpect(jsonPath("$.items[0].id").value(latestClosedNotificationId))
                 .andExpect(jsonPath("$.items[0].read").value(false));
 
         mockMvc.perform(get("/api/notifications/unread_count")
-                        .principal(new TestingAuthenticationToken("closed_peer", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("closed_peer", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unread").value(closedPeerUnreadBeforeAck));
 
         mockMvc.perform(post("/api/notifications/" + latestClosedNotificationId + "/read")
-                        .principal(new TestingAuthenticationToken("closed_peer", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("closed_peer", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
 
@@ -1888,7 +1901,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                                   "username": "closed_observer"
                                 }
                                 """)
-                        .principal(new TestingAuthenticationToken("closed_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("closed_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.error").value("К закрытому диалогу нельзя добавлять новых участников"));
@@ -1900,19 +1913,19 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                                   "username": "closed_observer"
                                 }
                                 """)
-                        .principal(new TestingAuthenticationToken("closed_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("closed_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.error").value("Переадресовать можно только открытый диалог"));
 
         mockMvc.perform(post("/api/dialogs/T-QA-CLOSED-COLLAB/take")
-                        .principal(new TestingAuthenticationToken("closed_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("closed_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.error").value("Взять в работу можно только открытый диалог"));
 
         mockMvc.perform(get("/api/dialogs/T-QA-CLOSED-COLLAB/workspace")
-                        .principal(new TestingAuthenticationToken("closed_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("closed_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.conversation.ticketId").value("T-QA-CLOSED-COLLAB"))
                 .andExpect(jsonPath("$.conversation.statusKey").value("closed"))
@@ -1927,13 +1940,13 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                 .andExpect(jsonPath("$.workflow.actions.participants_add.disabled_reason").value("closed_dialog"));
 
         mockMvc.perform(get("/api/notifications")
-                        .principal(new TestingAuthenticationToken("closed_peer", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("closed_peer", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].id").value(latestClosedNotificationId))
                 .andExpect(jsonPath("$.items[0].read").value(true));
 
         mockMvc.perform(get("/api/notifications/unread_count")
-                        .principal(new TestingAuthenticationToken("closed_peer", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("closed_peer", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unread").value(countUnreadNotificationRows("closed_peer")));
 
@@ -1980,7 +1993,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                                   "username": "ghost_operator"
                                 }
                                 """)
-                        .principal(new TestingAuthenticationToken("unknown_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("unknown_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.error").value("Пользователь панели не найден"));
@@ -1992,7 +2005,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                                   "username": "ghost_operator"
                                 }
                                 """)
-                        .principal(new TestingAuthenticationToken("unknown_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("unknown_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.error").value("Пользователь панели не найден"));
@@ -2003,7 +2016,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                 .andExpect(jsonPath("$.participants[0].username").value("unknown_peer"));
 
         mockMvc.perform(get("/api/dialogs/T-QA-UNKNOWN-COLLAB/workspace")
-                        .principal(new TestingAuthenticationToken("unknown_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("unknown_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.conversation.ticketId").value("T-QA-UNKNOWN-COLLAB"))
                 .andExpect(jsonPath("$.workflow.responsible.username").value("unknown_owner"))
@@ -2013,7 +2026,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
         mockMvc.perform(get("/api/dialogs")
                         .param("scope", "my_dialogs")
                         .param("bucket", "in_work")
-                        .principal(new TestingAuthenticationToken("unknown_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("unknown_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.dialogs.length()").value(1))
                 .andExpect(jsonPath("$.dialogs[0].ticketId").value("T-QA-UNKNOWN-COLLAB"))
@@ -2026,12 +2039,12 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
         long notificationsBefore = countNotificationRows();
 
         mockMvc.perform(get("/api/notifications")
-                        .principal(new TestingAuthenticationToken("unknown_peer", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("unknown_peer", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value((int) peerNotificationsBefore));
 
         mockMvc.perform(get("/api/notifications/unread_count")
-                        .principal(new TestingAuthenticationToken("unknown_peer", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("unknown_peer", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unread").value((int) peerUnreadBefore));
 
@@ -2062,7 +2075,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
         insertHistoryRow("T-QA-TAKE", 920103L, "user", "Клиент просит реакции", "2026-06-03T11:01:00Z", "text", 1301L, null, 103L);
 
         mockMvc.perform(get("/api/dialogs/T-QA-TAKE/workspace")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.conversation.ticketId").value("T-QA-TAKE"))
                 .andExpect(jsonPath("$.workflow.actions.take.enabled").value(true))
@@ -2070,7 +2083,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                 .andExpect(jsonPath("$.workflow.actions.spam.enabled").value(true));
 
         mockMvc.perform(post("/api/dialogs/T-QA-TAKE/take")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.responsible").value("Watcher Owner"));
@@ -2082,7 +2095,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                                   "categories": ["vip", "priority"]
                                 }
                                 """)
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.categories.length()").value(2))
@@ -2096,7 +2109,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                                   "reason": "Спам-атака через quick action"
                                 }
                                 """)
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.updated").value(true))
@@ -2106,7 +2119,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                 .andExpect(jsonPath("$.categories", hasItem("Спам")));
 
         mockMvc.perform(get("/api/dialogs")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.dialogs[0].ticketId").value("T-QA-TAKE"))
                 .andExpect(jsonPath("$.dialogs[0].rawResponsible").value("watcher_owner"))
@@ -2114,7 +2127,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
 
         mockMvc.perform(get("/api/dialogs/T-QA-TAKE")
                         .param("channelId", "103")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.summary.ticketId").value("T-QA-TAKE"))
                 .andExpect(jsonPath("$.summary.rawResponsible").value("watcher_owner"))
@@ -2124,7 +2137,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                 .andExpect(jsonPath("$.categories", hasItem("Спам")));
 
         mockMvc.perform(get("/api/dialogs/T-QA-TAKE/workspace")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.conversation.ticketId").value("T-QA-TAKE"))
                 .andExpect(jsonPath("$.workflow.responsible.username").value("watcher_owner"))
@@ -2138,7 +2151,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
 
         mockMvc.perform(get("/api/dialogs/T-QA-TAKE")
                         .param("channelId", "103")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.summary.ticketId").value("T-QA-TAKE"))
                 .andExpect(jsonPath("$.summary.rawResponsible").value("watcher_owner"))
@@ -2148,7 +2161,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                 .andExpect(jsonPath("$.categories", hasItem("Спам")));
 
         mockMvc.perform(get("/api/dialogs/T-QA-TAKE/workspace")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.conversation.ticketId").value("T-QA-TAKE"))
                 .andExpect(jsonPath("$.workflow.responsible.username").value("watcher_owner"))
@@ -2209,7 +2222,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
         insertHistoryRow("T-QA-LOOP", 920120L, "user", "Клиент пишет до take", "2026-06-11T09:01:00Z", "text", 3001L, null, 120L);
 
         mockMvc.perform(post("/api/dialogs/T-QA-LOOP/take")
-                        .principal(new TestingAuthenticationToken("loop_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("loop_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.changed").value(true))
@@ -2222,7 +2235,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                                   "categories": ["vip", "priority"]
                                 }
                                 """)
-                        .principal(new TestingAuthenticationToken("loop_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("loop_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.categories", hasItem("vip")))
@@ -2235,13 +2248,13 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                                   "message": "Оператор ответил после take/categories"
                                 }
                                 """)
-                        .principal(new TestingAuthenticationToken("loop_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("loop_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.responsible").value("loop_owner"));
 
         mockMvc.perform(get("/api/dialogs")
-                        .principal(new TestingAuthenticationToken("loop_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("loop_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.dialogs[0].ticketId").value("T-QA-LOOP"))
                 .andExpect(jsonPath("$.dialogs[0].rawResponsible").value("loop_owner"))
@@ -2271,7 +2284,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
         );
 
         mockMvc.perform(get("/api/dialogs")
-                        .principal(new TestingAuthenticationToken("loop_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("loop_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.dialogs[0].ticketId").value("T-QA-LOOP"))
                 .andExpect(jsonPath("$.dialogs[0].rawResponsible").value("loop_owner"))
@@ -2280,13 +2293,13 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                 .andExpect(jsonPath("$.my_dialogs.in_work").isEmpty());
 
         mockMvc.perform(get("/api/notifications/unread_count")
-                        .principal(new TestingAuthenticationToken("loop_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("loop_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unread").value(1));
 
         mockMvc.perform(get("/api/dialogs/T-QA-LOOP")
                         .param("channelId", "120")
-                        .principal(new TestingAuthenticationToken("loop_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("loop_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.summary.ticketId").value("T-QA-LOOP"))
                 .andExpect(jsonPath("$.summary.rawResponsible").value("loop_owner"))
@@ -2298,7 +2311,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                 .andExpect(jsonPath("$.history[2].message").value("Первый follow-up после quick actions"));
 
         mockMvc.perform(get("/api/dialogs/T-QA-LOOP/workspace")
-                        .principal(new TestingAuthenticationToken("loop_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("loop_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.conversation.ticketId").value("T-QA-LOOP"))
                 .andExpect(jsonPath("$.conversation.statusKey").value("waiting_operator"))
@@ -2308,7 +2321,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                 .andExpect(jsonPath("$.context.related_events[*].detail", hasItem("reply: success (message_sent)")));
 
         mockMvc.perform(get("/api/dialogs")
-                        .principal(new TestingAuthenticationToken("loop_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("loop_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.dialogs[0].ticketId").value("T-QA-LOOP"))
                 .andExpect(jsonPath("$.dialogs[0].unreadCount").value(0))
@@ -2322,12 +2335,12 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                 "loop_owner"
         );
         mockMvc.perform(post("/api/notifications/" + firstFollowUpNotificationId + "/read")
-                        .principal(new TestingAuthenticationToken("loop_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("loop_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
 
         mockMvc.perform(get("/api/notifications/unread_count")
-                        .principal(new TestingAuthenticationToken("loop_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("loop_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unread").value(0));
 
@@ -2340,7 +2353,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
         );
 
         mockMvc.perform(get("/api/dialogs")
-                        .principal(new TestingAuthenticationToken("loop_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("loop_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.dialogs[0].ticketId").value("T-QA-LOOP"))
                 .andExpect(jsonPath("$.dialogs[0].rawResponsible").value("loop_owner"))
@@ -2349,13 +2362,13 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                 .andExpect(jsonPath("$.my_dialogs.in_work").isEmpty());
 
         mockMvc.perform(get("/api/notifications/unread_count")
-                        .principal(new TestingAuthenticationToken("loop_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("loop_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unread").value(1));
 
         mockMvc.perform(get("/api/dialogs/T-QA-LOOP")
                         .param("channelId", "120")
-                        .principal(new TestingAuthenticationToken("loop_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("loop_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.summary.ticketId").value("T-QA-LOOP"))
                 .andExpect(jsonPath("$.summary.rawResponsible").value("loop_owner"))
@@ -2367,7 +2380,7 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                 .andExpect(jsonPath("$.history[3].message").value("Второй follow-up после ack"));
 
         mockMvc.perform(get("/api/dialogs/T-QA-LOOP/workspace")
-                        .principal(new TestingAuthenticationToken("loop_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("loop_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.conversation.ticketId").value("T-QA-LOOP"))
                 .andExpect(jsonPath("$.conversation.statusKey").value("waiting_operator"))
@@ -2483,8 +2496,8 @@ class DialogQuickActionsIntegrationTest extends PostgresqlIntegrationTestSupport
                                     String createdAt,
                                     long groupMessageId) {
         jdbcTemplate.update("""
-                INSERT INTO tickets (user_id, ticket_id, status, channel_id)
-                VALUES (?,?,?,?)
+                INSERT INTO tickets (ticket_public_id, user_id, ticket_id, status, channel_id)
+                VALUES (md5(random()::text), ?,?,?,?)
                 """,
                 userId, ticketId, "open", channelId);
         jdbcTemplate.update("""

@@ -113,6 +113,7 @@ class AttachmentTicketQueryHttpIntegrationTest {
     @BeforeEach
     void setupOwnedLocalFileAndRealServiceDelegate() throws Exception {
         jdbc = PostgresqlJdbcTestSupport.freshJdbcTemplate("attachment_ticket_query_http");
+        jdbc.execute("CREATE TABLE users(id BIGINT,username TEXT,full_name TEXT,photo TEXT)");
         jdbc.execute("CREATE TABLE tickets(is_general BOOLEAN NOT NULL DEFAULT FALSE,user_id BIGINT,ticket_id TEXT,PRIMARY KEY(user_id,ticket_id))");
         jdbc.execute("""
                 CREATE TABLE chat_history(

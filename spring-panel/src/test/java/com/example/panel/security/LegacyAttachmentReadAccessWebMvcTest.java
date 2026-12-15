@@ -61,6 +61,7 @@ class LegacyAttachmentReadAccessWebMvcTest {
     }
     private static AttachmentObjectStorageService.StoredBinary binary(){return new AttachmentObjectStorageService.StoredBinary(KEY,"video/mp4",BYTES.length,new ByteArrayInputStream(BYTES));}
     private MockHttpSession login(String name)throws Exception {
+        jdbc.execute("TRUNCATE public_auth_rate_limits,public_auth_events");
         var page=mvc.perform(get("/login")).andExpect(status().isOk()).andReturn();
         var token=Pattern.compile("name=\"_csrf\"[^>]*value=\"([^\"]+)\"").matcher(page.getResponse().getContentAsString());assertThat(token.find()).isTrue();
         var cookie=page.getResponse().getCookie("XSRF-TOKEN");assertThat(cookie).isNotNull();
@@ -110,7 +111,7 @@ class LegacyAttachmentReadAccessWebMvcTest {
         mvc.perform(request(route).session(session)).andExpect(status().isOk()).andExpect(content().bytes(BYTES));
     }
     @ParameterizedTest @EnumSource(HttpRoute.class) void anonymousRequestsStillRequireLogin(HttpRoute route)throws Exception {
-        mvc.perform(request(route)).andExpect(redirectedUrl("http://localhost/login"));verifyNoInteractions(storage);
+        mvc.perform(request(route)).andExpect(redirectedUrl("/login"));verifyNoInteractions(storage);
     }
     @ParameterizedTest @EnumSource(HttpRoute.class) void pagePermissionStillPrecedesOwnerAndBinaryAccess(HttpRoute route)throws Exception {
         var session=login("caller");jdbc.update("DELETE FROM user_authorities");

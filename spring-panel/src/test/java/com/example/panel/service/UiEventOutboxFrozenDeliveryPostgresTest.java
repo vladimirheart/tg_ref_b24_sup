@@ -232,9 +232,12 @@ class UiEventOutboxFrozenDeliveryPostgresTest {
 
     @ParameterizedTest
     @MethodSource("lateInserts")
-    void ownerChangeImmediatelyBeforeBellInsertCannotRetagOldOutboxPayload(String event, String mutation) {
-        beforeInsert = () -> mutate(mutation);
+    void ownerChangeAfterInitialScopeReadCannotRetagOldOutboxPayload(String event, String mutation) {
+        var reads=new java.util.concurrent.atomic.AtomicInteger();
+        doAnswer(call->{if(reads.incrementAndGet()==2)mutate(mutation);return call.callRealMethod();})
+            .when(access).isCurrentScope(scope);
         dispatch(event);
+        assertThat(reads.get()).isGreaterThanOrEqualTo(2);
         assertNoDelivery();
         verifyNoInteractions(ai, supportChat);
         verify(access, never()).captureScope(anyString());
@@ -248,7 +251,7 @@ class UiEventOutboxFrozenDeliveryPostgresTest {
         "client_message_edited", "operator_message_edited", "ticket_closed", "ticket_reopened"})
     void allEightCallbacksPreserveFrozenOwnerThroughBellAndSse(String event) throws Exception {
         dispatch(event);
-        boolean bell = List.of("ticket_created", "client_message_created", "ticket_closed_auto", "feedback_created").contains(event);
+        boolean bell = "ticket_closed_auto".equals(event);
         assertThat(count()).isEqualTo(bell ? 1 : 0);
         if (bell) {
             var row = jdbc.queryForMap("SELECT * FROM notifications");
@@ -325,7 +328,7 @@ class UiEventOutboxFrozenDeliveryPostgresTest {
 
     @ParameterizedTest
     @MethodSource("midCallbackCases")
-    void routingAndGlobalRecipientFallbackKeepTheOriginalScope(String event, String mutation) {
+    void routedRegistrationKeepsItsScopeAndIncomingMessagesSkipRoutineRouting(String event, String mutation) {
         when(routing.resolveScoped(any(),any(),any())).thenAnswer(call -> {
             mutate(mutation);
             return new ChannelAssignmentRoutingService.ResolvedAssignmentRouting(true,
@@ -337,6 +340,17 @@ class UiEventOutboxFrozenDeliveryPostgresTest {
                 List.of("all-reader"), "all-reader", "fixed", "fixed");
         });
         dispatch(event);
+        if ("client_message_created".equals(event)) {
+            // Routine message bells are disabled, so their routing callbacks must not run or mutate the owner.
+            verifyNoInteractions(routing, responsibility, supportChat);
+            assertThat(count()).isZero();
+            assertThat(access.isCurrentScope(scope)).isTrue();
+            verify(publisher).publish(isNull(), eq("dialogs_changed"), anyMap(), eq(scope));
+            verify(ai).processScopedIncomingClientMessage(scope, "old payload", "photo", "private/key");
+            verify(access, never()).captureScope(anyString());
+            assertCursorAdvanced();
+            return;
+        }
         assertNoDelivery();
         verifyNoInteractions(ai, supportChat, responsibility);
         verify(access, never()).captureScope(anyString());
@@ -525,7 +539,7 @@ class UiEventOutboxFrozenDeliveryPostgresTest {
         verify(responsibility, never()).assignResponsibleIfMissing(anyString(), anyString(), anyString());
         assertThat(jdbc.queryForMap("SELECT responsible,assigned_by FROM ticket_responsibles WHERE ticket_id=?", RAW))
             .containsEntry("responsible", "all-reader").containsEntry("assigned_by", "channel_assignment_routing");
-        assertThat(count()).isEqualTo(1);
+        assertThat(count()).isZero();
         verify(publisher).publish(isNull(), eq("dialogs_changed"), anyMap(), eq(scope));
         verify(access, never()).captureScope(anyString());
         assertCursorAdvanced();
@@ -559,12 +573,12 @@ class UiEventOutboxFrozenDeliveryPostgresTest {
     }
 
     @Test
-    void readOnlyAssigneeDenialDoesNotDisableTheIndependentlyAuthorizedBell() {
+    void readOnlyAssigneeDenialDoesNotCreateARoutineBell() {
         enableAutoAssignment();
         jdbc.update("UPDATE business_access_grants SET role_code='VIEWER' WHERE user_id=1");
         dispatch("ticket_created");
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM ticket_responsibles WHERE ticket_id=?", Long.class, RAW)).isZero();
-        assertThat(count()).isEqualTo(1);
+        assertThat(count()).isZero();
         verify(responsibility, never()).assignResponsibleIfMissing(anyString(), anyString(), anyString());
         assertCursorAdvanced();
     }

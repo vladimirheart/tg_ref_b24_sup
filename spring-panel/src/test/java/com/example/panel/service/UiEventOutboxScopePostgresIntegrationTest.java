@@ -56,7 +56,7 @@ class UiEventOutboxScopePostgresIntegrationTest {
         writer = new UiEventOutboxAppendService(jdbc, guard);
         events = mock(DialogRealtimeEventService.class);
         checkpoint = new RuntimeWorkerCheckpointService(jdbc);
-        checkpoint.saveLongCursor("ui-event-outbox-watch", 0);
+        checkpoint.saveCursor("ui-event-outbox-watch", "0");
         RuntimeCoordinationService coordination = mock(RuntimeCoordinationService.class);
         doAnswer(call -> { call.getArgument(2, Runnable.class).run(); return null; })
             .when(coordination).runWithLease(anyString(), any(Duration.class), any(Runnable.class));

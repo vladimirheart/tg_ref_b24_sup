@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="/vendor/bootstrap/5.3.3/bootstrap.min.css">
     <link rel="stylesheet" href="/vendor/bootstrap-icons/1.10.5/bootstrap-icons.css">
     <link rel="stylesheet" th:href="@{/css/style.css(v='20261210-wide-363')}">
-    <link rel="stylesheet" th:href="@{/css/app.css(v='20261210-polish-366')}">
+    <link rel="stylesheet" th:href="@{/css/app.css(v='20261211-verified-381')}">
     <link rel="stylesheet" th:href="@{/css/business-administration.css(v='20261126-business-workspace-r1')}">
     <link rel="stylesheet" th:href="@{/css/sidebar.css(v='20261210-audit-377')}">
 </head>
@@ -37,7 +37,7 @@
         <section id="business-catalog" role="tabpanel" aria-labelledby="business-catalog-tab" tabindex="0" class="tab-pane business-admin__pane active">
             <div class="card h-100"><div class="card-body">
                 <div class="business-admin__section-head"><h2 class="h5 mb-0" id="businessCatalogTitle">Каталог бизнесов</h2><label class="business-admin__search"><span class="visually-hidden">Найти бизнес</span><i class="bi bi-search" aria-hidden="true"></i><input type="search" class="form-control" data-business-search="catalog" placeholder="Найти бизнес" autocomplete="off"></label></div>
-                <details class="business-admin__editor"><summary>Создать бизнес</summary><div class="business-admin__editor-body"><form id="businessCreateForm" class="row g-2 align-items-end mb-3">
+                <details class="ui-disclosure-native business-admin__editor"><summary>Создать бизнес</summary><div class="business-admin__editor-body"><form id="businessCreateForm" class="row g-2 align-items-end mb-3">
                     <div class="col-sm-4"><label class="form-label" for="businessCode">Код</label>
                         <input class="form-control" id="businessCode" name="code" pattern="[a-z][a-z0-9-]*" maxlength="100" required autocomplete="off"></div>
                     <div class="col-sm-5"><label class="form-label" for="businessName">Название</label>
@@ -53,7 +53,7 @@
         <section id="business-access" role="tabpanel" aria-labelledby="business-access-tab" tabindex="0" class="tab-pane business-admin__pane">
             <div class="card h-100"><div class="card-body">
                 <h2 class="h5" id="businessMembershipTitle">Доступ к выбранному бизнесу</h2><div class="business-admin__toolbar"><div class="business-admin__owner"><label class="form-label" for="membershipBusiness">Бизнес</label><select class="form-select" id="membershipBusiness" form="businessMembershipForm" required></select></div><label class="business-admin__search"><span class="visually-hidden">Найти сотрудника</span><i class="bi bi-search" aria-hidden="true"></i><input type="search" class="form-control" data-business-search="memberships" placeholder="Найти сотрудника" autocomplete="off"></label></div>
-                <details class="business-admin__editor"><summary>Выдать или изменить доступ</summary><div class="business-admin__editor-body"><form id="businessMembershipForm" class="row g-2 align-items-end mb-3">
+                <details class="ui-disclosure-native business-admin__editor"><summary>Выдать или изменить доступ</summary><div class="business-admin__editor-body"><form id="businessMembershipForm" class="row g-2 align-items-end mb-3">
                     <div class="col-md-5"><label class="form-label" for="membershipUser">Сотрудник</label>
                         <select class="form-select" id="membershipUser" required></select></div>
                     <div class="col-md"><label class="form-label" for="membershipRole">Роль</label>
@@ -67,9 +67,9 @@
                     <thead><tr><th scope="col">Сотрудник</th><th scope="col">Роль</th><th scope="col"><span class="visually-hidden">Действия</span></th></tr></thead>
                     <tbody id="businessMembershipRows"></tbody>
                 </table></div>
-<details class="business-admin__group"><summary>Доступ ко всем бизнесам <span class="business-admin__count" data-business-count="allGrants">…</span></summary><div class="business-admin__editor-body">
-                <details class="business-admin__help"><summary>Как это работает</summary><p class="text-muted small mb-0">Охватывает новые бизнесы автоматически. Системные права сотрудника не меняются.</p></details>
-                <details class="business-admin__editor"><summary>Выдать или изменить общий доступ</summary><div class="business-admin__editor-body"><form id="allBusinessGrantForm" class="row g-2 align-items-end mb-3">
+<details class="ui-disclosure-native business-admin__group"><summary>Доступ ко всем бизнесам <span class="business-admin__count" data-business-count="allGrants">…</span></summary><div class="business-admin__editor-body">
+                <details class="ui-disclosure-native business-admin__help"><summary>Как это работает</summary><p class="text-muted small mb-0">Охватывает новые бизнесы автоматически. Системные права сотрудника не меняются.</p></details>
+                <details class="ui-disclosure-native business-admin__editor"><summary>Выдать или изменить общий доступ</summary><div class="business-admin__editor-body"><form id="allBusinessGrantForm" class="row g-2 align-items-end mb-3">
                     <div class="col-sm-5"><label class="form-label" for="allGrantUser">Сотрудник</label>
                         <select class="form-select" id="allGrantUser" required></select></div>
                     <div class="col-sm-4"><label class="form-label" for="allGrantRole">Роль в бизнесах</label>
@@ -89,8 +89,8 @@
         <section id="business-locations" role="tabpanel" aria-labelledby="business-locations-tab" tabindex="0" class="tab-pane business-admin__pane">
             <div class="card"><div class="card-body">
                 <h2 class="h5" id="businessLocationsTitle">Локации бизнесов</h2><div class="business-admin__toolbar"><div class="business-admin__owner"><label class="form-label" for="locationBusiness">Бизнес</label><select class="form-select" id="locationBusiness" form="businessLocationForm" required></select></div><label class="business-admin__search"><span class="visually-hidden">Найти локацию</span><i class="bi bi-search" aria-hidden="true"></i><input type="search" class="form-control" data-business-search="locations" placeholder="Найти локацию" autocomplete="off"></label></div>
-                <details class="business-admin__help"><summary>Как это работает</summary><p class="text-muted small mb-0">Локация принадлежит только выбранному бизнесу. Создание не подключает iiko, канал или старые обращения.</p></details>
-                <details class="business-admin__editor"><summary>Добавить локацию</summary><div class="business-admin__editor-body"><form id="businessLocationForm" class="row g-2 align-items-end mb-3">
+                <details class="ui-disclosure-native business-admin__help"><summary>Как это работает</summary><p class="text-muted small mb-0">Локация принадлежит только выбранному бизнесу. Создание не подключает iiko, канал или старые обращения.</p></details>
+                <details class="ui-disclosure-native business-admin__editor"><summary>Добавить локацию</summary><div class="business-admin__editor-body"><form id="businessLocationForm" class="row g-2 align-items-end mb-3">
                     <div class="col-md-4"><label class="form-label" for="locationName">Название</label>
                         <input class="form-control" id="locationName" name="locationName" maxlength="200" required></div>
                     <div class="col-md-2"><label class="form-label" for="locationType">Тип</label>
@@ -109,8 +109,8 @@
         <section id="business-channels" role="tabpanel" aria-labelledby="business-channels-tab" tabindex="0" class="tab-pane business-admin__pane">
             <div class="card"><div class="card-body">
                 <div class="business-admin__section-head"><h2 class="h5 mb-0" id="businessChannelsTitle">Каналы и привязки</h2><label class="business-admin__search"><span class="visually-hidden">Найти канал</span><i class="bi bi-search" aria-hidden="true"></i><input type="search" class="form-control" data-business-search="channels" placeholder="Найти канал" autocomplete="off"></label></div>
-                <details class="business-admin__help"><summary>Как это работает</summary><p class="text-muted small mb-0">Привязки не назначают бизнес старым обращениям и сами по себе не включают маршрутизацию новых. Для общего канала доступен только режим явного выбора; вопросники и выбор в боте подключаются отдельно.</p></details>
-                <details class="business-admin__editor"><summary>Добавить или изменить привязку</summary><div class="business-admin__editor-body"><form id="channelBindingForm" class="row g-2 align-items-end mb-3">
+                <details class="ui-disclosure-native business-admin__help"><summary>Как это работает</summary><p class="text-muted small mb-0">Привязки не назначают бизнес старым обращениям и сами по себе не включают маршрутизацию новых. Для общего канала доступен только режим явного выбора; вопросники и выбор в боте подключаются отдельно.</p></details>
+                <details class="ui-disclosure-native business-admin__editor"><summary>Добавить или изменить привязку</summary><div class="business-admin__editor-body"><form id="channelBindingForm" class="row g-2 align-items-end mb-3">
                     <div class="col-md-4"><label class="form-label" for="channelBindingChannel">Канал</label>
                         <select class="form-select" id="channelBindingChannel" required></select></div>
                     <div class="col-md-3"><label class="form-label" for="channelBindingBusiness">Бизнес</label>
@@ -140,7 +140,7 @@
         <section id="business-presets" role="tabpanel" aria-labelledby="business-presets-tab" tabindex="0" class="tab-pane business-admin__pane" data-business-presets>
             <div class="card"><div class="card-body">
                 <h2 class="h5" id="businessPresetsTitle">Готовые поля вопросника</h2>
-                <details class="business-admin__help"><summary>Как это работает</summary><p class="text-muted small mb-0">Задайте варианты ответа для выбранного бизнеса. Локации берутся из раздела выше. В редакторе вопросника выберите этот бизнес и нужное готовое поле; привязка шаблона к бизнесу настраивается в каналах.</p></details>
+                <details class="ui-disclosure-native business-admin__help"><summary>Как это работает</summary><p class="text-muted small mb-0">Задайте варианты ответа для выбранного бизнеса. Локации берутся из раздела выше. В редакторе вопросника выберите этот бизнес и нужное готовое поле; привязка шаблона к бизнесу настраивается в каналах.</p></details>
                 <div class="d-flex flex-wrap gap-2 align-items-end mb-3">
                     <div><label class="form-label" for="presetsBusiness">Бизнес</label>
                         <select class="form-select" id="presetsBusiness" data-presets-business><option value="">Загрузка…</option></select></div>

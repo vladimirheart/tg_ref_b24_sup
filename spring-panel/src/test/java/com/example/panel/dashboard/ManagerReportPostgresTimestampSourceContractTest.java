@@ -31,8 +31,10 @@ class ManagerReportPostgresTimestampSourceContractTest {
         assertFalse(TASK_CREATED_AT_CONVERTER.matcher(task).find());
         assertFalse(HISTORY_AT_CONVERTER.matcher(history).find());
 
-        assertTrue(service.contains("taskRepository.countByCreatedAtBetween(from, to)"));
-        assertTrue(service.contains("taskHistoryRepository.countByAtBetween(from, to)"));
+        assertTrue(service.contains("WHERE t.created_at BETWEEN ? AND ? AND "));
+        assertTrue(service.contains("sharedAccess.taskPredicate(\"t.id\")"));
+        assertTrue(service.contains("WHERE h.at BETWEEN ? AND ? AND "));
+        assertTrue(service.contains("Long.class,from,to"));
         assertTrue(schema.contains("created_at       TIMESTAMP WITH TIME ZONE"));
         assertTrue(schema.contains("at      TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP"));
     }

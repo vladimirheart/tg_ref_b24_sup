@@ -590,6 +590,7 @@ public class PublicIngressMonitoringService {
                 .timeout(Duration.ofSeconds(10))
                 .header("User-Agent", "iguana-public-ingress-monitor/1.0")
                 .build();
+            com.example.panel.service.RuntimeLeaseGuard.check();
             HttpResponse<Void> response = httpClient.send(request, HttpResponse.BodyHandlers.discarding());
             return new HttpProbeResult(response.statusCode(), Math.max(0L, (System.nanoTime() - startedAtNs) / 1_000_000L));
         }

@@ -69,6 +69,7 @@ class BusinessAuditReaderIdentityWebMvcTest {
         jdbc.update("INSERT INTO business_ticket_participants(ticket_user_id,ticket_id,ticket_public_id,business_id,revision,member_user_id,member,actor_user_id,actor) VALUES(9007199254740993,?,?,11,1,9223372036854775807,' old member ',2,' old actor ')",RAW,PUBLIC);
     }
     private MockHttpSession login()throws Exception{
+        jdbc.execute("TRUNCATE public_auth_rate_limits,public_auth_events");
         var page=mvc.perform(get("/login")).andExpect(status().isOk()).andReturn();var cookie=page.getResponse().getCookie("XSRF-TOKEN");assertThat(cookie).isNotNull();
         var matcher=Pattern.compile("name=\"_csrf\"[^>]*value=\"([^\"]+)\"").matcher(page.getResponse().getContentAsString());assertThat(matcher.find()).isTrue();
         return (MockHttpSession)mvc.perform(post("/login").cookie(cookie).param("_csrf",matcher.group(1)).param("username"," READER ").param("password",PASSWORD))
@@ -95,6 +96,6 @@ class BusinessAuditReaderIdentityWebMvcTest {
     }
     @ParameterizedTest @EnumSource(Api.class) void pageRevokeFoundationAndAnonymousRemainProtected(Api api)throws Exception{
         var session=login();jdbc.update("DELETE FROM user_authorities WHERE authority='PAGE_DIALOGS'");mvc.perform(get(api.path).session(session)).andExpect(status().isForbidden());
-        jdbc.update("INSERT INTO user_authorities(user_id,authority) VALUES(2,'PAGE_DIALOGS')");flags.getFoundation().setEnabled(false);mvc.perform(get(api.path).session(session)).andExpect(status().isNotFound());mvc.perform(get(api.path)).andExpect(redirectedUrl("http://localhost/login"));
+        jdbc.update("INSERT INTO user_authorities(user_id,authority) VALUES(2,'PAGE_DIALOGS')");flags.getFoundation().setEnabled(false);mvc.perform(get(api.path).session(session)).andExpect(status().isNotFound());mvc.perform(get(api.path)).andExpect(redirectedUrl("/login"));
     }
 }

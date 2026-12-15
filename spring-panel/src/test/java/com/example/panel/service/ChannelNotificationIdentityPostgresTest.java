@@ -23,6 +23,7 @@ class ChannelNotificationIdentityPostgresTest {
     private ChannelAssignmentRoutingService assignments;
     private LegacyTicketIdJdbcGuard guard;
     private AlertQueueService queue;
+    private Set<String> delivered;
 
     @BeforeEach void prepare() {
         users=PostgresqlJdbcTestSupport.freshJdbcTemplateDefaultStringType("channel_notice_identity");
@@ -30,7 +31,7 @@ class ChannelNotificationIdentityPostgresTest {
         notices=mock(NotificationService.class);assignments=mock(ChannelAssignmentRoutingService.class);guard=mock(LegacyTicketIdJdbcGuard.class);
         when(guard.hasUniqueNonGeneralTicket(any())).thenReturn(true);
         when(notices.buildDialogUrl(any())).thenReturn("/dialogs?ticketId=T");
-        when(notices.notifyDialogUsers(any(),anySet(),any(),any())).thenAnswer(call->call.getArgument(1));
+        when(notices.notifyDialogUsers(any(),anySet(),any(),any())).thenAnswer(call->{delivered=call.getArgument(1);return delivered;});
         when(notices.notifyScopedDialogUsers(any(),anySet(),any(),any())).thenAnswer(call->call.getArgument(1));
         when(assignments.resolveRecipients(any(),any(),any())).thenReturn(ChannelAssignmentRoutingService.ResolvedAssignmentRouting.disabled());
         queue=new AlertQueueService(users,notices,mapper,assignments,guard);
@@ -102,7 +103,9 @@ class ChannelNotificationIdentityPostgresTest {
     @ParameterizedTest @ValueSource(strings={"nested","direct","legacy"})
     void everySupportedNotificationShapeUsesExactKeys(String shape) throws Exception {
         account("reader","Support",null);account(" reader ","Support",null);
-        assertThat(send(channel(route("employees_only","all",List.of(" READER "," reader ",""," "),List.of()),shape))).containsExactly(" reader ");
+        var result=send(channel(route("employees_only","all",List.of(" READER "," reader ",""," "),List.of()),shape));
+        if(shape.equals("legacy"))assertThat(result).isEmpty();
+        else assertThat(result).containsExactly(" reader ");
     }
 
     @ParameterizedTest @ValueSource(strings={"disabled","blocked","moved","deleted"})
@@ -119,19 +122,19 @@ class ChannelNotificationIdentityPostgresTest {
         assertThat(send(channel)).isEmpty();verify(notices,never()).notifyDialogUsers(any(),anySet(),any(),any());
     }
 
-    @Test void scopedDeliveryCarriesTheFrozenOwnerAndUnchangedRecipient() throws Exception {
+    @Test void routineScopedDeliveryCannotBypassTheCriticalNotificationPolicy() throws Exception {
         account(" reader ","Support",null);
         var scope=new UiEventTicketScope(10L,"T","a".repeat(32),"BUSINESS",1L);
         var result=queue.notifyScopedQueueForNewPublicAppealRecipients(channel(route("department_all","all",List.of(),List.of()),"nested"),scope," private ");
-        assertThat(result).containsExactly(" reader ");
-        verify(notices).notifyScopedDialogUsers(eq(scope),eq(Set.of(" reader ")),any(),eq("/dialogs?ticketId=T"));
+        assertThat(result).isEmpty();
+        verify(notices,never()).notifyScopedDialogUsers(any(),anySet(),any(),any());
         verify(notices,never()).notifyDialogUsers(any(),anySet(),any(),any());
     }
 
     @Test void eventDisableAndRootGuardStillPreventDelivery() throws Exception {
         account(" reader ","Support",null);
         Channel channel=channel(route("department_all","all",List.of(),List.of()),"nested");
-        channel.setQuestionsCfg(channel.getQuestionsCfg().replace("\"newPublicAppeal\":true","\"newPublicAppeal\":false"));
+        channel.setQuestionsCfg(channel.getQuestionsCfg().replace("\"firstResponseOverdue\":true","\"firstResponseOverdue\":false"));
         assertThat(send(channel)).isEmpty();
         when(guard.hasUniqueNonGeneralTicket(any())).thenReturn(false);
         assertThat(send(channel(route("department_all","all",List.of(),List.of()),"nested"))).isEmpty();
@@ -146,10 +149,10 @@ class ChannelNotificationIdentityPostgresTest {
     }
     private Channel channel(Map<String,Object> route,String shape) throws Exception {
         var channel=new Channel();channel.setId(7L);channel.setChannelName("Identity test");channel.setPlatform("web");
-        var value=new LinkedHashMap<>(route);value.put("enabled",true);
+        var value=new LinkedHashMap<>(route);value.put("enabled",true);value.put("events",Map.of("firstResponseOverdue",true));
         Object payload=shape.equals("legacy")?Map.of("alertQueue",value):Map.of("panelNotifications",shape.equals("direct")?value:
-            Map.of("routing",route,"events",Map.of("newPublicAppeal",true)));
+            Map.of("routing",route,"events",Map.of("firstResponseOverdue",true)));
         channel.setQuestionsCfg(mapper.writeValueAsString(payload));return channel;
     }
-    private Set<String> send(Channel channel) {return queue.notifyQueueForNewPublicAppealRecipients(channel,"T"," private ");}
+    private Set<String> send(Channel channel) {delivered=Set.of();queue.notifyFirstResponseOverdue(channel,"T",10);return delivered;}
 }

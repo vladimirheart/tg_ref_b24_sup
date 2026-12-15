@@ -331,8 +331,8 @@ class DialogTicketQueryHttpIntegrationTest {
                 .header("Content-Type", "application/json")
                 .header(token.get("headerName").asText(), token.get("token").asText())
                 .method("PATCH", HttpRequest.BodyPublishers.ofString(metadata)).build(), HttpResponse.BodyHandlers.ofString());
-        assertThat(updated.statusCode()).isEqualTo(200);
-        assertThat(objectMapper.readTree(updated.body()).get("locationName").asText()).isEqualTo("Location");
+        assertThat(updated.statusCode()).isEqualTo(409);
+        assertThat(objectMapper.readTree(updated.body()).get("error").asText()).contains("Бизнес выбирается вопросником");
 
         ArgumentCaptor<MultipartFile> receivedFile = ArgumentCaptor.forClass(MultipartFile.class);
         verify(dialogQuickActionService).sendMediaReply(eq(ticketId), receivedFile.capture(), eq(" caption "), eq(123L),
@@ -340,9 +340,9 @@ class DialogTicketQueryHttpIntegrationTest {
         assertThat(receivedFileBytes.get()).containsExactly(fileBytes);
         assertThat(receivedFile.getValue().getOriginalFilename()).isEqualTo("sample+.bin");
         assertThat(receivedFile.getValue().getContentType()).isEqualTo("application/octet-stream");
-        verify(jdbcTemplate).update(anyString(), eq("Business"), eq("Office"), eq("City"), eq("Location"), eq("operator"), eq(ticketId));
+        org.mockito.Mockito.verifyNoInteractions(jdbcTemplate,locationCatalogService);
         verify(dialogAuthorizationService).logDialogAction("operator", ticketId, "reply_media", "success", "media_sent");
-        verify(dialogAuthorizationService).logDialogAction("operator", ticketId, "location_business", "success", "dialog_metadata_updated");
+        verify(dialogAuthorizationService).requirePermission(any(), eq("can_assign"), eq("location_business"), eq(ticketId));
     }
 
     private HttpClient authenticatedSession() throws Exception {

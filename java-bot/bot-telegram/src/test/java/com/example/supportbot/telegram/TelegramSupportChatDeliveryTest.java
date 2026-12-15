@@ -86,7 +86,11 @@ class TelegramSupportChatDeliveryTest {
             exchange.sendResponseHeaders(status, bytes.length);
             try (var output = exchange.getResponseBody()) { output.write(bytes); }
         }); sdk.start();
-        bot.getOptions().setBaseUrl("http://127.0.0.1:" + sdk.getAddress().getPort() + "/bot");
+        // The production route owns immutable primary/fallback fields; the inherited setter does not change it.
+        String localBase = "http://127.0.0.1:" + sdk.getAddress().getPort() + "/bot";
+        ReflectionTestUtils.setField(bot.getOptions(), "primary", localBase);
+        ReflectionTestUtils.setField(bot.getOptions(), "fallback", localBase);
+        assertThat(bot.getOptions().getBaseUrl()).isEqualTo(localBase);
     }
 
     @AfterEach void stop() { if (sdk != null) sdk.stop(0); assertThat(httpFailure.get()).isNull(); }

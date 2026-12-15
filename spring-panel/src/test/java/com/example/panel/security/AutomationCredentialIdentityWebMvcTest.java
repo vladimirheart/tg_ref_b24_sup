@@ -78,6 +78,7 @@ class AutomationCredentialIdentityWebMvcTest {
         @Bean AutomationRunItemRepository items(){return mock(AutomationRunItemRepository.class);}
     }
     @BeforeEach void setup() {
+        PublicAuthRateLimitJdbcFixture.install(jdbc);
         accounts.clear();stored.clear();providerActors.clear();failure="";race="";
         clearInvocations(jdbc);reset(bitrix,iiko);
         when(jdbc.queryForList(anyString(),any(Object[].class))).thenAnswer(c -> rows(c.getArgument(0),(Object[])c.getRawArguments()[1]));

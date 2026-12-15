@@ -149,6 +149,6 @@ class ProductionAlertmanagerDeliverySourceContractTest {
     }
 
     private String read(String relativePath) throws IOException {
-        return Files.readString(REPO_ROOT.resolve(relativePath), StandardCharsets.UTF_8);
+        return Files.readString(REPO_ROOT.resolve(relativePath), StandardCharsets.UTF_8).replace("\r\n", "\n");
     }
 }

@@ -74,8 +74,8 @@ class ScopedAiSourceHttpPostgresTest {
         for(String key:new String[]{"attachments","knowledge-base","passport-photos","avatars"})registry.add("app.storage."+key,()->storage.resolve(key).toString());
         registry.add("app.storage.object.required-for-postgresql",()->"false");
         registry.add("app.coordination.required-for-postgresql",()->"false");
-        registry.add("app.bots.internal-api.token",()->"r214-test-internal-bot-api-token");
-        registry.add("app.security.remember-me-key",()->"r214-test-remember-me-key");
+        registry.add("app.bots.internal-api.token",()->"r214-test-internal-bot-api-token-0123456789");
+        registry.add("app.security.remember-me-key",()->"r214-test-remember-me-key-0123456789");
         registry.add("app.security.bootstrap-admin.username",()->"r214_test_bootstrap_admin");
         registry.add("app.security.bootstrap-admin.password",()->"r214-test-bootstrap-password");
         registry.add("app.bots.auto-start-enabled",()->"false");
@@ -203,7 +203,7 @@ class ScopedAiSourceHttpPostgresTest {
         if(change.equals("revision"))jdbc.update("UPDATE ai_scoped_sources SET revision=revision+1,body='new unreviewed body' WHERE id=?",sourceA.id());
         else if(change.equals("page"))jdbc.update("DELETE FROM user_authorities WHERE user_id=? AND authority='PAGE_KNOWLEDGE_BASE'",adminId);
         else if(change.equals("grant"))mutate("revoke");else mutate("blocked");
-        mvc.perform(request).andExpect(change.equals("revision")?status().isConflict():change.equals("blocked")?redirectedUrl("http://localhost/login"):status().isForbidden());
+        mvc.perform(request).andExpect(change.equals("revision")?status().isConflict():change.equals("blocked")?redirectedUrl("/login"):status().isForbidden());
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM ai_scoped_reply_rules WHERE business_id=?",Integer.class,businessA)).isZero();
     }
     @Test void ruleWriteRepeatsSourceRevisionAfterControllerPrecheck()throws Exception {
@@ -334,7 +334,7 @@ class ScopedAiSourceHttpPostgresTest {
         String identity=actor.equals("foreign")?foreign:actor.equals("global")?global:"absent-canonical-account";
         if(actor.equals("missing")) {
             var principal=new com.example.panel.security.PanelUserPrincipal(Long.MAX_VALUE,identity,"unused",true,List.of(new SimpleGrantedAuthority("PAGE_KNOWLEDGE_BASE")));
-            for(var request:List.of(get(ROOT).param("businessId",Long.toString(businessA)),edit(sourceA),create("denied").with(csrf()),revise(sourceA).with(csrf())))mvc.perform(request.with(user(principal))).andExpect(redirectedUrl("http://localhost/login"));
+            for(var request:List.of(get(ROOT).param("businessId",Long.toString(businessA)),edit(sourceA),create("denied").with(csrf()),revise(sourceA).with(csrf())))mvc.perform(request.with(user(principal))).andExpect(redirectedUrl("/login"));
             org.mockito.Mockito.verify(sources,org.mockito.Mockito.never()).availableBusinesses(org.mockito.ArgumentMatchers.any(org.springframework.security.core.Authentication.class));assertUnchanged(sourceA);return;
         }
         mvc.perform(auth(get(ROOT).param("businessId",Long.toString(businessA)),identity)).andExpect(status().isForbidden());
@@ -403,7 +403,7 @@ class ScopedAiSourceHttpPostgresTest {
         mvc.perform(auth(edit(sourceA),admin)).andExpect(status().isOk());
         mutate(mutation);
         // R189 rejects a disabled/blocked account before the source controller; other denials remain403.
-        var denied=List.of("disabled","blocked").contains(mutation)?redirectedUrl("http://localhost/login"):status().isForbidden();
+        var denied=List.of("disabled","blocked").contains(mutation)?redirectedUrl("/login"):status().isForbidden();
         mvc.perform(auth(edit(sourceA),admin)).andExpect(denied);
         mvc.perform(auth(create("late"),admin).with(csrf())).andExpect(denied);
         mvc.perform(auth(revise(sourceA),admin).with(csrf())).andExpect(denied);
@@ -726,7 +726,7 @@ class ScopedAiSourceHttpPostgresTest {
         var requests=preparedRequests();var before=sourceRows();
         switch(change){case "disabled"->jdbc.update("UPDATE users SET enabled=FALSE WHERE id=?",adminId);case "blocked"->jdbc.update("UPDATE users SET is_blocked=TRUE WHERE id=?",adminId);case "renamed","rename-reuse"->jdbc.update("UPDATE users SET username=? WHERE id=?","renamed-"+admin,adminId);default->jdbc.update("DELETE FROM users WHERE id=?",adminId);}
         if(change.endsWith("reuse"))membership(account(admin),businessA,"ADMIN");
-        for(var request:requests)mvc.perform(request).andExpect(redirectedUrl("http://localhost/login"));
+        for(var request:requests)mvc.perform(request).andExpect(redirectedUrl("/login"));
         org.mockito.Mockito.verify(sources,org.mockito.Mockito.never()).availableBusinesses(org.mockito.ArgumentMatchers.any(org.springframework.security.core.Authentication.class));
         assertThat(sourceRows()).isEqualTo(before);
         if(change.endsWith("reuse"))mvc.perform(auth(edit(sourceA),admin)).andExpect(status().isOk());
@@ -738,7 +738,7 @@ class ScopedAiSourceHttpPostgresTest {
         String name=kind.equals("case-changed")?admin.toUpperCase(java.util.Locale.ROOT):kind.equals("padded")?" "+admin+" ":admin;
         var principal=new com.example.panel.security.PanelUserPrincipal(id,name,"unused",true,granted);
         RequestPostProcessor identity=kind.equals("unbound")?user(admin).authorities(granted):user(principal);var before=sourceRows();
-        for(var request:List.of(get(ROOT).param("businessId",Long.toString(businessA)),edit(sourceA),get(ROOT+"/new").param("businessId",Long.toString(businessA)),create("mismatched-principal").with(csrf()),revise(sourceA).with(csrf()),erase(sourceA).with(csrf())))mvc.perform(request.with(identity)).andExpect(redirectedUrl("http://localhost/login"));
+        for(var request:List.of(get(ROOT).param("businessId",Long.toString(businessA)),edit(sourceA),get(ROOT+"/new").param("businessId",Long.toString(businessA)),create("mismatched-principal").with(csrf()),revise(sourceA).with(csrf()),erase(sourceA).with(csrf())))mvc.perform(request.with(identity)).andExpect(redirectedUrl("/login"));
         org.mockito.Mockito.verify(sources,org.mockito.Mockito.never()).availableBusinesses(org.mockito.ArgumentMatchers.any(org.springframework.security.core.Authentication.class));assertThat(sourceRows()).isEqualTo(before);
     }
     @ParameterizedTest @ValueSource(strings={"removed","role-only"})
@@ -769,7 +769,7 @@ class ScopedAiSourceHttpPostgresTest {
         mvc.perform(edit(approved).cookie(cookies.values().toArray(Cookie[]::new))).andExpect(status().isForbidden());
         mvc.perform(revise(approved).cookie(cookies.values().toArray(Cookie[]::new)).param("_csrf",hidden(reloaded.getResponse().getContentAsString(),"_csrf"))).andExpect(status().isForbidden());assertThat(sourceRows()).isEqualTo(before);
         mvc.perform(post("/logout").cookie(cookies.values().toArray(Cookie[]::new)).param("_csrf",hidden(reloaded.getResponse().getContentAsString(),"_csrf"))).andExpect(status().is3xxRedirection());
-        mvc.perform(get(ROOT).cookie(session)).andExpect(redirectedUrl("http://localhost/login"));
+        mvc.perform(get(ROOT).cookie(session)).andExpect(redirectedUrl("/login"));
     }
     private List<MockHttpServletRequestBuilder> preparedRequests() {
         return List.of(auth(get(ROOT).param("businessId",Long.toString(businessA)),admin),auth(edit(sourceA),admin),auth(get(ROOT+"/new").param("businessId",Long.toString(businessA)),admin),auth(create("prepared-session"),admin).with(csrf()),auth(revise(sourceA),admin).with(csrf()),auth(erase(sourceA),admin).with(csrf()),

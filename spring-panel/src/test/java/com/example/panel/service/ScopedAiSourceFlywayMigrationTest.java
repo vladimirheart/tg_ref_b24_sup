@@ -24,11 +24,13 @@ class ScopedAiSourceFlywayMigrationTest {
         jdbc.update("INSERT INTO ai_agent_memory_link(query_key,knowledge_unit_id) SELECT 'same-key',id FROM ai_agent_knowledge_unit WHERE unit_key='same-key'");
         jdbc.update("INSERT INTO ticket_ai_scoped_state(ticket_user_id,ticket_id,ticket_public_id,ticket_scope_kind,ticket_business_id,is_processing,mode,last_action)"
             +" VALUES(901,' exact ',?,'BUSINESS',?,FALSE,'escalate_only','operator_required')",publicId,business);
+        // V93 deliberately corrects factory labels; administrator-defined names must survive the full chain.
+        jdbc.update("UPDATE businesses SET display_name='Custom business '||code WHERE code IN ('sushi','bliny')");
         var before=new LinkedHashMap<String,List<Map<String,Object>>>();
         for (String table:List.of("tickets","businesses","ai_agent_solution_memory","ai_agent_knowledge_unit","ai_agent_memory_link",
                 "ticket_ai_scoped_control","ticket_ai_scoped_state","ticket_ai_scoped_events")) before.put(table,jdbc.queryForList("SELECT * FROM "+table));
         Flyway.configure().dataSource(jdbc.getDataSource()).locations("filesystem:src/main/resources/db/migration/postgresql").load().migrate();
-        before.forEach((table,rows)->assertThat(jdbc.queryForList("SELECT * FROM "+table)).isEqualTo(rows));
+        before.forEach((table,rows)->com.example.panel.support.LegacyColumnSnapshotFixture.assertPreserved(rows,jdbc.queryForList("SELECT * FROM "+table)));
         assertThat(jdbc.queryForList("SELECT * FROM ai_scoped_sources")).isEmpty();
         assertThat(jdbc.queryForList("SELECT * FROM ai_scoped_source_events")).isEmpty();
         String insert="INSERT INTO ai_scoped_sources(business_id,source_kind,source_key,title,body,status,revision,updated_by_user_id,updated_by) VALUES(?,'KNOWLEDGE',' exact ','Title','Body','DRAFT',1,1,'admin')";

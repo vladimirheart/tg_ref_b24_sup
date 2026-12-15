@@ -41,7 +41,8 @@ class OutboundDeliveryReceiptTest {
     @AfterAll static void stop(){if(postgres!=null)postgres.stop();}
     @BeforeEach void setup(){
         schema="r263_receipts_"+UUID.randomUUID().toString().replace("-","");admin.execute("CREATE SCHEMA "+schema);
-        base=new DriverManagerDataSource(url+"?currentSchema="+schema,"r259_test","r259-test-only");jdbc=new JdbcTemplate(base);
+        base=new DriverManagerDataSource(url+(url.contains("?")?"&":"?")+"currentSchema="+schema,"r259_test","r259-test-only");jdbc=new JdbcTemplate(base);
+        assertThat(jdbc.queryForObject("SELECT current_schema()",String.class)).isEqualTo(schema);
         ledger=new OutboundTransportDeliveryLedgerService(jdbc);
         ledger.beginDelivery("pre-v85","feedback.prompt.dispatch","old.route",CHANNEL,USER,RAW,100L);
         ledger.markSending("pre-v85");ledger.markDelivered("pre-v85");

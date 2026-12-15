@@ -108,6 +108,7 @@ public class IntegrationNetworkService {
     }
 
     public HttpClient createChannelHttpClient(Channel channel, Duration timeout) {
+        RuntimeLeaseGuard.check();
         RouteSettings route = resolveBotRoute(channel);
         HttpClient.Builder builder = createHttpClientBuilder(timeout);
 

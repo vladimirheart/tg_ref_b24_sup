@@ -185,6 +185,7 @@ public class TicketService {
             String city = resolvePromotedValue(attributes, answers, "city");
             String locationName = resolvePromotedValue(attributes, answers, "location_name");
             String problem = resolvePromotedValue(attributes, answers, "problem");
+            long enqueueStarted=System.nanoTime();
             boolean queued = conversationTicketCreatedPublisher.publish(
                 command,
                 ticketId,
@@ -194,6 +195,7 @@ public class TicketService {
                 locationName,
                 problem
             );
+            log.info("bot_stage stage=registration_outbox platform={} queued={} elapsed_ms={}",command.channel().getPlatform(),queued,(System.nanoTime()-enqueueStarted)/1_000_000);
             return new TicketCreationResult(ticketId, null, queued ? "queued" : "duplicate");
         }
         if (command.historyEntries()!=null && command.historyEntries().stream().anyMatch(entry -> entry!=null && entry.sourceLink()!=null))
@@ -392,6 +394,24 @@ public class TicketService {
     }
 
     public boolean usesParentReceiptDelivery() { return integrationTransportMode.isRabbitMqMode(); }
+
+    private RegistrationNoticeClient registrationNotices;
+    @org.springframework.beans.factory.annotation.Autowired
+    public void setRegistrationNotices(RegistrationNoticeClient client){this.registrationNotices=client;}
+    /** Called before the registration transaction. Old parents retain their existing contract. */
+    public RegistrationNotice prepareRegistrationNotice(Channel channel,String summary,String legacyVkPrompt) {
+        return prepareRegistrationNotice(channel,summary,legacyVkPrompt,null);
+    }
+    public RegistrationNotice prepareRegistrationNotice(Channel channel,String summary,String legacyVkPrompt,Long legacyVkRecipient) {
+        if(!usesParentReceiptDelivery()||registrationNotices==null||channel==null||channel.getId()==null
+                ||!registrationNotices.supports(channel.getId()))return null;
+        if(channel.getToken()==null||channel.getToken().isBlank())return null;
+        try {
+            String digest=java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(channel.getToken().getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+            return new RegistrationNotice(summary,legacyVkPrompt,channel.getSupportChatId(),digest,java.time.OffsetDateTime.now(),legacyVkRecipient);
+        }catch(java.security.NoSuchAlgorithmException impossible){throw new IllegalStateException(impossible);}
+    }
+
 
     Optional<String> awaitClientTicketNumber(TicketCreationResult ticket, Duration timeout) {
         if (ticket == null || !StringUtils.hasText(ticket.ticketId())) {

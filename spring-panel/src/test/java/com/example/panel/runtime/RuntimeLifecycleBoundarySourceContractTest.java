@@ -79,7 +79,8 @@ void migrationExitRunsOnlyAfterSpringApplicationReadyLifecycleReturns() throws I
             "service/BotAutoStartService.java",
             "service/IikoApiMonitoringService.java",
             "service/IikoDepartmentLocationsSyncService.java",
-            "service/RmsLicenseMonitoringService.java"
+            "service/RmsLicenseMonitoringService.java",
+            "service/RuntimeCoordinationService.java"
         );
     }
 

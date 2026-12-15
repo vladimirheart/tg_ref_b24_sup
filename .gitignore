@@ -67,3 +67,8 @@ attachments/
 # Maven distributions downloaded by the wrappers are local build caches.
 **/.mvn/apache-maven-*/
 **/.mvn/apache-maven-*-bin.zip
+
+# Verified build bundles are generated; source and proofs are recorded by release tooling.
+/.release/
+
+/tools/__pycache__/

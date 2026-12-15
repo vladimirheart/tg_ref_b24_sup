@@ -53,6 +53,7 @@ class AiEvidenceReadIdentityWebMvcTest {
         var sources=new ScopedAiSourceService(jdbc,flags);assertThat(sources.createKnowledge(11L,auth(7,"caller"),KEY,"PRIVATE Candidate title","refund PRIVATE SOURCE BODY")).isTrue();assertThat(sources.revise(11L,auth(7,"caller"),KNOWLEDGE,KEY,1,"PRIVATE Candidate title","refund PRIVATE SOURCE BODY",APPROVED)).isTrue();assertThat(handoff.record(SCOPE,"refund")).isTrue();
     }
     private MockHttpSession login()throws Exception {
+        jdbc.execute("TRUNCATE public_auth_rate_limits,public_auth_events");
         var page=mvc.perform(get("/login")).andExpect(status().isOk()).andReturn();var cookie=page.getResponse().getCookie("XSRF-TOKEN");assertThat(cookie).isNotNull();
         var token=Pattern.compile("name=\"_csrf\"[^>]*value=\"([^\"]+)\"").matcher(page.getResponse().getContentAsString());assertThat(token.find()).isTrue();
         var signedIn=mvc.perform(post("/login").cookie(cookie).param("_csrf",token.group(1)).param("username","CALLER").param("password",PASSWORD)).andExpect(redirectedUrl("/post-login")).andReturn();var session=(MockHttpSession)signedIn.getRequest().getSession(false);assertThat(session).isNotNull();return session;
@@ -78,7 +79,7 @@ class AiEvidenceReadIdentityWebMvcTest {
         var session=login();var before=snapshot(jdbc);
         if(gate.equals("dialogs")){jdbc.update("DELETE FROM user_authorities WHERE user_id=7 AND authority='PAGE_DIALOGS'");mvc.perform(get(PATH).session(session)).andExpect(status().isForbidden());}
         else if(gate.equals("knowledge")){jdbc.update("DELETE FROM user_authorities WHERE user_id=7 AND authority='PAGE_KNOWLEDGE_BASE'");mvc.perform(get(PATH).session(session)).andExpect(status().isOk()).andExpect(model().attribute("candidates",org.hamcrest.Matchers.empty())).andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("PRIVATE Candidate title"))));}
-        else if(gate.equals("anonymous"))mvc.perform(get(PATH)).andExpect(redirectedUrl("http://localhost/login"));
+        else if(gate.equals("anonymous"))mvc.perform(get(PATH)).andExpect(redirectedUrl("/login"));
         else {flags.setUiSelector(false);mvc.perform(get(PATH).session(session)).andExpect(status().isNotFound());}
         assertThat(mockingDetails(handoff).getInvocations()).noneMatch(i->i.getMethod().getName().equals("candidates"));assertThat(snapshot(jdbc)).isEqualTo(before);
     }

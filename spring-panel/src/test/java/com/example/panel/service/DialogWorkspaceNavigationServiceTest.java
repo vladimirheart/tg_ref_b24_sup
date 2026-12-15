@@ -3,7 +3,6 @@ package com.example.panel.service;
 import com.example.panel.model.dialog.DialogListItem;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -17,9 +16,8 @@ class DialogWorkspaceNavigationServiceTest {
 
     @Test
     void buildNavigationMetaIncludesPreviousAndNextQueueContext() {
-        when(dialogLookupReadService.loadDialogs("operator")).thenReturn(List.of(
+        when(dialogLookupReadService.loadNavigationWindow("operator", "T-200")).thenReturn(new DialogLookupReadService.NavigationWindow(2, 3,
                 sampleDialog("T-100", "Клиент 1", "2026-04-20T10:00:00Z"),
-                sampleDialog("T-200", "Клиент 2", "2026-04-20T10:05:00Z"),
                 sampleDialog("T-300", "Клиент 3", "2026-04-20T10:10:00Z")
         ));
 
@@ -37,7 +35,7 @@ class DialogWorkspaceNavigationServiceTest {
 
     @Test
     void buildNavigationMetaRespectsDisabledInlineNavigationSetting() {
-        when(dialogLookupReadService.loadDialogs("operator")).thenReturn(List.of(sampleDialog("T-200", "Клиент 2", "2026-04-20T10:05:00Z")));
+        when(dialogLookupReadService.loadNavigationWindow("operator", "T-200")).thenReturn(new DialogLookupReadService.NavigationWindow(1, 1, null, null));
 
         Map<String, Object> payload = service.buildNavigationMeta(
                 Map.of("dialog_config", Map.of("workspace_inline_navigation", false)),
@@ -51,9 +49,8 @@ class DialogWorkspaceNavigationServiceTest {
 
     @Test
     void buildNavigationMetaNormalizesLegacyLocalDateTimeForQueueItems() {
-        when(dialogLookupReadService.loadDialogs("operator")).thenReturn(List.of(
+        when(dialogLookupReadService.loadNavigationWindow("operator", "T-200")).thenReturn(new DialogLookupReadService.NavigationWindow(2, 3,
                 sampleDialog("T-100", "Клиент 1", "2026-04-20T10:00:00"),
-                sampleDialog("T-200", "Клиент 2", "2026-04-20T10:05:00"),
                 sampleDialog("T-300", "Клиент 3", "2026-04-20T10:10:00")
         ));
 

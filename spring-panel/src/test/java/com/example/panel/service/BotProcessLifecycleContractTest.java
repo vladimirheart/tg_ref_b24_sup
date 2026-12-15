@@ -91,11 +91,27 @@ class BotProcessLifecycleContractTest {
 
             BotProcessService.BotProcessStatus stopStatus = service.stop(310L);
 
+            assertThat(ProcessHandle.of(replacementPid).map(ProcessHandle::isAlive).orElse(false)).isFalse();
             assertThat(stopStatus.message()).isEqualTo("stopped");
             assertThat(service.status(310L).running()).isFalse();
             assertThat(Files.exists(tempDir.resolve("run").resolve("bot-310.pid"))).isFalse();
         } finally {
             service.stop(310L);
+            deleteAfterProcessExit(executableJar);
+            deleteAfterProcessExit(tempDir.resolve("logs/support-bot-telegram-310-process.log"));
+        }
+    }
+
+    // Windows may release redirect/JAR file handles shortly after ProcessHandle.onExit.
+    // Keep an explicit process-liveness assertion above; this only bounds filesystem cleanup.
+    private void deleteAfterProcessExit(Path ownedFile) throws Exception {
+        long deadline=System.nanoTime()+Duration.ofSeconds(5).toNanos();
+        while(true) {
+            try { Files.deleteIfExists(ownedFile);return; }
+            catch(java.io.IOException failure) {
+                if(System.nanoTime()>=deadline)throw failure;
+                Thread.sleep(25);
+            }
         }
     }
 

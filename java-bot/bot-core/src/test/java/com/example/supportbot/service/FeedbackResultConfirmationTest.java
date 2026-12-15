@@ -52,8 +52,9 @@ class FeedbackResultConfirmationTest {
     @BeforeEach void setup() {
         schema = "r262_confirmation_" + UUID.randomUUID().toString().replace("-", "");
         admin.execute("CREATE SCHEMA " + schema);
-        DataSource base = new DriverManagerDataSource(url+"?currentSchema="+schema,"r259_test","r259-test-only");
+        DataSource base = new DriverManagerDataSource(url+(url.contains("?")?"&":"?")+"currentSchema="+schema,"r259_test","r259-test-only");
         inspect = new JdbcTemplate(base);
+        assertThat(inspect.queryForObject("SELECT current_schema()",String.class)).isEqualTo(schema);
         DataSource faults = new AbstractDataSource() {
             public Connection getConnection() throws SQLException { return wrap(base.getConnection()); }
             public Connection getConnection(String user,String password) throws SQLException { return wrap(base.getConnection(user,password)); }

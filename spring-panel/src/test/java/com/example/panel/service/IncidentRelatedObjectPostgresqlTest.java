@@ -51,6 +51,7 @@ class IncidentRelatedObjectPostgresqlTest {
             new ResourceDatabasePopulator(new ClassPathResource("db/migration/postgresql/V88__shared_work_access.sql")).execute(jdbc.getDataSource());
             jdbc.execute("INSERT INTO user_authorities VALUES(11,'PAGE_TASKS');INSERT INTO shared_work_grants(user_id,can_read) VALUES(11,TRUE)");
             org.springframework.test.util.ReflectionTestUtils.setField(service,"sharedAccess",new SharedWorkAccessService(jdbc));
+            jdbc.execute("CREATE TABLE task_people(task_id bigint,user_id bigint,role text);CREATE TABLE task_project_memberships(task_id bigint,project_id bigint)");
             jdbc.execute("CREATE TABLE objects(id bigint, name text, address text)");
             jdbc.execute("CREATE TABLE object_passports(id bigint, object_id bigint, passport_number text, created_at timestamptz)");
         }

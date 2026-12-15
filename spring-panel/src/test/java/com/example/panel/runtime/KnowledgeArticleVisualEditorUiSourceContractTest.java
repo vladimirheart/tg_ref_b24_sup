@@ -32,7 +32,7 @@ class KnowledgeArticleVisualEditorUiSourceContractTest {
             .contains("data-editor-bubble")
             .contains("data-editor-slash-menu")
             .contains("data-editor-slash-type=\"h2\"")
-            .contains("markdown-visual-editor.js(v='20260922-01-272-s6-r3')")
+            .contains("markdown-visual-editor.js(v='20261209-settings-359')")
             .contains("data-editor-command=\"bold\"")
             .contains("data-editor-command=\"insertUnorderedList\"")
             .contains("data-editor-command=\"createLink\"")

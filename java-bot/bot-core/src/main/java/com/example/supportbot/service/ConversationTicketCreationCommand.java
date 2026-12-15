@@ -21,7 +21,31 @@ public record ConversationTicketCreationCommand(Long userId,
                                                 String scopeSelectionSource,
                                                 String questionTemplateId,
                                                 String templateSha256,
+                                                String catalogSha256,
+    RegistrationNotice registrationNotice) {
+    public ConversationTicketCreationCommand(Long userId,
+                                                String userIdentity,
+                                                String username,
+                                                String clientName,
+                                                Map<String, String> answers,
+                                                List<TicketService.TicketAttributeInput> attributes,
+                                                List<ConversationHistoryEntry> historyEntries,
+                                                Channel channel,
+                                                OffsetDateTime startedAt,
+                                                String providerEventKey,
+                                                Long businessId,
+                                                String scopeKind,
+                                                String scopeSelectionSource,
+                                                String questionTemplateId,
+                                                String templateSha256,
                                                 String catalogSha256) {
+        this(userId, userIdentity, username, clientName, answers, attributes, historyEntries, channel, startedAt, providerEventKey, businessId, scopeKind, scopeSelectionSource, questionTemplateId, templateSha256, catalogSha256, null);
+    }
+
+    public ConversationTicketCreationCommand withRegistrationNotice(RegistrationNotice notice) {
+        return new ConversationTicketCreationCommand(userId, userIdentity, username, clientName, answers, attributes, historyEntries, channel, startedAt, providerEventKey, businessId, scopeKind, scopeSelectionSource, questionTemplateId, templateSha256, catalogSha256,notice);
+    }
+
 
     public ConversationTicketCreationCommand(Long userId, String userIdentity, String username,
             String clientName, Map<String, String> answers, List<TicketService.TicketAttributeInput> attributes,

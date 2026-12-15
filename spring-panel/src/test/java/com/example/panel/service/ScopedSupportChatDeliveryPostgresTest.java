@@ -117,21 +117,23 @@ class ScopedSupportChatDeliveryPostgresTest {
         HttpRequest request = captor.getValue();
         assertThat(request.method()).isEqualTo("POST");
         String body = body(request);
+        String provider=switch(platform){case "telegram"->"Telegram";case "vk"->"ВКонтакте";case "max"->"MAX";default->throw new IllegalArgumentException(platform);};
+        String expected="Диалоги · "+provider+"\n──────────\n"+PREVIEW;
         switch (platform) {
             case "telegram" -> {
                 assertThat(request.uri().toString()).isEqualTo("https://scoped.invalid/bottoken-9/sendMessage");
                 assertThat(f.mapper.readTree(body).path("chat_id").longValue()).isEqualTo(42);
-                assertThat(f.mapper.readTree(body).path("text").asText()).isEqualTo(PREVIEW);
+                assertThat(f.mapper.readTree(body).path("text").asText()).isEqualTo(expected);
             }
             case "vk" -> {
                 assertThat(request.uri().toString()).isEqualTo("https://api.vk.com/method/messages.send");
                 assertThat(URLDecoder.decode(body, StandardCharsets.UTF_8))
-                    .contains("peer_id=42", "message=" + PREVIEW, "access_token=token-9");
+                    .contains("peer_id=42", "message=" + expected, "access_token=token-9");
             }
             case "max" -> {
                 assertThat(request.uri().toString()).isEqualTo("https://platform-api.max.ru/messages?user_id=42");
                 assertThat(request.headers().firstValue("Authorization")).contains("token-9");
-                assertThat(f.mapper.readTree(body).path("text").asText()).isEqualTo(PREVIEW);
+                assertThat(f.mapper.readTree(body).path("text").asText()).isEqualTo(expected);
             }
             default -> throw new IllegalArgumentException(platform);
         }

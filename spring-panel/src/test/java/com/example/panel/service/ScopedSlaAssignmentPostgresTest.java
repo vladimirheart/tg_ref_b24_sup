@@ -164,7 +164,8 @@ class ScopedSlaAssignmentPostgresTest {
         assertThat(root).doesNotContainKeys("business_work_revision","business_categories");
         assertThat(after.remove("business_work_revision")).isEqualTo(0L);
         assertThat(String.valueOf(after.remove("business_categories"))).isEqualTo("[]");
-        assertThat(after).isEqualTo(root);
+        assertThat(after).containsAllEntriesOf(root);
+        assertThat(after.get("feedback_context_epoch")).isNotNull();
         assertThat(previous.queryForMap("SELECT * FROM ticket_responsibles WHERE ticket_id='old-sla'")).isEqualTo(assignment);
         previous.update("UPDATE ticket_responsibles SET last_read_at=CURRENT_TIMESTAMP WHERE ticket_id='old-sla'");
         assertThat(previous.queryForObject("SELECT responsibility_revision FROM tickets WHERE ticket_id='old-sla'",Long.class)).isZero();

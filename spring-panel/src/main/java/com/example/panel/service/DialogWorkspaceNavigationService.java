@@ -10,7 +10,6 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeParseException;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 
 @Service
@@ -29,36 +28,23 @@ public class DialogWorkspaceNavigationService {
         if (settings != null && settings.get("dialog_config") instanceof Map<?, ?> dialogConfig) {
             enabled = resolveBooleanDialogConfig(dialogConfig, "workspace_inline_navigation", true);
         }
-        List<DialogListItem> dialogs = dialogLookupReadService.loadDialogs(operator);
-        List<DialogListItem> navigationItems = dialogs == null
-                ? List.of()
-                : dialogs.stream()
-                .filter(item -> item != null && StringUtils.hasText(item.ticketId()))
-                .toList();
-        int currentIndex = -1;
-        for (int i = 0; i < navigationItems.size(); i++) {
-            if (String.valueOf(navigationItems.get(i).ticketId()).equals(currentTicketId)) {
-                currentIndex = i;
-                break;
-            }
-        }
-        DialogListItem previous = currentIndex > 0 ? navigationItems.get(currentIndex - 1) : null;
-        DialogListItem next = currentIndex >= 0 && currentIndex + 1 < navigationItems.size()
-                ? navigationItems.get(currentIndex + 1)
-                : null;
+        var window = dialogLookupReadService.loadNavigationWindow(operator, currentTicketId);
+        int currentIndex = window.position() - 1;
+        DialogListItem previous = window.previous();
+        DialogListItem next = window.next();
 
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("enabled", enabled);
         payload.put("current_ticket_id", currentTicketId);
         payload.put("found_in_queue", currentIndex >= 0);
         payload.put("position", currentIndex >= 0 ? currentIndex + 1 : null);
-        payload.put("total", navigationItems.size());
+        payload.put("total", window.total());
         payload.put("has_previous", previous != null);
         payload.put("has_next", next != null);
         payload.put("previous", buildNavigationItem(previous));
         payload.put("next", buildNavigationItem(next));
         payload.put("queue_generated_at_utc", Instant.now().toString());
-        payload.put("summary", buildNavigationSummary(enabled, currentIndex, navigationItems.size(), previous, next));
+        payload.put("summary", buildNavigationSummary(enabled, currentIndex, window.total(), previous, next));
         return payload;
     }
 

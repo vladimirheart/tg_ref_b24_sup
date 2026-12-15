@@ -37,6 +37,7 @@ public class WorkspaceGuardrailWebhookDeliveryService {
                     .header("Content-Type", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(json))
                     .build();
+            com.example.panel.service.RuntimeLeaseGuard.check();
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() >= 200 && response.statusCode() < 300) {
                 log.info("Workspace guardrail webhook sent successfully: status={}.", response.statusCode());

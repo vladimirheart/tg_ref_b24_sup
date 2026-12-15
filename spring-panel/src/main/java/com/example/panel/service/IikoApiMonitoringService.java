@@ -584,6 +584,7 @@ public class IikoApiMonitoringService {
         if (StringUtils.hasText(bearerToken)) {
             builder.header("Authorization", "Bearer " + bearerToken.trim());
         }
+        com.example.panel.service.RuntimeLeaseGuard.check();
         HttpResponse<String> response = httpClient.send(builder.build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
         JsonNode json = parseJson(response.body());
         if (response.statusCode() < 200 || response.statusCode() >= 300) {

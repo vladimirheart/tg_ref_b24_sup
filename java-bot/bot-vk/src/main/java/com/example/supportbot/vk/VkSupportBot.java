@@ -298,6 +298,7 @@ public class VkSupportBot implements SmartLifecycle, DisposableBean {
     }
 
     private void onMessage(GroupActor actor, Message message) {
+        try(var pipelineTiming378=com.example.supportbot.service.BotStageTimer.update("vk")){
         Long fromId = message.getFromId();
         Long peerId = message.getPeerId();
         if (fromId == null || peerId == null || !peerId.equals(fromId)) {
@@ -505,6 +506,8 @@ public class VkSupportBot implements SmartLifecycle, DisposableBean {
         } else {
             saveSession(session);
             promptCurrentQuestion(actor, session);
+        }
+
         }
     }
 
@@ -1056,6 +1059,9 @@ public class VkSupportBot implements SmartLifecycle, DisposableBean {
         QuestionnaireScope scope = session.scope() != null
                 ? session.scope().resolveQuestionnaireBusiness(attributes)
                 : null;
+        int noticeScale=botSettingsService.ratingScale(session.settings(),5);
+        String noticePrompt=botSettingsService.ratingPrompt(session.settings(),"Оцените заявку {ticket_id} по шкале 1-{scale}").replace("{scale}",Integer.toString(noticeScale));
+        var registrationNotice=session.selectedBusiness()?null:ticketService.prepareRegistrationNotice(channel,session.buildSummary(null),noticePrompt,session.peerId());
         TicketService.TicketCreationResult result = ticketService.createConversationTicket(
                 new ConversationTicketCreationCommand(
                         session.userId(),
@@ -1084,12 +1090,13 @@ public class VkSupportBot implements SmartLifecycle, DisposableBean {
                         scope != null ? scope.questionTemplateId() : null,
                         scope != null ? scope.templateSha256() : null,
                         scope != null ? scope.catalogSha256() : null
-                )
+                ).withRegistrationNotice(registrationNotice)
         );
         if (session.selectedBusiness()) {
             session.markSubmitted(result.ticketId());
             saveSession(session);
         }
+        if(registrationNotice!=null || session.selectedBusiness() && ticketService.usesParentReceiptDelivery())return;
         Optional<String> requestNumber = ticketService.awaitClientTicketNumber(result);
         log.info("Created VK ticket {} for user {}", result.ticketId(), session.userId());
         String confirmation = requestNumber.map(number -> "Спасибо! Ваше обращение №" + number + " отправлено оператору.")

@@ -67,6 +67,7 @@ public class NetBoxApiService {
         URI uri = canonicalizeUri(settings.baseUrl(), resolveUri(settings.baseUrl(), absoluteOrRelativeUrl));
         HttpRequest request = baseRequest(settings, uri).GET().build();
         try {
+            com.example.panel.service.RuntimeLeaseGuard.check();
             HttpResponse<byte[]> response = httpClient.send(request, HttpResponse.BodyHandlers.ofByteArray());
             ensureSuccess(response.statusCode(), uri.toString(), response.body() == null ? "" : new String(response.body(), StandardCharsets.UTF_8));
             String contentType = firstHeader(response, "Content-Type");
@@ -107,6 +108,7 @@ public class NetBoxApiService {
         URI uri = canonicalizeUri(settings.baseUrl(), resolveUri(settings.baseUrl(), pathOrUrl));
         HttpRequest request = baseRequest(settings, uri).GET().build();
         try {
+            com.example.panel.service.RuntimeLeaseGuard.check();
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             ensureSuccess(response.statusCode(), uri.toString(), response.body());
             return objectMapper.readValue(response.body(), MAP_TYPE);

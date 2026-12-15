@@ -29,7 +29,7 @@ class ProfilePasswordInputBoundaryTest {
         when(encoder.encode(anyString())).thenReturn("fixture-hash");
     }
 
-    static Stream<String> valid() { return Stream.of("abcdefgh", " next password ", "Привет123", "🔑 пароль", "a".repeat(72), "я".repeat(36)); }
+    static Stream<String> valid() { return Stream.of("abcdefghijkl", " next password ", "Приветпароль123", "🔑 пароль длинный", "a".repeat(72), "я".repeat(36)); }
     static Stream<String> invalid() { return Stream.of("a\0b", "a\tb", "a\nb", "a\rb", "a\u007fb", "a\u0085b", "a".repeat(73), "я".repeat(37)); }
 
     @ParameterizedTest @MethodSource("valid")
@@ -48,23 +48,23 @@ class ProfilePasswordInputBoundaryTest {
     }
 
     @Test void currentPasswordPreservesItsEdgeSpaces() {
-        var response = controller.updatePassword(actor, Map.of("current_password", " current ", "new_password", "abcdefgh", "confirm_password", "abcdefgh"));
+        var response = controller.updatePassword(actor, Map.of("current_password", " current ", "new_password", "abcdefghijkl", "confirm_password", "abcdefghijkl"));
         assertThat(response.getStatusCode().value()).isEqualTo(200); verify(encoder).matches(" current ", "fixture-stored");
     }
 
     @Test void confirmationIncludesEdgeSpaces() {
-        var response = controller.updatePassword(actor, Map.of("current_password", "current", "new_password", " abcdefgh ", "confirm_password", "abcdefgh"));
+        var response = controller.updatePassword(actor, Map.of("current_password", "current", "new_password", " abcdefghijkl ", "confirm_password", "abcdefghijkl"));
         assertThat(response.getStatusCode().value()).isEqualTo(400); verifyNoInteractions(encoder); verify(jdbc, never()).update(anyString(), any(Object[].class));
     }
 
     @Test void incorrectCurrentPasswordStillPreventsWrite() {
         when(encoder.matches(anyString(), anyString())).thenReturn(false);
-        var response = controller.updatePassword(actor, Map.of("current_password", "wrong", "new_password", "abcdefgh", "confirm_password", "abcdefgh"));
+        var response = controller.updatePassword(actor, Map.of("current_password", "wrong", "new_password", "abcdefghijkl", "confirm_password", "abcdefghijkl"));
         assertThat(response.getStatusCode().value()).isEqualTo(400); verify(encoder, never()).encode(any()); verify(jdbc, never()).update(anyString(), any(Object[].class));
     }
 
     @Test void anonymousStillCannotChangePassword() {
-        var response = controller.updatePassword(null, Map.of("current_password", "current", "new_password", "abcdefgh", "confirm_password", "abcdefgh"));
+        var response = controller.updatePassword(null, Map.of("current_password", "current", "new_password", "abcdefghijkl", "confirm_password", "abcdefghijkl"));
         assertThat(response.getStatusCode().value()).isEqualTo(401); verifyNoInteractions(encoder, jdbc);
     }
 }

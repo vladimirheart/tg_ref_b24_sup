@@ -44,7 +44,7 @@ class DockerProductionSharedConfigExternalizationSourceContractTest {
 
         assertThat(backup)
             .contains(PORTABLE_DEFAULT)
-            .contains("files-backup:\n    depends_on:\n      shared-config-check:\n        condition: service_completed_successfully")
+            .contains("files-backup:\n    logging: *iguana-logging\n    depends_on:\n      shared-config-check:\n        condition: service_completed_successfully")
             .doesNotContain(LEGACY_REPO_DEFAULT);
         assertThat(psPolicy).contains("$configured = \"../iguana-runtime/tg_ref_b24_sup/shared-config\"");
         assertThat(shPolicy).contains("configured=\"../iguana-runtime/tg_ref_b24_sup/shared-config\"");

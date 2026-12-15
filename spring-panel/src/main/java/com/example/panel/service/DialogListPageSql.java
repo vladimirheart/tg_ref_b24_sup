@@ -16,6 +16,8 @@ final class DialogListPageSql {
         final DialogListQuery query;
         final Policy policy;
         final boolean myPreview;
+        String navigationTicketId;
+        final Map<String, Integer> navigationPositions = new LinkedHashMap<>();
         long total;
         int page = 1;
         final Map<String, Long> counts = new LinkedHashMap<>(Map.of("new", 0L, "unanswered", 0L, "in_work", 0L));
@@ -29,15 +31,36 @@ final class DialogListPageSql {
 
     record Statement(String sql, Object[] bindings) {}
 
-    static Statement build(String base, String operator, Selection selection) {
+    static Statement build(String base, String operator, Selection selection, String historyCtes) {
         var p = selection.policy;
         var q = selection.query;
         List<Object> args = new ArrayList<>();
         args.add(operator); // unread boundary in the shared legacy projection
+        if (selection.navigationTicketId != null) {
+            args.add(selection.navigationTicketId);
+            return new Statement("""
+                    WITH %s, source_rows AS NOT MATERIALIZED (%s), ordered AS MATERIALIZED (
+                        SELECT ticket_id, row_number() OVER (
+                            ORDER BY last_activity DESC NULLS LAST, ticket_id DESC) AS position,
+                            count(*) OVER () AS total FROM source_rows
+                    ), current_position AS (
+                        SELECT COALESCE(max(position) FILTER (WHERE ticket_id = ?), 0)::integer AS current_page,
+                               COALESCE(max(total), 0) AS page_total FROM ordered
+                    ), selected AS (
+                        SELECT o.* FROM ordered o CROSS JOIN current_position p
+                         WHERE p.current_page > 0 AND o.position BETWEEN p.current_page - 1 AND p.current_page + 1
+                    )
+                    SELECT d.*, NULL::text AS display_number, p.page_total, p.current_page,
+                           selected.position AS navigation_position
+                      FROM current_position p LEFT JOIN selected ON TRUE
+                      LEFT JOIN source_rows d ON d.ticket_id = selected.ticket_id
+                     ORDER BY selected.position
+                    """.formatted(historyCtes, base), args.toArray());
+        }
         args.add(Timestamp.from(java.time.Instant.ofEpochMilli(p.nowMs)));
         args.add(p.targetMinutes);
         String prefix = """
-                WITH source_rows AS NOT MATERIALIZED (%s),
+                WITH %s, source_rows AS NOT MATERIALIZED (%s),
                 dated AS (
                     SELECT d.*,
                            CASE WHEN d.created_date ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' THEN replace(d.created_date, '-', '')
@@ -78,7 +101,7 @@ final class DialogListPageSql {
                                    greatest(3, length(n.day_sequence::text)), '0') END AS display_number
                       FROM numbered n
                 )
-                """.formatted(base);
+                """.formatted(historyCtes, base);
 
         if (selection.myPreview) {
             args.add(operator);

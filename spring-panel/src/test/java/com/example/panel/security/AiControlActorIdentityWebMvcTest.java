@@ -36,6 +36,7 @@ class AiControlActorIdentityWebMvcTest {
     @Autowired MockMvc mvc;
     @Autowired JdbcTemplate jdbc;
     @Autowired SharedConfigService shared;
+    @Autowired MultibusinessFeatureFlags flags;
     @MockitoSpyBean ScopedDialogAiWorkbenchService workbench;
     @Configuration(proxyBeanMethods=false)
     @Import({PreferenceIdentityWebMvcTest.Application.class,ScopedDialogAiController.class,ScopedDialogAiWorkbenchService.class,ScopedDialogAiPersistenceService.class})
@@ -47,12 +48,14 @@ class AiControlActorIdentityWebMvcTest {
         @Bean NavigationService navigation(){return mock(NavigationService.class);}
     }
     @BeforeEach void setup(){
+        flags.getFoundation().setEnabled(true);flags.setUiSelector(true);
         seed(jdbc,"caller",HASH);jdbc.execute("TRUNCATE roles,user_authorities,settings_parameters");reset(shared);when(shared.loadSettings()).thenReturn(Map.of());
         jdbc.update("INSERT INTO user_authorities(user_id,authority) VALUES(7,'PAGE_DIALOGS')");
     }
     private jakarta.servlet.http.Cookie csrfCookie;
     private String csrfValue;
     private MockHttpSession login()throws Exception{
+        jdbc.execute("TRUNCATE public_auth_rate_limits,public_auth_events");
         var page=mvc.perform(get("/login")).andExpect(status().isOk()).andReturn();var cookie=page.getResponse().getCookie("XSRF-TOKEN");assertThat(cookie).isNotNull();
         var matcher=Pattern.compile("name=\"_csrf\"[^>]*value=\"([^\"]+)\"").matcher(page.getResponse().getContentAsString());assertThat(matcher.find()).isTrue();
         var response=mvc.perform(post("/login").cookie(cookie).param("_csrf",matcher.group(1)).param("username","CALLER").param("password",PASSWORD)).andExpect(redirectedUrl("/post-login")).andReturn();
@@ -81,7 +84,7 @@ class AiControlActorIdentityWebMvcTest {
         var session=login();var before=snapshot(jdbc);
         if(mode.equals("page")){jdbc.update("DELETE FROM user_authorities");mvc.perform(command("").session(session).cookie(csrfCookie).param("_csrf",csrfValue)).andExpect(status().isForbidden());}
         else if(mode.equals("csrf"))mvc.perform(command("").session(session)).andExpect(redirectedUrl("/error/403"));
-        else mvc.perform(command("").cookie(csrfCookie).param("_csrf",csrfValue)).andExpect(redirectedUrl("http://localhost/login"));
+        else mvc.perform(command("").cookie(csrfCookie).param("_csrf",csrfValue)).andExpect(redirectedUrl("/login"));
         assertThat(snapshot(jdbc)).isEqualTo(before);
     }
 }

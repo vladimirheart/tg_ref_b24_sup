@@ -846,6 +846,7 @@ public class IikoDepartmentLocationCatalogService {
                     .timeout(HTTP_TIMEOUT)
                     .GET()
                     .build();
+            com.example.panel.service.RuntimeLeaseGuard.check();
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             if (response.statusCode() < 200 || response.statusCode() >= 300) {
                 throw new IllegalStateException("HTTP " + response.statusCode() + " при получении access token");
@@ -871,6 +872,7 @@ public class IikoDepartmentLocationCatalogService {
                     .header("Accept", "application/xml, text/xml, */*")
                     .GET()
                     .build();
+            com.example.panel.service.RuntimeLeaseGuard.check();
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             if (response.statusCode() < 200 || response.statusCode() >= 300) {
                 throw new IllegalStateException("HTTP " + response.statusCode() + " при запросе departments");

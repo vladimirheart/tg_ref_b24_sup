@@ -10,7 +10,6 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.authentication.TestingAuthenticationToken;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -35,6 +34,20 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc(addFilters = false)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class DialogReadIntegrationTest extends PostgresqlIntegrationTestSupport {
+
+
+    @Autowired
+    @Qualifier("userDetailsService")
+    private org.springframework.security.core.userdetails.UserDetailsService fixtureIdentities;
+
+    private org.springframework.security.core.Authentication boundActor(String username, String... authorities) {
+        return com.example.panel.support.BoundPanelActorFixture.controllerActor(fixtureIdentities, username, authorities);
+    }
+
+    @org.junit.jupiter.api.AfterEach
+    void clearFixtureActor() {
+        org.springframework.security.core.context.SecurityContextHolder.clearContext();
+    }
 
     private static Path dbFile;
     private static Path usersDbFile;
@@ -72,11 +85,13 @@ class DialogReadIntegrationTest extends PostgresqlIntegrationTestSupport {
 
     @Test
     void historyApiProjectsReplyPreviewMutationMarkersAndReadReceipt() throws Exception {
+        usersJdbcTemplate.update("INSERT INTO users(username,password,enabled,is_blocked) VALUES (?,'fixture',TRUE,FALSE)","watcher_owner");
         jdbcTemplate.update("""
                 INSERT INTO channels (id, token, channel_name, platform, is_active, created_at)
                 OVERRIDING SYSTEM VALUE
                 VALUES (71, 'token71', 'Dialog Read', 'telegram', TRUE, CURRENT_TIMESTAMP)
                 """);
+        jdbcTemplate.update("INSERT INTO tickets(ticket_public_id, user_id,ticket_id,status,channel_id) VALUES(md5(random()::text), 900071,'T-READ-1','open',71)");
         jdbcTemplate.update("""
                 INSERT INTO ticket_responsibles(ticket_id, responsible, assigned_by, last_read_at)
                 VALUES (?,?,?,CAST(? AS TIMESTAMPTZ))
@@ -109,7 +124,7 @@ class DialogReadIntegrationTest extends PostgresqlIntegrationTestSupport {
 
         mockMvc.perform(get("/api/dialogs/T-READ-1/history")
                         .param("channelId", "71")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a")))
+                        .principal(boundActor("watcher_owner")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.messages[0].message").value("Первое сообщение"))
@@ -138,9 +153,9 @@ class DialogReadIntegrationTest extends PostgresqlIntegrationTestSupport {
                 OVERRIDING SYSTEM VALUE
                 VALUES (72, 'token72', 'Web History', 'telegram', TRUE, CURRENT_TIMESTAMP)
                 """);
-        jdbcTemplate.update("INSERT INTO tickets(user_id, ticket_id, status, channel_id) VALUES (?,?,?,?)",
+        jdbcTemplate.update("INSERT INTO tickets(ticket_public_id, user_id, ticket_id, status, channel_id) VALUES (md5(random()::text), ?,?,?,?)",
                 9001L, "T-READ-CUR", "pending", 72L);
-        jdbcTemplate.update("INSERT INTO tickets(user_id, ticket_id, status, channel_id) VALUES (?,?,?,?)",
+        jdbcTemplate.update("INSERT INTO tickets(ticket_public_id, user_id, ticket_id, status, channel_id) VALUES (md5(random()::text), ?,?,?,?)",
                 9001L, "T-READ-OLD", "resolved", 72L);
         jdbcTemplate.update("""
                 INSERT INTO web_form_sessions(
@@ -214,8 +229,8 @@ class DialogReadIntegrationTest extends PostgresqlIntegrationTestSupport {
                 VALUES (72, 'token72b', 'Participants Channel', 'telegram', TRUE, CURRENT_TIMESTAMP)
                 """);
         jdbcTemplate.update("""
-                INSERT INTO tickets (user_id, ticket_id, status, channel_id)
-                VALUES (?,?,?,?)
+                INSERT INTO tickets (ticket_public_id, user_id, ticket_id, status, channel_id)
+                VALUES (md5(random()::text), ?,?,?,?)
                 """,
                 910080L, "T-READ-2", "open", 72L);
         jdbcTemplate.update("""
@@ -262,8 +277,8 @@ class DialogReadIntegrationTest extends PostgresqlIntegrationTestSupport {
                 VALUES (73, 'token73c', 'Participants Lifecycle', 'telegram', TRUE, CURRENT_TIMESTAMP)
                 """);
         jdbcTemplate.update("""
-                INSERT INTO tickets (user_id, ticket_id, status, channel_id)
-                VALUES (?,?,?,?)
+                INSERT INTO tickets (ticket_public_id, user_id, ticket_id, status, channel_id)
+                VALUES (md5(random()::text), ?,?,?,?)
                 """,
                 910081L, "T-READ-QA", "open", 73L);
         jdbcTemplate.update("""
@@ -307,13 +322,13 @@ class DialogReadIntegrationTest extends PostgresqlIntegrationTestSupport {
                                   "username": "watcher_new"
                                 }
                                 """)
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.responsible").value("watcher_new"));
 
         mockMvc.perform(delete("/api/dialogs/T-READ-QA/participants/watcher_observer")
-                        .principal(new TestingAuthenticationToken("watcher_new", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_new", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.changed").value(true))
@@ -332,14 +347,15 @@ class DialogReadIntegrationTest extends PostgresqlIntegrationTestSupport {
 
     @Test
     void historyApiRefreshesDialogUnreadLoopWithoutImplicitlyAckingBellNotifications() throws Exception {
+        usersJdbcTemplate.update("INSERT INTO users(username,password,enabled,is_blocked) VALUES (?,'fixture',TRUE,FALSE)","watcher_owner");
         jdbcTemplate.update("""
                 INSERT INTO channels (id, token, channel_name, platform, is_active, created_at)
                 OVERRIDING SYSTEM VALUE
                 VALUES (74, 'token74d', 'History Notify', 'telegram', TRUE, CURRENT_TIMESTAMP)
                 """);
         jdbcTemplate.update("""
-                INSERT INTO tickets (user_id, ticket_id, status, channel_id)
-                VALUES (?,?,?,?)
+                INSERT INTO tickets (ticket_public_id, user_id, ticket_id, status, channel_id)
+                VALUES (md5(random()::text), ?,?,?,?)
                 """,
                 910082L, "T-READ-NOTIFY", "open", 74L);
         jdbcTemplate.update("""
@@ -380,7 +396,7 @@ class DialogReadIntegrationTest extends PostgresqlIntegrationTestSupport {
         );
 
         mockMvc.perform(get("/api/dialogs")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.dialogs[0].ticketId").value("T-READ-NOTIFY"))
@@ -389,13 +405,13 @@ class DialogReadIntegrationTest extends PostgresqlIntegrationTestSupport {
                 .andExpect(jsonPath("$.my_dialogs.in_work").isEmpty());
 
         mockMvc.perform(get("/api/notifications/unread_count")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unread").value(1));
 
         mockMvc.perform(get("/api/dialogs/T-READ-NOTIFY/history")
                         .param("channelId", "74")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.messages[0].message").value("Follow-up для history route"));
@@ -409,7 +425,7 @@ class DialogReadIntegrationTest extends PostgresqlIntegrationTestSupport {
         assertThat(lastReadAt).isEqualTo("2026-05-27T09:23:00Z");
 
         mockMvc.perform(get("/api/dialogs")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.dialogs[0].ticketId").value("T-READ-NOTIFY"))
@@ -418,7 +434,7 @@ class DialogReadIntegrationTest extends PostgresqlIntegrationTestSupport {
                 .andExpect(jsonPath("$.my_dialogs.in_work[0].ticketId").value("T-READ-NOTIFY"));
 
         mockMvc.perform(get("/api/notifications/unread_count")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unread").value(1));
 
@@ -429,26 +445,27 @@ class DialogReadIntegrationTest extends PostgresqlIntegrationTestSupport {
         );
 
         mockMvc.perform(post("/api/notifications/" + notificationId + "/read")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
 
         mockMvc.perform(get("/api/notifications/unread_count")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unread").value(0));
     }
 
     @Test
     void notificationReadAllDoesNotHideUnreadDialogBeforeHistoryReread() throws Exception {
+        usersJdbcTemplate.update("INSERT INTO users(username,password,enabled,is_blocked) VALUES (?,'fixture',TRUE,FALSE)","watcher_owner");
         jdbcTemplate.update("""
                 INSERT INTO channels (id, token, channel_name, platform, is_active, created_at)
                 OVERRIDING SYSTEM VALUE
                 VALUES (75, 'token75d', 'History Read All', 'telegram', TRUE, CURRENT_TIMESTAMP)
                 """);
         jdbcTemplate.update("""
-                INSERT INTO tickets (user_id, ticket_id, status, channel_id)
-                VALUES (?,?,?,?)
+                INSERT INTO tickets (ticket_public_id, user_id, ticket_id, status, channel_id)
+                VALUES (md5(random()::text), ?,?,?,?)
                 """,
                 910083L, "T-READ-ALL", "open", 75L);
         jdbcTemplate.update("""
@@ -489,7 +506,7 @@ class DialogReadIntegrationTest extends PostgresqlIntegrationTestSupport {
         );
 
         mockMvc.perform(get("/api/dialogs")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.dialogs[0].ticketId").value("T-READ-ALL"))
                 .andExpect(jsonPath("$.dialogs[0].unreadCount").value(1))
@@ -497,13 +514,13 @@ class DialogReadIntegrationTest extends PostgresqlIntegrationTestSupport {
                 .andExpect(jsonPath("$.my_dialogs.in_work").isEmpty());
 
         mockMvc.perform(post("/api/notifications/read-all")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.updated").value(1));
 
         mockMvc.perform(get("/api/notifications/unread_count")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unread").value(0));
 
@@ -516,7 +533,7 @@ class DialogReadIntegrationTest extends PostgresqlIntegrationTestSupport {
         assertThat(lastReadAtBeforeHistory).isEqualTo("2026-05-27T09:39:00Z");
 
         mockMvc.perform(get("/api/dialogs")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.dialogs[0].ticketId").value("T-READ-ALL"))
                 .andExpect(jsonPath("$.dialogs[0].unreadCount").value(1))
@@ -525,13 +542,13 @@ class DialogReadIntegrationTest extends PostgresqlIntegrationTestSupport {
 
         mockMvc.perform(get("/api/dialogs/T-READ-ALL/history")
                         .param("channelId", "75")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.messages[0].message").value("Follow-up для read-all route"));
 
         mockMvc.perform(get("/api/dialogs")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.dialogs[0].ticketId").value("T-READ-ALL"))
                 .andExpect(jsonPath("$.dialogs[0].unreadCount").value(0))
@@ -541,14 +558,15 @@ class DialogReadIntegrationTest extends PostgresqlIntegrationTestSupport {
 
     @Test
     void notificationReadAllRereadStillAllowsNextHistoryFollowUpToRearmUnreadAndBell() throws Exception {
+        usersJdbcTemplate.update("INSERT INTO users(username,password,enabled,is_blocked) VALUES (?,'fixture',TRUE,FALSE)","watcher_owner");
         jdbcTemplate.update("""
                 INSERT INTO channels (id, token, channel_name, platform, is_active, created_at)
                 OVERRIDING SYSTEM VALUE
                 VALUES (76, 'token76d', 'History Read All Rearm', 'telegram', TRUE, CURRENT_TIMESTAMP)
                 """);
         jdbcTemplate.update("""
-                INSERT INTO tickets (user_id, ticket_id, status, channel_id)
-                VALUES (?,?,?,?)
+                INSERT INTO tickets (ticket_public_id, user_id, ticket_id, status, channel_id)
+                VALUES (md5(random()::text), ?,?,?,?)
                 """,
                 910084L, "T-READ-ALL-REARM", "open", 76L);
         jdbcTemplate.update("""
@@ -589,18 +607,18 @@ class DialogReadIntegrationTest extends PostgresqlIntegrationTestSupport {
         );
 
         mockMvc.perform(post("/api/notifications/read-all")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.updated").value(1));
 
         mockMvc.perform(get("/api/dialogs/T-READ-ALL-REARM/history")
                         .param("channelId", "76")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.messages[0].message").value("Первый follow-up до mass-ack"));
 
         mockMvc.perform(get("/api/dialogs")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.dialogs[0].ticketId").value("T-READ-ALL-REARM"))
                 .andExpect(jsonPath("$.dialogs[0].unreadCount").value(0))
@@ -621,7 +639,7 @@ class DialogReadIntegrationTest extends PostgresqlIntegrationTestSupport {
         );
 
         mockMvc.perform(get("/api/dialogs")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.dialogs[0].ticketId").value("T-READ-ALL-REARM"))
                 .andExpect(jsonPath("$.dialogs[0].unreadCount").value(1))
@@ -629,7 +647,7 @@ class DialogReadIntegrationTest extends PostgresqlIntegrationTestSupport {
                 .andExpect(jsonPath("$.my_dialogs.in_work").isEmpty());
 
         mockMvc.perform(get("/api/notifications/unread_count")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unread").value(1));
     }

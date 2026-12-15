@@ -152,6 +152,7 @@ public class ChildRabbitProvisioner {
                     .header("Authorization", authorization).header("Content-Type", "application/json")
                     .method(method, body == null ? HttpRequest.BodyPublishers.noBody()
                         : HttpRequest.BodyPublishers.ofString(mapper.writeValueAsString(body))).build();
+                com.example.panel.service.RuntimeLeaseGuard.check();
                 var response = http.send(request, HttpResponse.BodyHandlers.ofString());
                 if ("GET".equals(method) && response.statusCode() == 404) return null;
                 require(response.statusCode() >= 200 && response.statusCode() < 300);

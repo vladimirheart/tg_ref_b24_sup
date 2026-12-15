@@ -101,7 +101,13 @@ class DialogRelatedEventsSnapshotPostgresqlTest {
     }
 
     private DialogClientContextReadService service(Fixture f, JdbcTemplate jdbc) {
-        return new DialogClientContextReadService(jdbc, new PanelTimestampSqlSupport(), f.guard());
+        var reader=new DialogClientContextReadService(jdbc, new PanelTimestampSqlSupport(), f.guard());
+        // Projection/cohort tests supply access only to their two known task fixtures.
+        // Shared-work authentication is covered by the real HTTP/PostgreSQL suite.
+        var access=org.mockito.Mockito.mock(SharedWorkAccessService.class);
+        org.mockito.Mockito.when(access.taskPredicate("t.id")).thenReturn("t.id IN (1,101)");
+        org.springframework.test.util.ReflectionTestUtils.setField(reader,"sharedAccess",access);
+        return reader;
     }
 
     private Map<String, List<Map<String, Object>>> snapshot(Fixture f) {
@@ -314,6 +320,19 @@ class DialogRelatedEventsSnapshotPostgresqlTest {
         assertThat(rows.get(0)).containsEntry("actor",actor == null ? "system" : actor)
                 .containsEntry("type","audit").containsEntry("detail",expected);
         assertThat((String) rows.get(0).get("timestamp")).isNotBlank();
+        assertThat(snapshot(f)).isEqualTo(before);
+    }
+
+    @Test
+    void deniedTaskAccessHidesWorkflowWithoutHidingDialogEvents() {
+        Fixture f=fixture("T",true,"mixed");
+        var before=snapshot(f);
+        var reader=service(f,f.jdbc());
+        var access=org.mockito.Mockito.mock(SharedWorkAccessService.class);
+        org.mockito.Mockito.when(access.taskPredicate("t.id")).thenReturn("FALSE");
+        org.springframework.test.util.ReflectionTestUtils.setField(reader,"sharedAccess",access);
+        assertThat(reader.loadRelatedEvents("T",99)).extracting(row->row.get("type"))
+            .containsExactly("audit","EvEnT");
         assertThat(snapshot(f)).isEqualTo(before);
     }
 

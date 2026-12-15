@@ -25,7 +25,7 @@ class ScopedAiPersistenceFlywayMigrationTest {
                 "notifications","ui_event_outbox")) preserved.put(table,jdbc.queryForList("SELECT * FROM "+table));
         Flyway.configure().dataSource(jdbc.getDataSource())
             .locations("filesystem:src/main/resources/db/migration/postgresql").load().migrate();
-        preserved.forEach((table,before)->assertThat(jdbc.queryForList("SELECT * FROM "+table)).isEqualTo(before));
+        preserved.forEach((table,before)->com.example.panel.support.LegacyColumnSnapshotFixture.assertPreserved(before,jdbc.queryForList("SELECT * FROM "+table)));
         for (String table:List.of("control","state","events")) {
             assertThat(jdbc.queryForObject("SELECT count(*) FROM ticket_ai_scoped_"+table,Integer.class)).isZero();
         }

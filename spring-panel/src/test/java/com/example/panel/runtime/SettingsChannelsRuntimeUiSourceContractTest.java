@@ -193,7 +193,7 @@ class SettingsChannelsRuntimeUiSourceContractTest {
             .doesNotContain("data-bot-template-edit>Редактировать</button>")
             .doesNotContain("data-bot-rating-template-edit>Редактировать</button>");
         assertThat(dialogTemplates)
-            .contains("card.matches('[data-auto-close-template]')")
+            .contains("source.closest('[data-category-template], [data-question-template], [data-completion-template], [data-macro-template], [data-auto-close-template]')")
             .contains("channels-auto-close-card")
             .contains("channels-template-action")
             .contains("data-dialog-template-toggle")

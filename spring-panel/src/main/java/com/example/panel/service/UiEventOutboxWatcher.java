@@ -91,6 +91,7 @@ public class UiEventOutboxWatcher {
                 long deadline=System.nanoTime()+Duration.ofSeconds(2).toNanos();
                 int handled=0;
                 while ((handled==0 || System.nanoTime()<deadline) && rs.next()) {
+                    com.example.panel.service.RuntimeLeaseGuard.check();
                     handled++;
                     long id = rs.getLong("id");
                     if (id > maxSeen) {
@@ -110,6 +111,8 @@ public class UiEventOutboxWatcher {
                                     rs.getString("ticket_id"), rs.getString("ticket_public_id"),
                                     rs.getString("ticket_scope_kind"), rs.getObject("ticket_business_id", Long.class))
                         );
+                    } catch (RuntimeLeaseGuard.Lost lost) {
+                        throw lost;
                     } catch (RuntimeException ex) {
                         // One best-effort UI notification must not hold the cursor and starve later messages/media.
                         log.error("Unable to process UI outbox event id={} type={}; continuing with later events", id,

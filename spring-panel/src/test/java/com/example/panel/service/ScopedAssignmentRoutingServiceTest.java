@@ -120,7 +120,7 @@ class ScopedAssignmentRoutingServiceTest {
         if(lateChange) {verifyNoInteractions(responsibility);verify(notices,never()).notifyScopedDialogUsers(any(),anySet(),anyString(),anyString());}
         else {
             verify(responsibility).assignScopedResponsibleIfMissing(scope,"bob","channel_assignment_routing");
-            verify(notices).notifyScopedDialogUsers(scope,Set.of("viewer"),"New","/dialog");
+            verify(notices,never()).notifyScopedDialogUsers(any(),anySet(),anyString(),anyString());
         }
     }
 }

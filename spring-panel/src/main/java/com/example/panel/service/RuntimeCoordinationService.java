@@ -31,6 +31,20 @@ public class RuntimeCoordinationService {
             Long.class
     );
 
+    private static final DefaultRedisScript<Long> RENEW_LEASE_SCRIPT = new DefaultRedisScript<>(
+        "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('pexpire', KEYS[1], ARGV[2]) end return 0", Long.class);
+    private final java.util.concurrent.ScheduledExecutorService leaseRenewals = java.util.concurrent.Executors.newScheduledThreadPool(2,
+        Thread.ofPlatform().daemon().name("runtime-lease-renewal-",0).factory());
+    private final ConcurrentHashMap<String,java.util.concurrent.locks.ReentrantLock> localLeases=new ConcurrentHashMap<>();
+    private final AtomicBoolean stopping=new AtomicBoolean();
+    private final ConcurrentHashMap<String,Runnable> activeCancellations=new ConcurrentHashMap<>();
+    @jakarta.annotation.PreDestroy
+    public void stopLeaseRenewals(){
+        stopping.set(true);
+        activeCancellations.values().forEach(Runnable::run);
+        leaseRenewals.shutdownNow();
+    }
+
     private final RuntimeCoordinationProperties properties;
     private final StringRedisTemplate stringRedisTemplate;
     private final ConcurrentHashMap<String, AtomicLong> localCounters = new ConcurrentHashMap<>();
@@ -159,35 +173,73 @@ public class RuntimeCoordinationService {
     }
 
     public void runWithLease(String leaseName, Duration ttl, Runnable action) {
-        if (action == null) {
+        if(action==null)return;
+        if(stopping.get())throw new RuntimeLeaseGuard.Lost();
+        RuntimeLeaseGuard.check();
+        String key=buildLeaseKey(leaseName);
+        if(!properties.isRedisMode()) {
+            var lock=localLeases.computeIfAbsent(key,unused->new java.util.concurrent.locks.ReentrantLock());
+            if(!lock.tryLock())return;
+            try{action.run();}finally{lock.unlock();}
             return;
         }
-        if (!properties.isRedisMode()) {
-            action.run();
-            return;
-        }
-        String leaseKey = buildLeaseKey(leaseName);
-        String token = UUID.randomUUID().toString();
-        Duration safeTtl = ttl == null || ttl.isNegative() || ttl.isZero() ? Duration.ofSeconds(30) : ttl;
-        boolean acquired = false;
+        Duration lifetime=ttl==null||ttl.isNegative()||ttl.isZero()?Duration.ofSeconds(30):ttl;
+        long millis=Math.max(3,lifetime.toMillis());
+        String token=UUID.randomUUID().toString();
+        long started=System.nanoTime();
         try {
-            Boolean value = stringRedisTemplate.opsForValue().setIfAbsent(leaseKey, token, safeTtl);
-            acquired = Boolean.TRUE.equals(value);
-        } catch (RuntimeException ex) {
-            log.warn("Skipping leased action {} because Redis coordination is unavailable: {}", leaseName, ex.getMessage());
-            return;
+            if(!Boolean.TRUE.equals(stringRedisTemplate.opsForValue().setIfAbsent(key,token,Duration.ofMillis(millis))))return;
+        } catch(RuntimeException unavailable) {
+            log.warn("Skipping leased action {} because Redis coordination is unavailable",leaseName);return;
         }
-        if (!acquired) {
-            return;
-        }
-        try {
-            action.run();
-        } finally {
+        Thread owner=Thread.currentThread();
+        boolean wasInterrupted=owner.isInterrupted();
+        Object lifecycle=new Object();
+        AtomicBoolean finished=new AtomicBoolean();
+        AtomicBoolean lost=new AtomicBoolean();
+        AtomicBoolean interruptedByKeeper=new AtomicBoolean();
+        AtomicLong safeUntil=new AtomicLong(started+TimeUnit.MILLISECONDS.toNanos(millis));
+        Runnable cancel=()->{synchronized(lifecycle){if(!finished.get()&&lost.compareAndSet(false,true)){interruptedByKeeper.set(true);owner.interrupt();}}};
+        Runnable check=()->{
+            if(lost.get()||System.nanoTime()-safeUntil.get()>=0){cancel.run();throw new RuntimeLeaseGuard.Lost();}
             try {
-                stringRedisTemplate.execute(RELEASE_LEASE_SCRIPT, java.util.List.of(leaseKey), token);
-            } catch (RuntimeException ex) {
-                log.debug("Unable to release Redis lease {}: {}", leaseKey, ex.getMessage());
-            }
+                // Fresh proof at each checkpoint: a replacement token must stop I/O before the next renewal tick.
+                if(!token.equals(stringRedisTemplate.opsForValue().get(key))||System.nanoTime()-safeUntil.get()>=0){
+                    cancel.run();throw new RuntimeLeaseGuard.Lost();
+                }
+            }catch(RuntimeLeaseGuard.Lost stopped){throw stopped;}
+            catch(RuntimeException unavailable){cancel.run();throw new RuntimeLeaseGuard.Lost();}
+        };
+        long every=Math.max(1,millis/3);
+        activeCancellations.put(token,cancel);
+        java.util.concurrent.ScheduledFuture<?> renewal=null;
+        try {
+        if(stopping.get()){cancel.run();throw new RuntimeLeaseGuard.Lost();}
+        renewal=leaseRenewals.scheduleWithFixedDelay(()->{
+            if(lost.get())return;
+            long began=System.nanoTime();
+            if(began-safeUntil.get()>=0){cancel.run();return;}
+            try {
+                Long renewed=stringRedisTemplate.execute(RENEW_LEASE_SCRIPT,java.util.List.of(key),token,Long.toString(millis));
+                if(!Long.valueOf(1).equals(renewed)||System.nanoTime()-safeUntil.get()>=0){cancel.run();return;}
+                safeUntil.set(began+TimeUnit.MILLISECONDS.toNanos(millis));
+            }catch(RuntimeException unavailable){cancel.run();}
+        },every,every,TimeUnit.MILLISECONDS);
+        try(var scope=RuntimeLeaseGuard.enter(check)) {
+            RuntimeLeaseGuard.check();action.run();RuntimeLeaseGuard.check();
+        }
+        } catch(java.util.concurrent.RejectedExecutionException stopped) {
+            cancel.run();throw new RuntimeLeaseGuard.Lost();
+        } finally {
+            synchronized(lifecycle){finished.set(true);}
+            activeCancellations.remove(token);
+            if(renewal!=null)renewal.cancel(false);
+            // Redis cleanup must run without the cancellation interrupt introduced by this keeper.
+            if(interruptedByKeeper.get()&&!wasInterrupted)Thread.interrupted();
+            try {stringRedisTemplate.execute(RELEASE_LEASE_SCRIPT,java.util.List.of(key),token);}
+            catch(RuntimeException unavailable){log.debug("Unable to release background lease {}",leaseName);}
+            // Do not leak our cancellation interrupt into the next scheduled job.
+            if(interruptedByKeeper.get()&&!wasInterrupted)Thread.interrupted();
         }
     }
 

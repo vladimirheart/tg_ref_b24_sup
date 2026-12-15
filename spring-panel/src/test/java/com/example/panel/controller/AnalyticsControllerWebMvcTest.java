@@ -114,8 +114,8 @@ class AnalyticsControllerWebMvcTest {
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("id=\"openRmsCoverageSettingsBtn\"")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("id=\"rmsCoverageSettingsModal\"")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("id=\"rmsCoverageExcludedNames\"")))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("/css/app.css?v=20261119-refined-r1")))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("/js/rms-monitoring.js?v=20261123-rms-create-progress-r47")));
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("/css/app.css?v=20261211-verified-381")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("/js/rms-monitoring.js?v=20261210-polish-366")));
     }
 
     @Test

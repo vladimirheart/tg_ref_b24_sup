@@ -70,6 +70,7 @@ public class NotionApiClient {
                 if (body == null) builder.GET();
                 else builder.header("Content-Type", "application/json")
                         .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body)));
+                com.example.panel.service.RuntimeLeaseGuard.check();
                 HttpResponse<String> response = http.send(builder.build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
                 int status = response.statusCode();
                 JsonNode payload;

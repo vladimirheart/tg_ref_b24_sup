@@ -29,6 +29,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @SpringBootTest @AutoConfigureMockMvc
 class ChannelNotificationIdentityHttpPostgresTest extends PostgresqlIntegrationTestSupport {
     @Autowired private JdbcTemplate jdbc;
+    @Autowired @org.springframework.beans.factory.annotation.Qualifier("userDetailsService")
+    private org.springframework.security.core.userdetails.UserDetailsService fixtureIdentities;
     @Autowired private ChannelRepository channels;
     @Autowired private AlertQueueService queue;
     @Autowired private NotificationService notices;
@@ -36,7 +38,7 @@ class ChannelNotificationIdentityHttpPostgresTest extends PostgresqlIntegrationT
     @Autowired private ObjectMapper mapper;
     @Autowired private MockMvc mvc;
     @MockitoBean private UiEventStreamService stream;
-    private String reader,spaced,department;
+    private String reader,spaced,department,admin;
     private long spacedId,businessA,businessB,channelId;
     private UiEventTicketScope plainOwner,spacedOwner;
     private boolean previousStrict;
@@ -45,7 +47,10 @@ class ChannelNotificationIdentityHttpPostgresTest extends PostgresqlIntegrationT
     @BeforeEach void prepare() {
         previousStrict=flags.isStrictReadScope();flags.setStrictReadScope(true);jdbc.update("DELETE FROM notifications");
         reader="channel-r175-"+UUID.randomUUID();spaced=" "+reader+" ";department="team-"+UUID.randomUUID();
-        long plainId=account(reader);spacedId=account(spaced);businessA=business();businessB=business();
+        long plainId=account(reader);spacedId=account(spaced);
+        admin="channel-admin-"+UUID.randomUUID();long adminId=account(admin);
+        jdbc.update("INSERT INTO user_authorities(user_id,authority) VALUES (?,'EDIT_SETTINGS_CHANNELS')",adminId);
+        businessA=business();businessB=business();
         jdbc.update("INSERT INTO business_memberships(user_id,business_id,role_code) VALUES (?,?,'VIEWER'),(?,?,'VIEWER')",plainId,businessA,spacedId,businessB);
         channelId=jdbc.queryForObject("INSERT INTO channels(token,channel_name,platform,questions_cfg) VALUES (?,'R175','web','{}') RETURNING id",Long.class,UUID.randomUUID().toString());
         plainOwner=owner(businessA);spacedOwner=owner(businessB);clearInvocations(stream);
@@ -66,7 +71,7 @@ class ChannelNotificationIdentityHttpPostgresTest extends PostgresqlIntegrationT
         jdbc.update("UPDATE users SET username=? WHERE id=?",identity,spacedId);spaced=identity;
         save("nested","employees_only");
         Channel reloaded=channels.findById(channelId).orElseThrow();
-        assertThat(queue.notifyScopedQueueForNewPublicAppealRecipients(reloaded,spacedOwner,"literal private notice")).containsExactly(spaced);
+        assertThat(queue.notifyFirstResponseOverdue(reloaded,spacedOwner.ticketId(),10)).isTrue();
         assertThat(jdbc.queryForList("SELECT user_identity FROM notifications",String.class)).containsExactly(spaced);
         verify(stream).publishNotificationsChanged(spaced,"notification_created");
         assertThat(notices.findForUser(reader)).isEmpty();assertThat(notices.findForUser(spaced)).hasSize(1);
@@ -79,21 +84,25 @@ class ChannelNotificationIdentityHttpPostgresTest extends PostgresqlIntegrationT
     @ParameterizedTest @ValueSource(strings={"nested","direct","legacy"})
     void supportedConfigShapesRoundTripThroughHttpAndTheDatabase(String shape) throws Exception {
         save(shape,"department_except");
-        assertThat(queue.notifyScopedQueueForNewPublicAppealRecipients(channels.findById(channelId).orElseThrow(),spacedOwner,"private")).containsExactly(spaced);
-        assertThat(jdbc.queryForList("SELECT user_identity FROM notifications",String.class)).containsExactly(spaced);
-        verify(stream).publishNotificationsChanged(spaced,"notification_created");
+        boolean sent=queue.notifyFirstResponseOverdue(channels.findById(channelId).orElseThrow(),spacedOwner.ticketId(),10);
+        if(shape.equals("legacy")) {
+            assertThat(sent).isFalse();assertThat(jdbc.queryForList("SELECT user_identity FROM notifications",String.class)).isEmpty();verifyNoInteractions(stream);
+        } else {
+            assertThat(sent).isTrue();assertThat(jdbc.queryForList("SELECT user_identity FROM notifications",String.class)).containsExactly(spaced);
+            verify(stream).publishNotificationsChanged(spaced,"notification_created");
+        }
     }
 
     @Test void configuredForeignAccountCannotRedirectToTheTrimmedAccountWithRead() throws Exception {
         save("nested","employees_only");
-        assertThat(queue.notifyScopedQueueForNewPublicAppealRecipients(channels.findById(channelId).orElseThrow(),plainOwner,"foreign private")).isEmpty();
+        assertThat(queue.notifyFirstResponseOverdue(channels.findById(channelId).orElseThrow(),plainOwner.ticketId(),10)).isFalse();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM notifications",Long.class)).isZero();verifyNoInteractions(stream);
     }
 
     @ParameterizedTest @ValueSource(strings={"revoked","disabled","blocked","archived","duplicate","public-id","collision","general"})
     void deliveryRechecksCurrentReadAndFrozenOwnerAfterSavingSettings(String mutation) throws Exception {
         save("nested","employees_only");Channel channel=channels.findById(channelId).orElseThrow();
-        assertThat(queue.notifyScopedQueueForNewPublicAppealRecipients(channel,spacedOwner,"first")).containsExactly(spaced);
+        assertThat(notices.notifyScopedDialogUsers(spacedOwner,Set.of(spaced),"first","/dialogs")).containsExactly(spaced);
         jdbc.update("DELETE FROM notifications");clearInvocations(stream);
         switch(mutation) {
             case "revoked"->jdbc.update("UPDATE business_memberships SET is_active=FALSE WHERE user_id=?",spacedId);
@@ -118,7 +127,7 @@ class ChannelNotificationIdentityHttpPostgresTest extends PostgresqlIntegrationT
                 assertThat(jdbc.queryForObject("SELECT is_general FROM tickets WHERE ticket_id=?",Boolean.class,spacedOwner.ticketId())).isTrue();
             }
         }
-        assertThat(queue.notifyScopedQueueForNewPublicAppealRecipients(channel,spacedOwner,"late private")).isEmpty();
+        assertThat(notices.notifyScopedDialogUsers(spacedOwner,Set.of(spaced),"late private","/dialogs")).isEmpty();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM notifications",Long.class)).isZero();verifyNoInteractions(stream);
     }
 
@@ -131,7 +140,7 @@ class ChannelNotificationIdentityHttpPostgresTest extends PostgresqlIntegrationT
 
     private void save(String shape,String mode) throws Exception {
         String field=shape.equals("legacy")?"alertQueue":"panelNotifications.routing";
-        mvc.perform(auth(patch("/api/channels/"+channelId).contentType(MediaType.APPLICATION_JSON).content(payload(shape,mode)),"channel-admin","PAGE_SETTINGS").with(csrf()))
+        mvc.perform(auth(patch("/api/channels/"+channelId).contentType(MediaType.APPLICATION_JSON).content(payload(shape,mode)),admin,"PAGE_SETTINGS").with(csrf()))
             .andExpect(status().isOk()).andExpect(jsonPath("$.channel.questions_cfg."+field+".employeeUsernames[0]").value(spaced))
             .andExpect(jsonPath("$.channel.questions_cfg."+field+".excludeUsernames[0]").value(reader));
         var saved=mapper.readTree(channels.findById(channelId).orElseThrow().getQuestionsCfg());
@@ -142,14 +151,19 @@ class ChannelNotificationIdentityHttpPostgresTest extends PostgresqlIntegrationT
     private String payload(String shape,String mode) throws Exception {
         Map<String,Object> route=new LinkedHashMap<>(Map.of("enabled",true,"department",department,"targetMode",mode,"deliveryMode","all",
             "employeeUsernames",List.of(spaced.toUpperCase(Locale.ROOT)),"excludeUsernames",List.of(reader.toUpperCase(Locale.ROOT))));
+        route.put("events",Map.of("firstResponseOverdue",true));
         Object cfg=shape.equals("legacy")?Map.of("alertQueue",route):Map.of("panelNotifications",shape.equals("direct")?route:
-            Map.of("routing",route,"events",Map.of("newPublicAppeal",true)));
+            Map.of("routing",route,"events",Map.of("firstResponseOverdue",true)));
         return mapper.writeValueAsString(Map.of("questions_cfg",cfg));
     }
     private MockHttpServletRequestBuilder auth(MockHttpServletRequestBuilder request,String identity,String authority) {
-        return request.with(user(identity).authorities(new SimpleGrantedAuthority(authority)));
+        return request.with(user(com.example.panel.support.BoundPanelActorFixture.principal(fixtureIdentities,identity)));
     }
-    private long account(String username) {return jdbc.queryForObject("INSERT INTO users(username,password,department) VALUES (?,'unused',?) RETURNING id",Long.class,username,department);}
+    private long account(String username) {
+        long id=jdbc.queryForObject("INSERT INTO users(username,password,department) VALUES (?,'unused',?) RETURNING id",Long.class,username,department);
+        jdbc.update("INSERT INTO user_authorities(user_id,authority) VALUES (?,'PAGE_DIALOGS'),(?,'PAGE_SETTINGS')",id,id);
+        return id;
+    }
     private long business() {return jdbc.queryForObject("INSERT INTO businesses(code,display_name) VALUES (?,'R175') RETURNING id",Long.class,"r175-"+UUID.randomUUID());}
     private UiEventTicketScope owner(long business) {
         long user=System.nanoTime();String id=" r175/"+UUID.randomUUID()+" ",pub=UUID.randomUUID().toString().replace("-","");

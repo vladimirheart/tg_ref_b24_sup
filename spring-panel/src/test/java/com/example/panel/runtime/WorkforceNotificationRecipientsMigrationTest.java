@@ -40,7 +40,7 @@ class WorkforceNotificationRecipientsMigrationTest {
                 String.class
         )).isEqualTo("support_chat");
         assertThat(jdbc.queryForObject(
-                "SELECT COUNT(*) FROM information_schema.tables WHERE table_name = 'workforce_shift_notification_deliveries'",
+                "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = 'workforce_shift_notification_deliveries'",
                 Integer.class
         )).isEqualTo(1);
     }

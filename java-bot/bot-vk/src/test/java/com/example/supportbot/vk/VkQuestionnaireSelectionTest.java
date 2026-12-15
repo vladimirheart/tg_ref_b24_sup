@@ -761,4 +761,8 @@ class VkQuestionnaireSelectionTest {
         receive(91,"Private answer"); assertThat(state().at("/answers/free-first").asText()).isEqualTo("Private answer");
     }
 
+    @Test void parentReceiptDoesNotPollForARequestNumberOnSelectedQuestionnaire(){
+        when(tickets.usesParentReceiptDelivery()).thenReturn(true);complete();
+        verify(tickets,never()).awaitClientTicketNumber(any());verify(tickets).createConversationTicket(any());
+    }
 }

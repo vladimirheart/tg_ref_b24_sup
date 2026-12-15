@@ -54,6 +54,7 @@ class BusinessReadEntryIdentityWebMvcTest {
             .thenReturn(new ManualBusinessTicketCreationService.CreatedTicket("a".repeat(32),"fixture",-7,11));
     }
     private MockHttpSession login(String name)throws Exception {
+        jdbc.execute("TRUNCATE public_auth_rate_limits,public_auth_events");
         var page=mvc.perform(get("/login")).andExpect(status().isOk()).andReturn();
         var token=Pattern.compile("name=\"_csrf\"[^>]*value=\"([^\"]+)\"").matcher(page.getResponse().getContentAsString());assertThat(token.find()).isTrue();
         var result=mvc.perform(post("/login").cookie(page.getResponse().getCookie("XSRF-TOKEN")).param("_csrf",token.group(1)).param("username",name).param("password",PASSWORD)).andExpect(redirectedUrl("/post-login")).andReturn();
@@ -100,7 +101,7 @@ class BusinessReadEntryIdentityWebMvcTest {
     @ParameterizedTest @CsvSource({"anonymous,false","page,false","flag,false","anonymous,true","page,true","flag,true"})
     void existingRequestGatesStillRunBeforeEntry(String gate,boolean write)throws Exception {
         var session=login("caller");
-        if(gate.equals("anonymous"))mvc.perform(request(write,null)).andExpect(redirectedUrl("http://localhost/login"));
+        if(gate.equals("anonymous"))mvc.perform(request(write,null)).andExpect(redirectedUrl("/login"));
         else if(gate.equals("page")){jdbc.update("DELETE FROM user_authorities");mvc.perform(request(write,session)).andExpect(status().isForbidden());}
         else {flags.getFoundation().setEnabled(false);mvc.perform(request(write,session)).andExpect(status().isNotFound());}
         assertThat(mockingDetails(reads).getInvocations()).noneMatch(i->i.getMethod().getName().equals("requireAuthenticatedUserId"));verifyNoInteractions(creation);

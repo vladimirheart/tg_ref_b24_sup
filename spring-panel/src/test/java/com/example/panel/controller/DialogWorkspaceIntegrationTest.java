@@ -41,6 +41,20 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class DialogWorkspaceIntegrationTest extends PostgresqlIntegrationTestSupport {
 
+
+    @Autowired
+    @Qualifier("userDetailsService")
+    private org.springframework.security.core.userdetails.UserDetailsService fixtureIdentities;
+
+    private org.springframework.security.core.Authentication boundActor(String username, String... authorities) {
+        return com.example.panel.support.BoundPanelActorFixture.controllerActor(fixtureIdentities, username, authorities);
+    }
+
+    @org.junit.jupiter.api.AfterEach
+    void clearFixtureActor() {
+        org.springframework.security.core.context.SecurityContextHolder.clearContext();
+    }
+
     private static Path dbFile;
     private static Path usersDbFile;
     private static Path sharedConfigDir;
@@ -135,6 +149,7 @@ class DialogWorkspaceIntegrationTest extends PostgresqlIntegrationTestSupport {
 
     @Test
     void workspaceApiSlicesMessagesAndUpdatesReadReceiptForAuthorizedOperator() throws Exception {
+        usersJdbcTemplate.update("INSERT INTO users(username,password,enabled,is_blocked) VALUES (?,'fixture',TRUE,FALSE)","watcher_owner");
         jdbcTemplate.update("""
                 INSERT INTO channels (id, token, channel_name, platform, is_active, created_at)
                 OVERRIDING SYSTEM VALUE
@@ -161,7 +176,7 @@ class DialogWorkspaceIntegrationTest extends PostgresqlIntegrationTestSupport {
                         .param("include", "messages,permissions,sla")
                         .param("limit", "1")
                         .param("cursor", "1")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.conversation.ticketId").value("T-WS-1"))
@@ -193,6 +208,7 @@ class DialogWorkspaceIntegrationTest extends PostgresqlIntegrationTestSupport {
 
     @Test
     void workspaceApiBuildsContextHistoryAndAuditEventsByDefault() throws Exception {
+        usersJdbcTemplate.update("INSERT INTO users(username,password,enabled,is_blocked) VALUES (?,'fixture',TRUE,FALSE)","watcher_owner");
         jdbcTemplate.update("""
                 INSERT INTO channels (id, token, channel_name, platform, is_active, created_at)
                 OVERRIDING SYSTEM VALUE
@@ -216,7 +232,7 @@ class DialogWorkspaceIntegrationTest extends PostgresqlIntegrationTestSupport {
                 "T-WS-CTX", "watcher_owner", "reply", "success", "sent_message", "2026-05-22T11:04:00Z");
 
         mockMvc.perform(get("/api/dialogs/T-WS-CTX/workspace")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.conversation.ticketId").value("T-WS-CTX"))
@@ -236,6 +252,7 @@ class DialogWorkspaceIntegrationTest extends PostgresqlIntegrationTestSupport {
 
     @Test
     void workspaceApiProjectsSettingsDrivenContextContractViolationsAndPlaybooks() throws Exception {
+        usersJdbcTemplate.update("INSERT INTO users(username,password,enabled,is_blocked) VALUES (?,'fixture',TRUE,FALSE)","watcher_owner");
         sharedConfigService.saveSettings(Map.of(
                 "dialog_config", Map.ofEntries(
                         Map.entry("workspace_required_client_attributes", List.of("phone")),
@@ -280,7 +297,7 @@ class DialogWorkspaceIntegrationTest extends PostgresqlIntegrationTestSupport {
         insertHistoryRow("T-WS-CONTRACT", 910093L, "user", "Клиент просит помощь", "2026-05-25T12:01:00Z", "text", 931L, null, 83L, null);
 
         mockMvc.perform(get("/api/dialogs/T-WS-CONTRACT/workspace")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.context.contract.enabled").value(true))
@@ -308,6 +325,7 @@ class DialogWorkspaceIntegrationTest extends PostgresqlIntegrationTestSupport {
 
     @Test
     void workspaceApiAppliesRelatedProjectionLimitsAndParityDegradationForPartialInclude() throws Exception {
+        usersJdbcTemplate.update("INSERT INTO users(username,password,enabled,is_blocked) VALUES (?,'fixture',TRUE,FALSE)","watcher_owner");
         sharedConfigService.saveSettings(Map.of(
                 "dialog_config", Map.of(
                         "workspace_inline_navigation", false,
@@ -354,9 +372,14 @@ class DialogWorkspaceIntegrationTest extends PostgresqlIntegrationTestSupport {
                 """,
                 84011L, 84001L, "2026-05-25T13:04:00Z", "Workflow escalation note");
 
+        long fixtureActor=usersJdbcTemplate.queryForObject("SELECT id FROM users WHERE username='watcher_owner'",Long.class);
+        usersJdbcTemplate.update("INSERT INTO user_authorities(user_id,authority) VALUES (?,'PAGE_TASKS')",fixtureActor);
+        jdbcTemplate.update("UPDATE tasks SET shared_owner_user_id=? WHERE id=84001",fixtureActor);
+        jdbcTemplate.update("INSERT INTO shared_task_members(task_id,user_id,access_role) VALUES (84001,?,'OWNER')",fixtureActor);
+
         mockMvc.perform(get("/api/dialogs/T-WS-PARITY/workspace")
                         .param("include", "context,permissions")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS", "PAGE_TASKS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.messages.unavailable").value(true))
@@ -382,6 +405,7 @@ class DialogWorkspaceIntegrationTest extends PostgresqlIntegrationTestSupport {
 
     @Test
     void workspaceApiBlocksOperatorParityWhenDialogPermissionsAreMissing() throws Exception {
+        usersJdbcTemplate.update("INSERT INTO users(username,password,enabled,is_blocked) VALUES (?,'fixture',TRUE,FALSE)","viewer_only");
         jdbcTemplate.update("""
                 INSERT INTO channels (id, token, channel_name, platform, is_active, created_at)
                 OVERRIDING SYSTEM VALUE
@@ -398,7 +422,7 @@ class DialogWorkspaceIntegrationTest extends PostgresqlIntegrationTestSupport {
 
         mockMvc.perform(get("/api/dialogs/T-WS-BLOCKED/workspace")
                         .param("include", "messages,context,permissions,sla")
-                        .principal(new TestingAuthenticationToken("viewer_only", "n/a", "PAGE_USERS")))
+                        .principal(boundActor("viewer_only", "PAGE_USERS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.permissions.can_reply").value(false))
@@ -417,6 +441,7 @@ class DialogWorkspaceIntegrationTest extends PostgresqlIntegrationTestSupport {
 
     @Test
     void workspaceApiProjectsRichTimelineMutationAndAttachmentFields() throws Exception {
+        usersJdbcTemplate.update("INSERT INTO users(username,password,enabled,is_blocked) VALUES (?,'fixture',TRUE,FALSE)","watcher_owner");
         jdbcTemplate.update("""
                 INSERT INTO channels (id, token, channel_name, platform, is_active, created_at)
                 OVERRIDING SYSTEM VALUE
@@ -437,7 +462,7 @@ class DialogWorkspaceIntegrationTest extends PostgresqlIntegrationTestSupport {
 
         mockMvc.perform(get("/api/dialogs/T-WS-RICH/workspace")
                         .param("include", "messages,context,permissions,sla")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.messages.items.length()").value(3))
@@ -458,6 +483,7 @@ class DialogWorkspaceIntegrationTest extends PostgresqlIntegrationTestSupport {
 
     @Test
     void workspaceApiProjectsRolloutGovernanceAndLegacyManualFallbackPolicy() throws Exception {
+        usersJdbcTemplate.update("INSERT INTO users(username,password,enabled,is_blocked) VALUES (?,'fixture',TRUE,FALSE)","watcher_owner");
         sharedConfigService.saveSettings(Map.of(
                 "dialog_config", Map.ofEntries(
                         Map.entry("workspace_v1", true),
@@ -508,7 +534,7 @@ class DialogWorkspaceIntegrationTest extends PostgresqlIntegrationTestSupport {
 
         mockMvc.perform(get("/api/dialogs/T-WS-ROLLOUT/workspace")
                         .param("include", "messages,permissions")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.meta.rollout.mode").value("cohort_rollout"))
@@ -681,7 +707,7 @@ class DialogWorkspaceIntegrationTest extends PostgresqlIntegrationTestSupport {
                                   "username": "watcher_new"
                                 }
                                 """)
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.responsible").value("watcher_new"));
@@ -693,14 +719,14 @@ class DialogWorkspaceIntegrationTest extends PostgresqlIntegrationTestSupport {
                                   "categories": ["billing"]
                                 }
                                 """)
-                        .principal(new TestingAuthenticationToken("watcher_new", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_new", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.updated").value(true));
 
         mockMvc.perform(get("/api/dialogs/T-WS-ACTION/workspace")
                         .param("include", "messages,permissions,sla")
-                        .principal(new TestingAuthenticationToken("watcher_new", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_new", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.workflow.responsible.username").value("watcher_new"))
@@ -730,13 +756,13 @@ class DialogWorkspaceIntegrationTest extends PostgresqlIntegrationTestSupport {
                 .andExpect(jsonPath("$.meta.parity.checks[*].key", hasItem("operator_action_guards")));
 
         mockMvc.perform(post("/api/dialogs/T-WS-ACTION/reopen")
-                        .principal(new TestingAuthenticationToken("watcher_new", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_new", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.updated").value(true));
 
         mockMvc.perform(delete("/api/dialogs/T-WS-ACTION/participants/watcher_peer")
-                        .principal(new TestingAuthenticationToken("watcher_new", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_new", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.changed").value(true))
@@ -744,7 +770,7 @@ class DialogWorkspaceIntegrationTest extends PostgresqlIntegrationTestSupport {
 
         mockMvc.perform(get("/api/dialogs/T-WS-ACTION/workspace")
                         .param("include", "messages,permissions,sla")
-                        .principal(new TestingAuthenticationToken("watcher_new", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_new", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.workflow.responsible.username").value("watcher_new"))
@@ -795,7 +821,7 @@ class DialogWorkspaceIntegrationTest extends PostgresqlIntegrationTestSupport {
         insertHistoryRow("T-WS-HANDOFF", 910112L, "operator", "Ответ до workspace handoff", "2026-05-28T12:02:00Z", "operator_message", 1022L, 1021L, 102L, null);
 
         mockMvc.perform(get("/api/dialogs/T-WS-HANDOFF/workspace")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.conversation.aiProcessing").value(true))
@@ -809,13 +835,13 @@ class DialogWorkspaceIntegrationTest extends PostgresqlIntegrationTestSupport {
                                   "username": "watcher_new"
                                 }
                                 """)
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.responsible").value("watcher_new"));
 
         mockMvc.perform(get("/api/dialogs/T-WS-HANDOFF/workspace")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.conversation.aiProcessing").value(false))
@@ -823,7 +849,7 @@ class DialogWorkspaceIntegrationTest extends PostgresqlIntegrationTestSupport {
                 .andExpect(jsonPath("$.workflow.responsible.username").value("watcher_new"));
 
         mockMvc.perform(get("/api/dialogs/T-WS-HANDOFF/workspace")
-                        .principal(new TestingAuthenticationToken("watcher_new", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_new", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.conversation.aiProcessing").value(false))
@@ -833,7 +859,7 @@ class DialogWorkspaceIntegrationTest extends PostgresqlIntegrationTestSupport {
         insertHistoryRow("T-WS-HANDOFF", 910112L, "user", "Follow-up после workspace handoff", "2026-05-28T12:03:00Z", "text", 1023L, 1022L, 102L, null);
 
         mockMvc.perform(get("/api/dialogs/T-WS-HANDOFF/workspace")
-                        .principal(new TestingAuthenticationToken("watcher_new", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_new", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.conversation.aiProcessing").value(false))
@@ -873,7 +899,7 @@ class DialogWorkspaceIntegrationTest extends PostgresqlIntegrationTestSupport {
                                   "username": "watcher_new"
                                 }
                                 """)
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.responsible").value("watcher_new"));
@@ -885,19 +911,19 @@ class DialogWorkspaceIntegrationTest extends PostgresqlIntegrationTestSupport {
                                   "categories": ["billing"]
                                 }
                                 """)
-                        .principal(new TestingAuthenticationToken("watcher_new", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_new", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.updated").value(true));
 
         mockMvc.perform(delete("/api/dialogs/T-WS-AUDIT/participants/watcher_peer")
-                        .principal(new TestingAuthenticationToken("watcher_new", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_new", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.changed").value(true));
 
         mockMvc.perform(get("/api/dialogs/T-WS-AUDIT/workspace")
-                        .principal(new TestingAuthenticationToken("watcher_new", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_new", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.conversation.statusKey").value("closed"))
@@ -938,7 +964,7 @@ class DialogWorkspaceIntegrationTest extends PostgresqlIntegrationTestSupport {
         );
 
         mockMvc.perform(get("/api/dialogs")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.dialogs[0].ticketId").value("T-WS-NOTIFY"))
@@ -947,12 +973,12 @@ class DialogWorkspaceIntegrationTest extends PostgresqlIntegrationTestSupport {
                 .andExpect(jsonPath("$.my_dialogs.in_work").isEmpty());
 
         mockMvc.perform(get("/api/notifications/unread_count")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unread").value(1));
 
         mockMvc.perform(get("/api/dialogs/T-WS-NOTIFY/workspace")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.conversation.ticketId").value("T-WS-NOTIFY"))
@@ -968,7 +994,7 @@ class DialogWorkspaceIntegrationTest extends PostgresqlIntegrationTestSupport {
         assertThat(lastReadAt).isEqualTo("2026-05-27T09:43:00Z");
 
         mockMvc.perform(get("/api/dialogs")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.dialogs[0].ticketId").value("T-WS-NOTIFY"))
@@ -977,7 +1003,7 @@ class DialogWorkspaceIntegrationTest extends PostgresqlIntegrationTestSupport {
                 .andExpect(jsonPath("$.my_dialogs.in_work[0].ticketId").value("T-WS-NOTIFY"));
 
         mockMvc.perform(get("/api/notifications/unread_count")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unread").value(1));
 
@@ -988,12 +1014,12 @@ class DialogWorkspaceIntegrationTest extends PostgresqlIntegrationTestSupport {
         );
 
         mockMvc.perform(post("/api/notifications/" + notificationId + "/read")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
 
         mockMvc.perform(get("/api/notifications/unread_count")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unread").value(0));
     }
@@ -1027,7 +1053,7 @@ class DialogWorkspaceIntegrationTest extends PostgresqlIntegrationTestSupport {
         );
 
         mockMvc.perform(get("/api/dialogs")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.dialogs[0].ticketId").value("T-WS-READ-ALL"))
                 .andExpect(jsonPath("$.dialogs[0].unreadCount").value(1))
@@ -1035,13 +1061,13 @@ class DialogWorkspaceIntegrationTest extends PostgresqlIntegrationTestSupport {
                 .andExpect(jsonPath("$.my_dialogs.in_work").isEmpty());
 
         mockMvc.perform(post("/api/notifications/read-all")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.updated").value(1));
 
         mockMvc.perform(get("/api/notifications/unread_count")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unread").value(0));
 
@@ -1054,7 +1080,7 @@ class DialogWorkspaceIntegrationTest extends PostgresqlIntegrationTestSupport {
         assertThat(lastReadAtBeforeWorkspace).isEqualTo("2026-05-27T10:39:00Z");
 
         mockMvc.perform(get("/api/dialogs")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.dialogs[0].ticketId").value("T-WS-READ-ALL"))
                 .andExpect(jsonPath("$.dialogs[0].unreadCount").value(1))
@@ -1062,13 +1088,13 @@ class DialogWorkspaceIntegrationTest extends PostgresqlIntegrationTestSupport {
                 .andExpect(jsonPath("$.my_dialogs.in_work").isEmpty());
 
         mockMvc.perform(get("/api/dialogs/T-WS-READ-ALL/workspace")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.conversation.ticketId").value("T-WS-READ-ALL"))
                 .andExpect(jsonPath("$.messages.items[0].message").value("Follow-up до workspace reread"));
 
         mockMvc.perform(get("/api/dialogs")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.dialogs[0].ticketId").value("T-WS-READ-ALL"))
                 .andExpect(jsonPath("$.dialogs[0].unreadCount").value(0))
@@ -1105,18 +1131,18 @@ class DialogWorkspaceIntegrationTest extends PostgresqlIntegrationTestSupport {
         );
 
         mockMvc.perform(post("/api/notifications/read-all")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.updated").value(1));
 
         mockMvc.perform(get("/api/dialogs/T-WS-READ-ALL-REARM/workspace")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.conversation.ticketId").value("T-WS-READ-ALL-REARM"))
                 .andExpect(jsonPath("$.messages.items[0].message").value("Первый follow-up до mass-ack"));
 
         mockMvc.perform(get("/api/dialogs")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.dialogs[0].ticketId").value("T-WS-READ-ALL-REARM"))
                 .andExpect(jsonPath("$.dialogs[0].unreadCount").value(0))
@@ -1132,7 +1158,7 @@ class DialogWorkspaceIntegrationTest extends PostgresqlIntegrationTestSupport {
         );
 
         mockMvc.perform(get("/api/dialogs")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.dialogs[0].ticketId").value("T-WS-READ-ALL-REARM"))
                 .andExpect(jsonPath("$.dialogs[0].unreadCount").value(1))
@@ -1140,7 +1166,7 @@ class DialogWorkspaceIntegrationTest extends PostgresqlIntegrationTestSupport {
                 .andExpect(jsonPath("$.my_dialogs.in_work").isEmpty());
 
         mockMvc.perform(get("/api/notifications/unread_count")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unread").value(1));
     }
@@ -1159,7 +1185,7 @@ class DialogWorkspaceIntegrationTest extends PostgresqlIntegrationTestSupport {
         insertHistoryRow("T-WS-TAKE-LOOP", 910110L, "user", "Сообщение до take", "2026-05-27T11:01:00Z", "text", 1001L, null, 100L, null);
 
         mockMvc.perform(post("/api/dialogs/T-WS-TAKE-LOOP/take")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.changed").value(true));
@@ -1171,7 +1197,7 @@ class DialogWorkspaceIntegrationTest extends PostgresqlIntegrationTestSupport {
                                   "categories": ["vip", "priority"]
                                 }
                                 """)
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.categories", hasItem("vip")))
@@ -1186,7 +1212,7 @@ class DialogWorkspaceIntegrationTest extends PostgresqlIntegrationTestSupport {
         )).containsExactly("priority", "vip");
 
         mockMvc.perform(get("/api/dialogs/T-WS-TAKE-LOOP/workspace")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.conversation.ticketId").value("T-WS-TAKE-LOOP"))
                 .andExpect(jsonPath("$.conversation.statusKey").value("waiting_client"))
@@ -1208,7 +1234,7 @@ class DialogWorkspaceIntegrationTest extends PostgresqlIntegrationTestSupport {
         );
 
         mockMvc.perform(get("/api/dialogs")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.dialogs[0].ticketId").value("T-WS-TAKE-LOOP"))
                 .andExpect(jsonPath("$.dialogs[0].unreadCount").value(1))
@@ -1216,7 +1242,7 @@ class DialogWorkspaceIntegrationTest extends PostgresqlIntegrationTestSupport {
                 .andExpect(jsonPath("$.my_dialogs.in_work").isEmpty());
 
         mockMvc.perform(get("/api/dialogs/T-WS-TAKE-LOOP/workspace")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.conversation.ticketId").value("T-WS-TAKE-LOOP"))
                 .andExpect(jsonPath("$.conversation.statusKey").value("waiting_operator"))
@@ -1232,12 +1258,12 @@ class DialogWorkspaceIntegrationTest extends PostgresqlIntegrationTestSupport {
         );
 
         mockMvc.perform(post("/api/notifications/" + firstNotificationId + "/read")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
 
         mockMvc.perform(get("/api/notifications/unread_count")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unread").value(0));
 
@@ -1250,7 +1276,7 @@ class DialogWorkspaceIntegrationTest extends PostgresqlIntegrationTestSupport {
         );
 
         mockMvc.perform(get("/api/dialogs")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.dialogs[0].ticketId").value("T-WS-TAKE-LOOP"))
                 .andExpect(jsonPath("$.dialogs[0].unreadCount").value(1))
@@ -1258,7 +1284,7 @@ class DialogWorkspaceIntegrationTest extends PostgresqlIntegrationTestSupport {
                 .andExpect(jsonPath("$.my_dialogs.in_work").isEmpty());
 
         mockMvc.perform(get("/api/notifications/unread_count")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unread").value(1));
     }
@@ -1278,7 +1304,7 @@ class DialogWorkspaceIntegrationTest extends PostgresqlIntegrationTestSupport {
         insertHistoryRow("T-WS-SPAM", 910111L, "user", "Клиент пишет до spam", "2026-05-27T11:11:00Z", "text", 1011L, null, 101L, null);
 
         mockMvc.perform(post("/api/dialogs/T-WS-SPAM/take")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.changed").value(true));
@@ -1290,7 +1316,7 @@ class DialogWorkspaceIntegrationTest extends PostgresqlIntegrationTestSupport {
                                   "reason": "Спам через workspace adjacent runtime"
                                 }
                                 """)
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.updated").value(true))
@@ -1298,7 +1324,7 @@ class DialogWorkspaceIntegrationTest extends PostgresqlIntegrationTestSupport {
                 .andExpect(jsonPath("$.categories", hasItem("Спам")));
 
         mockMvc.perform(get("/api/dialogs/T-WS-SPAM/workspace")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.conversation.ticketId").value("T-WS-SPAM"))
                 .andExpect(jsonPath("$.conversation.statusKey").value("waiting_operator"))
@@ -1329,8 +1355,8 @@ class DialogWorkspaceIntegrationTest extends PostgresqlIntegrationTestSupport {
                                     String createdAt,
                                     long groupMessageId) {
         jdbcTemplate.update("""
-                INSERT INTO tickets (user_id, ticket_id, status, channel_id)
-                VALUES (?,?,?,?)
+                INSERT INTO tickets (ticket_public_id, user_id, ticket_id, status, channel_id)
+                VALUES (md5(random()::text), ?,?,?,?)
                 """,
                 userId, ticketId, "open", channelId);
         jdbcTemplate.update("""

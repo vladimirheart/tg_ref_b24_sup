@@ -373,7 +373,10 @@ class BusinessTicketAssignmentHttpPostgresTest {
         assertThat(work.recent(new UiEventTicketScope(901L,raw,publicId,"BUSINESS",other),reader(foreign))).isEmpty();
         assertThat(work.recent(scope,reader(actor))).isEmpty();
         jdbc.update("UPDATE tickets SET business_id=? WHERE ticket_id=?",business,raw);
-        jdbc.update("DELETE FROM tickets WHERE ticket_id=?",raw);
+        // The root cannot be removed while its canonical history still references it.
+        // Retain work events: this scenario verifies their generation boundary.
+        jdbc.update("DELETE FROM chat_history WHERE ticket_id=? AND ticket_owner_user_id=901",raw);
+        jdbc.update("DELETE FROM tickets WHERE user_id=901 AND ticket_id=?",raw);
         String recreated=UUID.randomUUID().toString().replace("-","");
         jdbc.update("INSERT INTO tickets(user_id,ticket_id,ticket_public_id,business_id,status) VALUES(901,?,?,?,'open')",raw,recreated,business);
         assertThat(work.recent(new UiEventTicketScope(901L,raw,recreated,"BUSINESS",business),reader(actor))).isEmpty();
@@ -394,8 +397,8 @@ class BusinessTicketAssignmentHttpPostgresTest {
         registry.add("app.storage.object.required-for-postgresql",()->"false");
         registry.add("app.coordination.required-for-postgresql",()->"false");
         registry.add("app.bots.auto-start-enabled",()->"false");
-        registry.add("app.bots.internal-api.token",()->"r159-test-internal-bot-api-token");
-        registry.add("app.security.remember-me-key",()->"r159-test-remember-me-key");
+        registry.add("app.bots.internal-api.token",()->"r159-test-internal-bot-api-token-0123456789");
+        registry.add("app.security.remember-me-key",()->"r159-test-remember-me-key-0123456789");
         registry.add("app.security.bootstrap-admin.username",()->"r159_test_bootstrap_admin");
         registry.add("app.security.bootstrap-admin.password",()->"r159-test-bootstrap-password");
         registry.add("monitoring.credentials.master-key",()->"r159-test-monitoring-master-key");
@@ -707,7 +710,7 @@ class BusinessTicketAssignmentHttpPostgresTest {
             case "renamed"->jdbc.update("UPDATE users SET username=? WHERE id=?","renamed-"+actor,actorId);
             default->{jdbc.update("DELETE FROM users WHERE id=?",actorId);if(change.equals("reused-name")){long replacement=account(actor);authorities(replacement,"PAGE_DIALOGS");jdbc.update("INSERT INTO business_memberships(user_id,business_id,role_code) VALUES(?,?,'OPERATOR')",replacement,business);}}
         }
-        mvc.perform(request).andExpect(redirectedUrl("http://localhost/login"));
+        mvc.perform(request).andExpect(redirectedUrl("/login"));
         verify(service,never()).find(eq(publicId),readerIs(actor));
         assertThat(events()).isZero();assertThat(memberEvents()).isZero();assertThat(outbox()).isZero();assertThat(revision()).isZero();
         if(change.equals("reused-name"))mvc.perform(auth(get(url),actor,"PAGE_DIALOGS")).andExpect(status().isOk());
@@ -720,7 +723,7 @@ class BusinessTicketAssignmentHttpPostgresTest {
         if(kind.equals("unbound"))request.with(user(actor).authorities(granted));
         else request.with(user(new com.example.panel.security.PanelUserPrincipal(kind.equals("foreign-id")?foreignId:actorId,
             kind.equals("case-changed")?actor.toUpperCase(Locale.ROOT):kind.equals("padded")?" "+actor+" ":actor,"unused",true,granted)));
-        mvc.perform(request).andExpect(redirectedUrl("http://localhost/login"));
+        mvc.perform(request).andExpect(redirectedUrl("/login"));
         verify(service,never()).find(eq(publicId),readerIs(actor));
         assertThat(events()).isZero();assertThat(memberEvents()).isZero();assertThat(outbox()).isZero();
     }

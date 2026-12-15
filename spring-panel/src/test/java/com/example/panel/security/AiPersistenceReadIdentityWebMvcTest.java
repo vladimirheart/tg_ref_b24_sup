@@ -53,6 +53,7 @@ class AiPersistenceReadIdentityWebMvcTest {
         AiPersistenceReadIdentityFixture.seed(jdbc,"caller",HASH);jdbc.execute("TRUNCATE roles,user_authorities,settings_parameters");reset(shared);when(shared.loadSettings()).thenReturn(Map.of());jdbc.update("INSERT INTO user_authorities(user_id,authority) VALUES(7,'PAGE_DIALOGS')");flags.getFoundation().setEnabled(true);flags.setUiSelector(true);
     }
     private MockHttpSession login()throws Exception {
+        jdbc.execute("TRUNCATE public_auth_rate_limits,public_auth_events");
         var page=mvc.perform(get("/login")).andExpect(status().isOk()).andReturn();var cookie=page.getResponse().getCookie("XSRF-TOKEN");assertThat(cookie).isNotNull();
         var token=Pattern.compile("name=\"_csrf\"[^>]*value=\"([^\"]+)\"").matcher(page.getResponse().getContentAsString());assertThat(token.find()).isTrue();
         var signedIn=mvc.perform(post("/login").cookie(cookie).param("_csrf",token.group(1)).param("username","CALLER").param("password",PASSWORD)).andExpect(redirectedUrl("/post-login")).andReturn();var session=(MockHttpSession)signedIn.getRequest().getSession(false);assertThat(session).isNotNull();return session;
@@ -87,7 +88,7 @@ class AiPersistenceReadIdentityWebMvcTest {
         var session=login();var before=snapshot(jdbc);
         if(kind.equals("page")){jdbc.update("DELETE FROM user_authorities WHERE user_id=7");mvc.perform(get(PATH).session(session)).andExpect(status().isForbidden());}
         else if(kind.equals("flag")){flags.setUiSelector(false);mvc.perform(get(PATH).session(session)).andExpect(status().isNotFound());}
-        else mvc.perform(get(PATH)).andExpect(redirectedUrl("http://localhost/login"));
+        else mvc.perform(get(PATH)).andExpect(redirectedUrl("/login"));
         assertThat(mockingDetails(persistence).getInvocations()).noneMatch(i->Set.of("findControl","canOperate","findState","findEvents").contains(i.getMethod().getName()));assertThat(snapshot(jdbc)).isEqualTo(before);
     }
     @Test void absentControlRetainsDefaultsForTheBoundOperator()throws Exception {

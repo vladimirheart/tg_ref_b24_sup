@@ -9,7 +9,6 @@ import java.util.*;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -206,7 +205,6 @@ public class AccessRecoveryService {
         });
     }
 
-    @Scheduled(fixedDelayString = "${app.access-recovery.cleanup-interval:3600000}")
     @Transactional
     public void scrubExpiredMetadata() {
         OffsetDateTime cutoff = OffsetDateTime.now().minusDays(Math.max(1, properties.getMetadataRetentionDays()));

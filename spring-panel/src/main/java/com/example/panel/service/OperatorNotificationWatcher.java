@@ -134,11 +134,15 @@ public class OperatorNotificationWatcher {
                 SELECT id, ticket_id, sender, message, message_type, attachment, channel_id, timestamp
                   FROM chat_history
                  WHERE id > ?
-                 ORDER BY id ASC
+                 ORDER BY id ASC LIMIT 200
                 """,
                 (org.springframework.jdbc.core.ResultSetExtractor<Void>) rs -> {
                     long maxSeen = afterId;
-                    while (rs.next()) {
+                    long deadline=System.nanoTime()+Duration.ofSeconds(2).toNanos();
+                    int handled=0;
+                    while ((handled==0 || System.nanoTime()<deadline) && rs.next()) {
+                        handled++;
+                        com.example.panel.service.RuntimeLeaseGuard.check();
                         long id = rs.getLong("id");
                         if (id > maxSeen) {
                             maxSeen = id;
@@ -215,11 +219,14 @@ public class OperatorNotificationWatcher {
         publishDialogHistoryChanged(ticketId, channel == null ? null : channel.getId(), "incoming_client_message");
     }
 
+    private volatile String lastFirstResponseTicketId;
+
     private void watchFirstResponseOverdue() {
         int targetMinutes = resolveFirstResponseTargetMinutes();
+        String after=lastFirstResponseTicketId;
         jdbcTemplate.query(
                 """
-                SELECT t.ticket_id,
+                WITH candidates AS (SELECT t.ticket_id,
                        t.channel_id,
                        COALESCE(
                            (
@@ -246,10 +253,18 @@ public class OperatorNotificationWatcher {
                         WHERE ch.ticket_id = t.ticket_id
                           AND lower(COALESCE(ch.sender, '')) IN ('operator', 'support', 'admin', 'system', 'ai_agent')
                    )
-                 ORDER BY t.ticket_id DESC
+                   AND (CAST(? AS TEXT) IS NULL OR t.ticket_id < ?)
+                   AND NOT EXISTS (SELECT 1 FROM dialog_action_audit done WHERE done.ticket_id=t.ticket_id
+                       AND done.action='first_response_overdue_notification' AND done.result='success')
+                ) SELECT * FROM candidates WHERE first_client_at <= ?
+                 ORDER BY ticket_id DESC LIMIT 200
                 """,
                 (org.springframework.jdbc.core.ResultSetExtractor<Void>) rs -> {
-                    while (rs.next()) {
+                    String last=null;int handled=0;
+                    long deadline=System.nanoTime()+Duration.ofSeconds(2).toNanos();
+                    while ((handled==0 || System.nanoTime()<deadline) && rs.next()) {
+                        handled++;last=rs.getString("ticket_id");
+                        com.example.panel.service.RuntimeLeaseGuard.check();
                         String ticketId = exactTicketIdOrNull(rs.getString("ticket_id"));
                         Long channelId = rs.getObject("channel_id") != null ? rs.getLong("channel_id") : null;
                         String firstClientAtRaw = trimToNull(rs.getString("first_client_at"));
@@ -304,8 +319,10 @@ public class OperatorNotificationWatcher {
                             publishDialogsChanged("first_response_overdue", ticketId);
                         }
                     }
+                    RuntimeLeaseGuard.check();
+                    lastFirstResponseTicketId=last;
                     return null;
-                }
+                },after,after,OffsetDateTime.now(ZoneOffset.UTC).minusMinutes(targetMinutes)
         );
     }
 

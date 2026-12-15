@@ -75,7 +75,7 @@ class UiFinalHygieneSourceContractTest {
         assertThat(dialogsPrepaint)
             .contains("iguana:dialogs:list-only-mode")
             .contains("dialog-list-only-prepaint")
-            .contains("document.documentElement.classList.toggle(ROOT_CLASS, enabled);");
+            .contains("root.classList.toggle(ROOT_CLASS, enabled);");
         assertThat(dialogsShell)
             .contains("document.documentElement.classList.toggle('dialog-list-only-prepaint', active);")
             .contains("document.body.classList.toggle('dialog-list-only-mode', active);");
@@ -131,9 +131,9 @@ class UiFinalHygieneSourceContractTest {
         String passport = read(Path.of("src/main/resources/templates/passports/detail.html"));
         String passportActivity = read(Path.of("src/main/resources/static/js/passport-detail-activity-runtime.js"));
 
-        assertThat(uiHead).contains("/js/ellipsis-reveal.js(v='20260924-01-272-s12')");
+        assertThat(uiHead).contains("/js/ellipsis-reveal.js(v='20261209-settings-359')");
         assertThat(runtime)
-            .contains("const SELECTOR = '[data-ui-ellipsis-reveal]';")
+            .contains("const SELECTOR = '[data-ui-ellipsis-reveal], [data-ui-tooltip]';")
             .contains("target.scrollWidth > target.clientWidth + 1")
             .contains("document.addEventListener('pointerover'")
             .contains("document.addEventListener('focusin'");
@@ -153,7 +153,7 @@ class UiFinalHygieneSourceContractTest {
         assertThat(passport)
             .contains("passport-workspace-title\" data-ui-ellipsis-reveal")
             .contains("passport-workspace-subtitle\" data-ui-ellipsis-reveal");
-        assertThat(passportActivity).contains("<strong data-ui-ellipsis-reveal tabindex=\"0\">");
+        assertThat(passportActivity).contains("<strong data-ui-ellipsis-reveal${navigable ? '' : ' tabindex=\"0\"'}>");
     }
 
     private String read(Path path) throws IOException {

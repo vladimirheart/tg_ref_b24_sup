@@ -30,6 +30,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import({SecurityConfig.class, PermissionService.class})
 class AdminStorageInventoryIdentityWebMvcTest {
     private static final String ENDPOINT = "/api/admin/storage-inventory/run";
+    @MockitoBean private com.example.panel.security.PublicAuthenticationGuard publicAuthenticationGuard;
     @Autowired private MockMvc mvc;
     @MockitoBean private AdminStorageInventoryService inventory;
 
@@ -57,7 +58,7 @@ class AdminStorageInventoryIdentityWebMvcTest {
 
     @ParameterizedTest @MethodSource("administrators")
     void establishedAdministratorsRetainPageAndCsrfProtectedDelegation(String username, String role) throws Exception {
-        mvc.perform(post(ENDPOINT).with(user(username).authorities(new SimpleGrantedAuthority("PAGE_SETTINGS"), new SimpleGrantedAuthority(role)))
+        mvc.perform(post(ENDPOINT).with(user(username).authorities(new SimpleGrantedAuthority("PAGE_SETTINGS"), new SimpleGrantedAuthority("EDIT_SETTINGS_BACKUP"), new SimpleGrantedAuthority(role)))
                 .with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{\"top\":7}"))
             .andExpect(status().isOk()).andExpect(jsonPath("$.success").value(true))
             .andExpect(jsonPath("$.top").value(7)).andExpect(jsonPath("$.report.fixture").value(true));

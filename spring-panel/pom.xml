@@ -20,6 +20,8 @@
 
     <properties>
         <java.version>25</java.version>
+        <!-- Release tooling supplies the exact commit UTC timestamp. -->
+        <project.build.outputTimestamp>2026-01-01T00:00:00Z</project.build.outputTimestamp>
         <aws.sdk.version>2.60.0</aws.sdk.version>
         <lombok.version>1.18.48</lombok.version>
         <commonmark.version>0.27.0</commonmark.version>
@@ -126,6 +128,11 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.platform</groupId>
+            <artifactId>junit-platform-launcher</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>

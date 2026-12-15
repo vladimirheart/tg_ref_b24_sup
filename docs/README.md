@@ -12,6 +12,7 @@ README и текущие руководства описывают контра�
 
 Отдельный срез от 10.12.2026: [анализ архитектуры и функционала](audits/project-architecture-functionality-2026-12-10.md).
 [Подготовленные исправления и проверка](audits/audit-remediation-2026-12-10.md).
+[Продолжение аудита: боты, фоновые задания и проверяемый выпуск](audits/audit-followup-2026-12-14.md).
 
 ## Как читать каталог
 
@@ -174,3 +175,10 @@ python tools/check-project-docs.py
 и функциональные тесты этими командами не проверяются. При изменении кода
 обновляйте соответствующий текущий документ; порядок описан в
 [руководстве разработчика](development.md).
+
+## Проверенный выпуск и доставка
+
+| Документ | Файл |
+| --- | --- |
+| [Проверенный выпуск из исходников](runbooks/verified-release.md) | `runbooks/verified-release.md` |
+| [Доставка созданного обращения](runbooks/deferred-registration-delivery.md) | `runbooks/deferred-registration-delivery.md` |

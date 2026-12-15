@@ -3,7 +3,6 @@ package com.example.panel.service;
 import com.example.panel.config.MultibusinessFeatureFlags;
 import com.example.panel.model.dialog.DialogOperatorOption;
 import com.example.panel.model.dialog.DialogParticipantDto;
-import com.example.panel.support.JdbcSchemaInspector;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -244,7 +243,7 @@ public class DialogParticipantService {
     }
 
     private List<DialogOperatorOption> queryOperators(Set<String> usernames, boolean exactAccountKeys) {
-        Set<String> userColumns = exactAccountKeys ? loadAssignableUserColumns() : loadUserColumns();
+        Set<String> userColumns = loadAssignableUserColumns();
         if (userColumns.isEmpty() || !userColumns.contains("username")) {
             return List.of();
         }
@@ -328,16 +327,6 @@ public class DialogParticipantService {
                 """, String.class));
         } catch (DataAccessException ex) {
             log.warn("Unable to inspect assignable users: {}", DialogDataAccessSupport.summarizeDataAccessException(ex));
-            return Set.of();
-        }
-    }
-
-    private Set<String> loadUserColumns() {
-        try {
-            return JdbcSchemaInspector.loadColumnNames(usersJdbcTemplate, "users").stream()
-                    .collect(Collectors.toCollection(LinkedHashSet::new));
-        } catch (DataAccessException ex) {
-            log.warn("Unable to inspect users schema: {}", DialogDataAccessSupport.summarizeDataAccessException(ex));
             return Set.of();
         }
     }

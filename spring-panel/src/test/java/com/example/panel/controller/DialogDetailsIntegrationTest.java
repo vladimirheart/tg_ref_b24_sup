@@ -11,7 +11,6 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.authentication.TestingAuthenticationToken;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -39,6 +38,20 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc(addFilters = false)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class DialogDetailsIntegrationTest extends PostgresqlIntegrationTestSupport {
+
+
+    @Autowired
+    @Qualifier("userDetailsService")
+    private org.springframework.security.core.userdetails.UserDetailsService fixtureIdentities;
+
+    private org.springframework.security.core.Authentication boundActor(String username, String... authorities) {
+        return com.example.panel.support.BoundPanelActorFixture.controllerActor(fixtureIdentities, username, authorities);
+    }
+
+    @org.junit.jupiter.api.AfterEach
+    void clearFixtureActor() {
+        org.springframework.security.core.context.SecurityContextHolder.clearContext();
+    }
 
     private static Path dbFile;
     private static Path usersDbFile;
@@ -88,8 +101,8 @@ class DialogDetailsIntegrationTest extends PostgresqlIntegrationTestSupport {
                 VALUES (91, 'token91', 'Dialog Details', 'telegram', TRUE, CURRENT_TIMESTAMP)
                 """);
         jdbcTemplate.update("""
-                INSERT INTO tickets (user_id, ticket_id, status, channel_id)
-                VALUES (?,?,?,?)
+                INSERT INTO tickets (ticket_public_id, user_id, ticket_id, status, channel_id)
+                VALUES (md5(random()::text), ?,?,?,?)
                 """,
                 910091L, "T-DETAIL-1", "open", 91L);
         jdbcTemplate.update("""
@@ -131,7 +144,7 @@ class DialogDetailsIntegrationTest extends PostgresqlIntegrationTestSupport {
 
         mockMvc.perform(get("/api/dialogs/T-DETAIL-1")
                         .param("channelId", "91")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a")))
+                        .principal(boundActor("watcher_owner")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.summary.ticketId").value("T-DETAIL-1"))
                 .andExpect(jsonPath("$.summary.clientName").value("Клиент Детали"))
@@ -162,8 +175,9 @@ class DialogDetailsIntegrationTest extends PostgresqlIntegrationTestSupport {
 
     @Test
     void detailsApiReturnsNotFoundPayloadForUnknownTicket() throws Exception {
+        usersJdbcTemplate.update("INSERT INTO users(username,password,enabled,is_blocked) VALUES (?,'fixture',TRUE,FALSE)","watcher_owner");
         mockMvc.perform(get("/api/dialogs/T-DETAIL-404")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a")))
+                        .principal(boundActor("watcher_owner")))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.error").value("Диалог не найден"));
@@ -179,8 +193,8 @@ class DialogDetailsIntegrationTest extends PostgresqlIntegrationTestSupport {
                 VALUES (92, 'token92', 'Dialog Details Lifecycle', 'telegram', TRUE, CURRENT_TIMESTAMP)
                 """);
         jdbcTemplate.update("""
-                INSERT INTO tickets (user_id, ticket_id, status, channel_id)
-                VALUES (?,?,?,?)
+                INSERT INTO tickets (ticket_public_id, user_id, ticket_id, status, channel_id)
+                VALUES (md5(random()::text), ?,?,?,?)
                 """,
                 910092L, "T-DETAIL-QA", "open", 92L);
         jdbcTemplate.update("""
@@ -224,7 +238,7 @@ class DialogDetailsIntegrationTest extends PostgresqlIntegrationTestSupport {
                                   "username": "watcher_new"
                                 }
                                 """)
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.responsible").value("watcher_new"));
@@ -236,20 +250,20 @@ class DialogDetailsIntegrationTest extends PostgresqlIntegrationTestSupport {
                                   "categories": ["billing"]
                                 }
                                 """)
-                        .principal(new TestingAuthenticationToken("watcher_new", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_new", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.updated").value(true));
 
         mockMvc.perform(post("/api/dialogs/T-DETAIL-QA/reopen")
-                        .principal(new TestingAuthenticationToken("watcher_new", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_new", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.updated").value(true));
 
         mockMvc.perform(get("/api/dialogs/T-DETAIL-QA")
                         .param("channelId", "92")
-                        .principal(new TestingAuthenticationToken("watcher_new", "n/a")))
+                        .principal(boundActor("watcher_new")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.summary.ticketId").value("T-DETAIL-QA"))
                 .andExpect(jsonPath("$.summary.clientName").value("Клиент Детали QA"))
@@ -277,8 +291,8 @@ class DialogDetailsIntegrationTest extends PostgresqlIntegrationTestSupport {
                 VALUES (93, 'token93', 'Dialog Details Notify', 'telegram', TRUE, CURRENT_TIMESTAMP)
                 """);
         jdbcTemplate.update("""
-                INSERT INTO tickets (user_id, ticket_id, status, channel_id)
-                VALUES (?,?,?,?)
+                INSERT INTO tickets (ticket_public_id, user_id, ticket_id, status, channel_id)
+                VALUES (md5(random()::text), ?,?,?,?)
                 """,
                 910093L, "T-DETAIL-NOTIFY", "open", 93L);
         jdbcTemplate.update("""
@@ -317,7 +331,7 @@ class DialogDetailsIntegrationTest extends PostgresqlIntegrationTestSupport {
         );
 
         mockMvc.perform(get("/api/dialogs")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.dialogs[0].ticketId").value("T-DETAIL-NOTIFY"))
@@ -325,22 +339,22 @@ class DialogDetailsIntegrationTest extends PostgresqlIntegrationTestSupport {
                 .andExpect(jsonPath("$.dialogs[0].statusKey").value("waiting_operator"));
 
         mockMvc.perform(get("/api/notifications")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(1))
                 .andExpect(jsonPath("$.items[0].text").value("Новое сообщение в обращении №20260527-001"))
-                .andExpect(jsonPath("$.items[0].url").value("/dialogs/T-DETAIL-NOTIFY"))
+                .andExpect(jsonPath("$.items[0].url").value("/dialogs?ticketId=T-DETAIL-NOTIFY"))
                 .andExpect(jsonPath("$.items[0].read").value(false));
 
         mockMvc.perform(get("/api/notifications/unread_count")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.unread").value(1));
 
         mockMvc.perform(get("/api/dialogs/T-DETAIL-NOTIFY")
                         .param("channelId", "93")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.summary.ticketId").value("T-DETAIL-NOTIFY"))
                 .andExpect(jsonPath("$.summary.statusKey").value("waiting_operator"))
@@ -357,14 +371,14 @@ class DialogDetailsIntegrationTest extends PostgresqlIntegrationTestSupport {
         assertThat(lastReadAt).isEqualTo("2026-05-27T09:03:00Z");
 
         mockMvc.perform(get("/api/dialogs")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.dialogs[0].ticketId").value("T-DETAIL-NOTIFY"))
                 .andExpect(jsonPath("$.dialogs[0].unreadCount").value(0));
 
         mockMvc.perform(get("/api/notifications/unread_count")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unread").value(1));
 
@@ -375,12 +389,12 @@ class DialogDetailsIntegrationTest extends PostgresqlIntegrationTestSupport {
         );
 
         mockMvc.perform(post("/api/notifications/" + notificationId + "/read")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
 
         mockMvc.perform(get("/api/notifications/unread_count")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unread").value(0));
     }
@@ -394,8 +408,8 @@ class DialogDetailsIntegrationTest extends PostgresqlIntegrationTestSupport {
                 VALUES (94, 'token94', 'Dialog Details Rearm', 'telegram', TRUE, CURRENT_TIMESTAMP)
                 """);
         jdbcTemplate.update("""
-                INSERT INTO tickets (user_id, ticket_id, status, channel_id)
-                VALUES (?,?,?,?)
+                INSERT INTO tickets (ticket_public_id, user_id, ticket_id, status, channel_id)
+                VALUES (md5(random()::text), ?,?,?,?)
                 """,
                 910094L, "T-DETAIL-REARM", "open", 94L);
         jdbcTemplate.update("""
@@ -435,7 +449,7 @@ class DialogDetailsIntegrationTest extends PostgresqlIntegrationTestSupport {
 
         mockMvc.perform(get("/api/dialogs/T-DETAIL-REARM")
                         .param("channelId", "94")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.summary.unreadCount").value(0))
                 .andExpect(jsonPath("$.history[0].message").value("Первый follow-up"));
@@ -447,12 +461,12 @@ class DialogDetailsIntegrationTest extends PostgresqlIntegrationTestSupport {
         );
 
         mockMvc.perform(post("/api/notifications/" + firstNotificationId + "/read")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
 
         mockMvc.perform(get("/api/notifications/unread_count")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unread").value(0));
 
@@ -465,14 +479,14 @@ class DialogDetailsIntegrationTest extends PostgresqlIntegrationTestSupport {
         );
 
         mockMvc.perform(get("/api/dialogs")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.dialogs[0].ticketId").value("T-DETAIL-REARM"))
                 .andExpect(jsonPath("$.dialogs[0].unreadCount").value(1));
 
         mockMvc.perform(get("/api/notifications")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(2))
                 .andExpect(jsonPath("$.items[0].text").value("Новое сообщение в обращении №20260527-001"))
@@ -480,13 +494,13 @@ class DialogDetailsIntegrationTest extends PostgresqlIntegrationTestSupport {
                 .andExpect(jsonPath("$.items[1].read").value(true));
 
         mockMvc.perform(get("/api/notifications/unread_count")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unread").value(1));
 
         mockMvc.perform(get("/api/dialogs/T-DETAIL-REARM")
                         .param("channelId", "94")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.summary.unreadCount").value(0))
                 .andExpect(jsonPath("$.history.length()").value(2))
@@ -510,8 +524,8 @@ class DialogDetailsIntegrationTest extends PostgresqlIntegrationTestSupport {
                 VALUES (97, 'token97', 'Dialog Details Read All', 'telegram', TRUE, CURRENT_TIMESTAMP)
                 """);
         jdbcTemplate.update("""
-                INSERT INTO tickets (user_id, ticket_id, status, channel_id)
-                VALUES (?,?,?,?)
+                INSERT INTO tickets (ticket_public_id, user_id, ticket_id, status, channel_id)
+                VALUES (md5(random()::text), ?,?,?,?)
                 """,
                 910097L, "T-DETAIL-READ-ALL", "open", 97L);
         jdbcTemplate.update("""
@@ -550,7 +564,7 @@ class DialogDetailsIntegrationTest extends PostgresqlIntegrationTestSupport {
         );
 
         mockMvc.perform(get("/api/dialogs")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.dialogs[0].ticketId").value("T-DETAIL-READ-ALL"))
                 .andExpect(jsonPath("$.dialogs[0].unreadCount").value(1))
@@ -565,13 +579,13 @@ class DialogDetailsIntegrationTest extends PostgresqlIntegrationTestSupport {
         assertThat(unreadNotificationsBeforeReadAll).isNotNull();
 
         mockMvc.perform(post("/api/notifications/read-all")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.updated").value(unreadNotificationsBeforeReadAll));
 
         mockMvc.perform(get("/api/notifications/unread_count")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unread").value(0));
 
@@ -584,7 +598,7 @@ class DialogDetailsIntegrationTest extends PostgresqlIntegrationTestSupport {
         assertThat(lastReadAtBeforeDetails).isEqualTo("2026-05-27T10:59:00Z");
 
         mockMvc.perform(get("/api/dialogs")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.dialogs[0].ticketId").value("T-DETAIL-READ-ALL"))
                 .andExpect(jsonPath("$.dialogs[0].unreadCount").value(1))
@@ -593,14 +607,14 @@ class DialogDetailsIntegrationTest extends PostgresqlIntegrationTestSupport {
 
         mockMvc.perform(get("/api/dialogs/T-DETAIL-READ-ALL")
                         .param("channelId", "97")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.summary.ticketId").value("T-DETAIL-READ-ALL"))
                 .andExpect(jsonPath("$.summary.unreadCount").value(0))
                 .andExpect(jsonPath("$.history[0].message").value("Follow-up до details reread"));
 
         mockMvc.perform(get("/api/dialogs")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.dialogs[0].ticketId").value("T-DETAIL-READ-ALL"))
                 .andExpect(jsonPath("$.dialogs[0].unreadCount").value(0))
@@ -617,8 +631,8 @@ class DialogDetailsIntegrationTest extends PostgresqlIntegrationTestSupport {
                 VALUES (98, 'token98', 'Dialog Details Read All Rearm', 'telegram', TRUE, CURRENT_TIMESTAMP)
                 """);
         jdbcTemplate.update("""
-                INSERT INTO tickets (user_id, ticket_id, status, channel_id)
-                VALUES (?,?,?,?)
+                INSERT INTO tickets (ticket_public_id, user_id, ticket_id, status, channel_id)
+                VALUES (md5(random()::text), ?,?,?,?)
                 """,
                 910098L, "T-DETAIL-READ-ALL-REARM", "open", 98L);
         jdbcTemplate.update("""
@@ -657,19 +671,19 @@ class DialogDetailsIntegrationTest extends PostgresqlIntegrationTestSupport {
         );
 
         mockMvc.perform(post("/api/notifications/read-all")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.updated").value(1));
 
         mockMvc.perform(get("/api/dialogs/T-DETAIL-READ-ALL-REARM")
                         .param("channelId", "98")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.summary.unreadCount").value(0))
                 .andExpect(jsonPath("$.history[0].message").value("Первый follow-up до mass-ack"));
 
         mockMvc.perform(get("/api/dialogs")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.dialogs[0].ticketId").value("T-DETAIL-READ-ALL-REARM"))
                 .andExpect(jsonPath("$.dialogs[0].unreadCount").value(0))
@@ -685,7 +699,7 @@ class DialogDetailsIntegrationTest extends PostgresqlIntegrationTestSupport {
         );
 
         mockMvc.perform(get("/api/dialogs")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.dialogs[0].ticketId").value("T-DETAIL-READ-ALL-REARM"))
                 .andExpect(jsonPath("$.dialogs[0].unreadCount").value(1))
@@ -693,7 +707,7 @@ class DialogDetailsIntegrationTest extends PostgresqlIntegrationTestSupport {
                 .andExpect(jsonPath("$.my_dialogs.in_work").isEmpty());
 
         mockMvc.perform(get("/api/notifications/unread_count")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unread").value(1));
     }
@@ -707,8 +721,8 @@ class DialogDetailsIntegrationTest extends PostgresqlIntegrationTestSupport {
                 VALUES (95, 'token95', 'Dialog Details Buckets', 'telegram', TRUE, CURRENT_TIMESTAMP)
                 """);
         jdbcTemplate.update("""
-                INSERT INTO tickets (user_id, ticket_id, status, channel_id)
-                VALUES (?,?,?,?)
+                INSERT INTO tickets (ticket_public_id, user_id, ticket_id, status, channel_id)
+                VALUES (md5(random()::text), ?,?,?,?)
                 """,
                 910095L, "T-DETAIL-BUCKETS", "open", 95L);
         jdbcTemplate.update("""
@@ -747,7 +761,7 @@ class DialogDetailsIntegrationTest extends PostgresqlIntegrationTestSupport {
         );
 
         mockMvc.perform(get("/api/dialogs")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.dialogs[0].ticketId").value("T-DETAIL-BUCKETS"))
                 .andExpect(jsonPath("$.dialogs[0].statusKey").value("waiting_operator"))
@@ -757,7 +771,7 @@ class DialogDetailsIntegrationTest extends PostgresqlIntegrationTestSupport {
 
         mockMvc.perform(get("/api/dialogs/T-DETAIL-BUCKETS")
                         .param("channelId", "95")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.summary.unreadCount").value(0));
 
@@ -767,14 +781,14 @@ class DialogDetailsIntegrationTest extends PostgresqlIntegrationTestSupport {
                 "watcher_owner"
         );
         mockMvc.perform(post("/api/notifications/" + firstNotificationId + "/read")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
 
         insertHistoryRow("T-DETAIL-BUCKETS", 910095L, "operator", "Ответ оператора переводит в in_work", "2026-05-27T10:24:00Z", "operator_message", 952L, 951L, 95L, null, null, null, null, null);
 
         mockMvc.perform(get("/api/dialogs")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.dialogs[0].ticketId").value("T-DETAIL-BUCKETS"))
                 .andExpect(jsonPath("$.dialogs[0].unreadCount").value(0))
@@ -790,7 +804,7 @@ class DialogDetailsIntegrationTest extends PostgresqlIntegrationTestSupport {
         );
 
         mockMvc.perform(get("/api/dialogs")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.dialogs[0].ticketId").value("T-DETAIL-BUCKETS"))
                 .andExpect(jsonPath("$.dialogs[0].statusKey").value("waiting_operator"))
@@ -799,7 +813,7 @@ class DialogDetailsIntegrationTest extends PostgresqlIntegrationTestSupport {
                 .andExpect(jsonPath("$.my_dialogs.in_work").isEmpty());
 
         mockMvc.perform(get("/api/notifications/unread_count")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unread").value(1));
     }
@@ -814,8 +828,8 @@ class DialogDetailsIntegrationTest extends PostgresqlIntegrationTestSupport {
                 VALUES (96, 'token96', 'Dialog Details Handoff', 'telegram', TRUE, CURRENT_TIMESTAMP)
                 """);
         jdbcTemplate.update("""
-                INSERT INTO tickets (user_id, ticket_id, status, channel_id)
-                VALUES (?,?,?,?)
+                INSERT INTO tickets (ticket_public_id, user_id, ticket_id, status, channel_id)
+                VALUES (md5(random()::text), ?,?,?,?)
                 """,
                 910096L, "T-DETAIL-HANDOFF", "open", 96L);
         jdbcTemplate.update("""
@@ -848,7 +862,7 @@ class DialogDetailsIntegrationTest extends PostgresqlIntegrationTestSupport {
         insertHistoryRow("T-DETAIL-HANDOFF", 910096L, "operator", "Оператор ответил до reassign", "2026-05-27T11:02:00Z", "operator_message", 962L, 961L, 96L, null, null, null, null, null);
 
         mockMvc.perform(get("/api/dialogs")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.dialogs[0].ticketId").value("T-DETAIL-HANDOFF"))
                 .andExpect(jsonPath("$.dialogs[0].unreadCount").value(0))
@@ -862,13 +876,13 @@ class DialogDetailsIntegrationTest extends PostgresqlIntegrationTestSupport {
                                   "username": "watcher_new"
                                 }
                                 """)
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.responsible").value("watcher_new"));
 
         mockMvc.perform(get("/api/dialogs")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.dialogs[0].ticketId").value("T-DETAIL-HANDOFF"))
                 .andExpect(jsonPath("$.dialogs[0].rawResponsible").value("watcher_new"))
@@ -877,7 +891,7 @@ class DialogDetailsIntegrationTest extends PostgresqlIntegrationTestSupport {
                 .andExpect(jsonPath("$.my_dialogs.in_work").isEmpty());
 
         mockMvc.perform(get("/api/dialogs")
-                        .principal(new TestingAuthenticationToken("watcher_new", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_new", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.dialogs[0].ticketId").value("T-DETAIL-HANDOFF"))
                 .andExpect(jsonPath("$.dialogs[0].rawResponsible").value("watcher_new"))
@@ -894,7 +908,7 @@ class DialogDetailsIntegrationTest extends PostgresqlIntegrationTestSupport {
         );
 
         mockMvc.perform(get("/api/dialogs")
-                        .principal(new TestingAuthenticationToken("watcher_new", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_new", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.dialogs[0].ticketId").value("T-DETAIL-HANDOFF"))
                 .andExpect(jsonPath("$.dialogs[0].statusKey").value("waiting_operator"))
@@ -903,7 +917,7 @@ class DialogDetailsIntegrationTest extends PostgresqlIntegrationTestSupport {
                 .andExpect(jsonPath("$.my_dialogs.in_work").isEmpty());
 
         mockMvc.perform(get("/api/dialogs")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.dialogs[0].ticketId").value("T-DETAIL-HANDOFF"))
                 .andExpect(jsonPath("$.dialogs[0].rawResponsible").value("watcher_new"))
@@ -920,8 +934,8 @@ class DialogDetailsIntegrationTest extends PostgresqlIntegrationTestSupport {
                 VALUES (97, 'token97', 'Dialog Details Resolve', 'telegram', TRUE, CURRENT_TIMESTAMP)
                 """);
         jdbcTemplate.update("""
-                INSERT INTO tickets (user_id, ticket_id, status, channel_id)
-                VALUES (?,?,?,?)
+                INSERT INTO tickets (ticket_public_id, user_id, ticket_id, status, channel_id)
+                VALUES (md5(random()::text), ?,?,?,?)
                 """,
                 910097L, "T-DETAIL-RESOLVE", "open", 97L);
         jdbcTemplate.update("""
@@ -954,7 +968,7 @@ class DialogDetailsIntegrationTest extends PostgresqlIntegrationTestSupport {
         insertHistoryRow("T-DETAIL-RESOLVE", 910097L, "operator", "Ответ перед закрытием", "2026-05-27T11:12:00Z", "operator_message", 972L, 971L, 97L, null, null, null, null, null);
 
         mockMvc.perform(get("/api/dialogs")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.dialogs[0].ticketId").value("T-DETAIL-RESOLVE"))
                 .andExpect(jsonPath("$.my_dialogs.unanswered").isEmpty())
@@ -967,13 +981,13 @@ class DialogDetailsIntegrationTest extends PostgresqlIntegrationTestSupport {
                                   "categories": ["billing"]
                                 }
                                 """)
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.updated").value(true));
 
         mockMvc.perform(get("/api/dialogs")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.dialogs[0].ticketId").value("T-DETAIL-RESOLVE"))
                 .andExpect(jsonPath("$.dialogs[0].statusKey").value("closed"))
@@ -981,13 +995,13 @@ class DialogDetailsIntegrationTest extends PostgresqlIntegrationTestSupport {
                 .andExpect(jsonPath("$.my_dialogs.in_work").isEmpty());
 
         mockMvc.perform(post("/api/dialogs/T-DETAIL-RESOLVE/reopen")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.updated").value(true));
 
         mockMvc.perform(get("/api/dialogs")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.dialogs[0].ticketId").value("T-DETAIL-RESOLVE"))
                 .andExpect(jsonPath("$.dialogs[0].unreadCount").value(0))
@@ -1004,8 +1018,8 @@ class DialogDetailsIntegrationTest extends PostgresqlIntegrationTestSupport {
                 VALUES (100, 'token100', 'Dialog Details Take Categories', 'telegram', TRUE, CURRENT_TIMESTAMP)
                 """);
         jdbcTemplate.update("""
-                INSERT INTO tickets (user_id, ticket_id, status, channel_id)
-                VALUES (?,?,?,?)
+                INSERT INTO tickets (ticket_public_id, user_id, ticket_id, status, channel_id)
+                VALUES (md5(random()::text), ?,?,?,?)
                 """,
                 910100L, "T-DETAIL-TAKE-CATS", "open", 100L);
         jdbcTemplate.update("""
@@ -1032,7 +1046,7 @@ class DialogDetailsIntegrationTest extends PostgresqlIntegrationTestSupport {
         insertHistoryRow("T-DETAIL-TAKE-CATS", 910100L, "user", "Первое сообщение до take", "2026-05-27T11:21:00Z", "text", 1001L, null, 100L, null, null, null, null, null);
 
         mockMvc.perform(post("/api/dialogs/T-DETAIL-TAKE-CATS/take")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.changed").value(true));
@@ -1044,7 +1058,7 @@ class DialogDetailsIntegrationTest extends PostgresqlIntegrationTestSupport {
                                   "categories": ["vip", "priority"]
                                 }
                                 """)
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.categories", hasItem("vip")))
@@ -1054,7 +1068,7 @@ class DialogDetailsIntegrationTest extends PostgresqlIntegrationTestSupport {
 
         mockMvc.perform(get("/api/dialogs/T-DETAIL-TAKE-CATS")
                         .param("channelId", "100")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.summary.ticketId").value("T-DETAIL-TAKE-CATS"))
                 .andExpect(jsonPath("$.summary.statusKey").value("waiting_client"))
@@ -1074,7 +1088,7 @@ class DialogDetailsIntegrationTest extends PostgresqlIntegrationTestSupport {
         );
 
         mockMvc.perform(get("/api/dialogs")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.dialogs[0].ticketId").value("T-DETAIL-TAKE-CATS"))
                 .andExpect(jsonPath("$.dialogs[0].statusKey").value("waiting_operator"))
@@ -1084,7 +1098,7 @@ class DialogDetailsIntegrationTest extends PostgresqlIntegrationTestSupport {
 
         mockMvc.perform(get("/api/dialogs/T-DETAIL-TAKE-CATS")
                         .param("channelId", "100")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.summary.statusKey").value("waiting_operator"))
                 .andExpect(jsonPath("$.summary.unreadCount").value(0))
@@ -1101,12 +1115,12 @@ class DialogDetailsIntegrationTest extends PostgresqlIntegrationTestSupport {
         );
 
         mockMvc.perform(post("/api/notifications/" + firstNotificationId + "/read")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
 
         mockMvc.perform(get("/api/notifications/unread_count")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unread").value(0));
 
@@ -1119,7 +1133,7 @@ class DialogDetailsIntegrationTest extends PostgresqlIntegrationTestSupport {
         );
 
         mockMvc.perform(get("/api/dialogs")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.dialogs[0].ticketId").value("T-DETAIL-TAKE-CATS"))
                 .andExpect(jsonPath("$.dialogs[0].statusKey").value("waiting_operator"))
@@ -1128,7 +1142,7 @@ class DialogDetailsIntegrationTest extends PostgresqlIntegrationTestSupport {
                 .andExpect(jsonPath("$.my_dialogs.in_work").isEmpty());
 
         mockMvc.perform(get("/api/notifications/unread_count")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unread").value(1));
     }
@@ -1142,8 +1156,8 @@ class DialogDetailsIntegrationTest extends PostgresqlIntegrationTestSupport {
                 VALUES (101, 'token101', 'Dialog Details Spam Runtime', 'telegram', TRUE, CURRENT_TIMESTAMP)
                 """);
         jdbcTemplate.update("""
-                INSERT INTO tickets (user_id, ticket_id, status, channel_id)
-                VALUES (?,?,?,?)
+                INSERT INTO tickets (ticket_public_id, user_id, ticket_id, status, channel_id)
+                VALUES (md5(random()::text), ?,?,?,?)
                 """,
                 910101L, "T-DETAIL-SPAM", "open", 101L);
         jdbcTemplate.update("""
@@ -1171,7 +1185,7 @@ class DialogDetailsIntegrationTest extends PostgresqlIntegrationTestSupport {
         insertHistoryRow("T-DETAIL-SPAM", 910101L, "user", "Клиент пишет до spam", "2026-05-27T11:31:00Z", "text", 1011L, null, 101L, null, null, null, null, null);
 
         mockMvc.perform(post("/api/dialogs/T-DETAIL-SPAM/take")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.changed").value(true));
@@ -1183,7 +1197,7 @@ class DialogDetailsIntegrationTest extends PostgresqlIntegrationTestSupport {
                                   "reason": "Спам через details adjacent runtime"
                                 }
                                 """)
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.updated").value(true))
@@ -1192,7 +1206,7 @@ class DialogDetailsIntegrationTest extends PostgresqlIntegrationTestSupport {
 
         mockMvc.perform(get("/api/dialogs/T-DETAIL-SPAM")
                         .param("channelId", "101")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.summary.ticketId").value("T-DETAIL-SPAM"))
                 .andExpect(jsonPath("$.summary.statusKey").value("waiting_operator"))
@@ -1213,8 +1227,8 @@ class DialogDetailsIntegrationTest extends PostgresqlIntegrationTestSupport {
                 VALUES (102, 'token102', 'Dialog Details Take Noop', 'telegram', TRUE, CURRENT_TIMESTAMP)
                 """);
         jdbcTemplate.update("""
-                INSERT INTO tickets (user_id, ticket_id, status, channel_id)
-                VALUES (?,?,?,?)
+                INSERT INTO tickets (ticket_public_id, user_id, ticket_id, status, channel_id)
+                VALUES (md5(random()::text), ?,?,?,?)
                 """,
                 910102L, "T-DETAIL-TAKE-NOOP", "open", 102L);
         jdbcTemplate.update("""
@@ -1247,7 +1261,7 @@ class DialogDetailsIntegrationTest extends PostgresqlIntegrationTestSupport {
         insertHistoryRow("T-DETAIL-TAKE-NOOP", 910102L, "operator", "Owner уже ответил", "2026-05-27T12:02:00Z", "operator_message", 1022L, 1021L, 102L, null, null, null, null, null);
 
         mockMvc.perform(post("/api/dialogs/T-DETAIL-TAKE-NOOP/take")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.changed").value(false))
@@ -1255,7 +1269,7 @@ class DialogDetailsIntegrationTest extends PostgresqlIntegrationTestSupport {
 
         mockMvc.perform(get("/api/dialogs/T-DETAIL-TAKE-NOOP")
                         .param("channelId", "102")
-                        .principal(new TestingAuthenticationToken("watcher_owner", "n/a", "PAGE_DIALOGS")))
+                        .principal(boundActor("watcher_owner", "PAGE_DIALOGS")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.summary.ticketId").value("T-DETAIL-TAKE-NOOP"))
                 .andExpect(jsonPath("$.summary.statusKey").value("waiting_client"))
@@ -1358,8 +1372,8 @@ class DialogDetailsIntegrationTest extends PostgresqlIntegrationTestSupport {
                 VALUES (27901, 'token-notes-279', 'Notes Location Integration', 'telegram', TRUE, CURRENT_TIMESTAMP)
                 """);
         jdbcTemplate.update("""
-                INSERT INTO tickets (user_id, ticket_id, status, channel_id)
-                VALUES (?,?,?,?)
+                INSERT INTO tickets (ticket_public_id, user_id, ticket_id, status, channel_id)
+                VALUES (md5(random()::text), ?,?,?,?)
                 """,
                 927901L, "T-NOTES-LOC-279", "open", 27901L);
         jdbcTemplate.update("""

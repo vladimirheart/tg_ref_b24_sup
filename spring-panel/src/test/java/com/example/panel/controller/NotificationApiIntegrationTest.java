@@ -23,13 +23,14 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
-@AutoConfigureMockMvc(addFilters = false)
+@AutoConfigureMockMvc
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class NotificationApiIntegrationTest extends PostgresqlIntegrationTestSupport {
 
@@ -44,9 +45,14 @@ class NotificationApiIntegrationTest extends PostgresqlIntegrationTestSupport {
 
     @Autowired
     private NotificationService notificationService;
+    @Autowired @org.springframework.beans.factory.annotation.Qualifier("userDetailsService")
+    private org.springframework.security.core.userdetails.UserDetailsService fixtureIdentities;
 
     @BeforeEach
     void clean() {
+        for(String name:java.util.List.of("operator.main","other.user","watcher_peer","watcher_owner","watcher_active"," watcher_peer ","operator")) {
+            jdbcTemplate.update("INSERT INTO users(username,password,enabled,is_blocked) SELECT ?,'fixture',TRUE,FALSE WHERE NOT EXISTS(SELECT 1 FROM users WHERE lower(username)=lower(?))",name,name);
+        }
         jdbcTemplate.update("DELETE FROM notifications");
         jdbcTemplate.update("DELETE FROM ticket_active");
         jdbcTemplate.update("DELETE FROM ticket_responsibles");
@@ -72,7 +78,7 @@ class NotificationApiIntegrationTest extends PostgresqlIntegrationTestSupport {
                 "operator.main"
         );
 
-        mockMvc.perform(get("/api/notifications").principal(userDetailsAuthentication("Operator.Main")))
+        mockMvc.perform(get("/api/notifications").with(user(boundPrincipal("Operator.Main"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(2))
                 .andExpect(jsonPath("$.items[0].text").value("Уже прочитано"))
@@ -80,16 +86,16 @@ class NotificationApiIntegrationTest extends PostgresqlIntegrationTestSupport {
                 .andExpect(jsonPath("$.items[1].text").value("Первое уведомление"))
                 .andExpect(jsonPath("$.items[1].read").value(false));
 
-        mockMvc.perform(get("/api/notifications/unread_count").principal(userDetailsAuthentication("Operator.Main")))
+        mockMvc.perform(get("/api/notifications/unread_count").with(user(boundPrincipal("Operator.Main"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.unread").value(1));
 
-        mockMvc.perform(post("/api/notifications/" + unreadId + "/read").principal(userDetailsAuthentication("Operator.Main")))
+        mockMvc.perform(post("/api/notifications/" + unreadId + "/read").with(csrf()).with(user(boundPrincipal("Operator.Main"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
 
-        mockMvc.perform(get("/api/notifications/unread_count").principal(userDetailsAuthentication("Operator.Main")))
+        mockMvc.perform(get("/api/notifications/unread_count").with(user(boundPrincipal("Operator.Main"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unread").value(0));
 
@@ -113,12 +119,12 @@ class NotificationApiIntegrationTest extends PostgresqlIntegrationTestSupport {
                 "watcher_peer"
         );
 
-        mockMvc.perform(post("/api/notifications/" + peerNotificationId + "/read")
-                        .principal(namedAuthentication("watcher_owner")))
+        mockMvc.perform(post("/api/notifications/" + peerNotificationId + "/read").with(csrf())
+                        .with(user(boundPrincipal("watcher_owner"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
 
-        mockMvc.perform(get("/api/notifications/unread_count").principal(namedAuthentication("watcher_peer")))
+        mockMvc.perform(get("/api/notifications/unread_count").with(user(boundPrincipal("watcher_peer"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unread").value(1));
 
@@ -149,17 +155,17 @@ class NotificationApiIntegrationTest extends PostgresqlIntegrationTestSupport {
                 "watcher_owner", "Чужое уведомление", "/dialogs?ticketId=T-399", false, "2026-05-21 08:03:00.000"
         );
 
-        mockMvc.perform(post("/api/notifications/read-all")
-                        .principal(namedAuthentication("watcher_peer")))
+        mockMvc.perform(post("/api/notifications/read-all").with(csrf())
+                        .with(user(boundPrincipal("watcher_peer"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.updated").value(2));
 
-        mockMvc.perform(get("/api/notifications/unread_count").principal(namedAuthentication("watcher_peer")))
+        mockMvc.perform(get("/api/notifications/unread_count").with(user(boundPrincipal("watcher_peer"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unread").value(0));
 
-        mockMvc.perform(get("/api/notifications/unread_count").principal(namedAuthentication("watcher_owner")))
+        mockMvc.perform(get("/api/notifications/unread_count").with(user(boundPrincipal("watcher_owner"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unread").value(1));
 
@@ -178,13 +184,13 @@ class NotificationApiIntegrationTest extends PostgresqlIntegrationTestSupport {
                 "watcher_peer", "Старое unread уведомление", "/dialogs?ticketId=T-311", false, "2026-05-21 09:00:00.000"
         );
 
-        mockMvc.perform(post("/api/notifications/read-all")
-                        .principal(namedAuthentication("watcher_peer")))
+        mockMvc.perform(post("/api/notifications/read-all").with(csrf())
+                        .with(user(boundPrincipal("watcher_peer"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.updated").value(1));
 
-        mockMvc.perform(get("/api/notifications/unread_count").principal(namedAuthentication("watcher_peer")))
+        mockMvc.perform(get("/api/notifications/unread_count").with(user(boundPrincipal("watcher_peer"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unread").value(0));
 
@@ -195,7 +201,7 @@ class NotificationApiIntegrationTest extends PostgresqlIntegrationTestSupport {
                 "/dialogs?ticketId=T-312"
         );
 
-        mockMvc.perform(get("/api/notifications").principal(namedAuthentication("watcher_peer")))
+        mockMvc.perform(get("/api/notifications").with(user(boundPrincipal("watcher_peer"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(2))
                 .andExpect(jsonPath("$.items[0].text").value("Новый follow-up после read-all"))
@@ -203,13 +209,13 @@ class NotificationApiIntegrationTest extends PostgresqlIntegrationTestSupport {
                 .andExpect(jsonPath("$.items[1].text").value("Старое unread уведомление"))
                 .andExpect(jsonPath("$.items[1].read").value(true));
 
-        mockMvc.perform(get("/api/notifications/unread_count").principal(namedAuthentication("watcher_peer")))
+        mockMvc.perform(get("/api/notifications/unread_count").with(user(boundPrincipal("watcher_peer"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unread").value(1));
     }
 
     @Test
-    void anonymousRequestsOperateOnAllIdentityOnly() throws Exception {
+    void anonymousRequestsCannotReadOrMutateAnyNotifications() throws Exception {
         jdbcTemplate.update(
                 "INSERT INTO notifications (user_identity, text, url, is_read, created_at) VALUES (?,?,?,?,CURRENT_TIMESTAMP)",
                 "all", "Общее уведомление", "/dialogs?ticketId=T-ALL", false
@@ -224,29 +230,12 @@ class NotificationApiIntegrationTest extends PostgresqlIntegrationTestSupport {
                 "all"
         );
 
-        mockMvc.perform(get("/api/notifications"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.items.length()").value(1))
-                .andExpect(jsonPath("$.items[0].text").value("Общее уведомление"));
-
-        mockMvc.perform(get("/api/notifications/unread_count"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.unread").value(1));
-
-        mockMvc.perform(post("/api/notifications/" + allNotificationId + "/read"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.success").value(true));
-
-        mockMvc.perform(get("/api/notifications/unread_count"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.unread").value(0));
-
-        Boolean privateUnread = jdbcTemplate.queryForObject(
-                "SELECT is_read FROM notifications WHERE user_identity = ?",
-                Boolean.class,
-                "operator"
-        );
-        assertThat(privateUnread).isFalse();
+        var before=jdbcTemplate.queryForList("SELECT * FROM notifications ORDER BY id");
+        mockMvc.perform(get("/api/notifications")).andExpect(status().is3xxRedirection());
+        mockMvc.perform(get("/api/notifications/unread_count")).andExpect(status().is3xxRedirection());
+        mockMvc.perform(post("/api/notifications/"+allNotificationId+"/read").with(csrf())).andExpect(status().is3xxRedirection());
+        mockMvc.perform(post("/api/notifications/read-all").with(csrf())).andExpect(status().is3xxRedirection());
+        assertThat(jdbcTemplate.queryForList("SELECT * FROM notifications ORDER BY id")).isEqualTo(before);
     }
 
     @Test
@@ -258,19 +247,19 @@ class NotificationApiIntegrationTest extends PostgresqlIntegrationTestSupport {
                 " /dialogs?ticketId=T-NOTIFY-500 "
         );
 
-        mockMvc.perform(get("/api/notifications").principal(namedAuthentication("watcher_peer")))
+        mockMvc.perform(get("/api/notifications").with(user(boundPrincipal("watcher_peer"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(1))
-                .andExpect(jsonPath("$.items[0].text").value("Новый ответ в обращении T-NOTIFY-500"))
+                .andExpect(jsonPath("$.items[0].text").value("Новый ответ в обращении без присвоенного номера"))
                 .andExpect(jsonPath("$.items[0].url").value("/dialogs?ticketId=T-NOTIFY-500"))
                 .andExpect(jsonPath("$.items[0].read").value(false));
 
-        mockMvc.perform(get("/api/notifications").principal(namedAuthentication("watcher_active")))
+        mockMvc.perform(get("/api/notifications").with(user(boundPrincipal("watcher_active"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(1))
-                .andExpect(jsonPath("$.items[0].text").value("Новый ответ в обращении T-NOTIFY-500"));
+                .andExpect(jsonPath("$.items[0].text").value("Новый ответ в обращении без присвоенного номера"));
 
-        mockMvc.perform(get("/api/notifications").principal(namedAuthentication("watcher_owner")))
+        mockMvc.perform(get("/api/notifications").with(user(boundPrincipal("watcher_owner"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items").isEmpty());
 
@@ -279,21 +268,13 @@ class NotificationApiIntegrationTest extends PostgresqlIntegrationTestSupport {
         assertThat(spacedId).isNotEqualTo(plainId);
         assertThat(jdbcTemplate.queryForList("SELECT user_identity FROM notifications", String.class))
                 .containsExactlyInAnyOrder(" watcher_peer ", "watcher_peer", "watcher_active");
-        mockMvc.perform(get("/api/notifications").principal(namedAuthentication(" watcher_peer ")))
+        mockMvc.perform(get("/api/notifications").with(user(boundPrincipal(" watcher_peer "))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(1))
                 .andExpect(jsonPath("$.items[0].id").value(spacedId));
     }
 
-    private Authentication userDetailsAuthentication(String username) {
-        return new TestingAuthenticationToken(
-                new User(username, "n/a", AuthorityUtils.NO_AUTHORITIES),
-                "n/a",
-                AuthorityUtils.NO_AUTHORITIES
-        );
-    }
-
-    private Authentication namedAuthentication(String name) {
-        return new TestingAuthenticationToken(name, "n/a", AuthorityUtils.NO_AUTHORITIES);
+    private com.example.panel.security.PanelUserPrincipal boundPrincipal(String username) {
+        return com.example.panel.support.BoundPanelActorFixture.principal(fixtureIdentities, username);
     }
 }

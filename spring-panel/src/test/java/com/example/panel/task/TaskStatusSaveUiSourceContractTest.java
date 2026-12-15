@@ -20,6 +20,6 @@ class TaskStatusSaveUiSourceContractTest {
             .contains("data.append('status', currentStatus);")
             .doesNotContain("data.append('status', String(taskForm.dataset.status || '\u041d\u043e\u0432\u0430\u044f'));");
 
-        assertThat(template).contains("tasks.js?v=20261002-01-278-status-r4");
+        assertThat(template).contains("tasks.js?v=20261209-settings-359");
     }
 }

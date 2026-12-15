@@ -32,7 +32,7 @@ class ObjectPassportsListUiSourceContractTest {
         assertTrue(html.contains("visibilityRows.length"));
         assertTrue(html.contains("passportsTableTopScroll"));
         assertTrue(html.contains("bindTableHorizontalScroll"));
-        assertTrue(html.contains("@{/css/app.css(v='20261210-wide-363')}"));
+        assertTrue(html.contains("@{/css/app.css(v='20261211-verified-381')}"));
         assertTrue(html.contains("new ResizeObserver(updateTableHorizontalScroll)"));
         assertTrue(html.contains("tableShell.scrollLeft = tableTopScroll.scrollLeft"));
     }

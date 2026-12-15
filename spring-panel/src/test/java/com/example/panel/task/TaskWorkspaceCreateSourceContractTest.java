@@ -36,15 +36,17 @@ class TaskWorkspaceCreateSourceContractTest {
             .contains("private OffsetDateTime createdAt;")
             .doesNotContain("LenientOffsetDateTimeConverter");
         assertThat(panelTaskService)
-            .contains("task.setSeq(nextSequenceValue())")
+            .contains("task.setSeq(sharedAccess.nextTaskSequence())")
             .contains("private long nextSequenceValue()");
 
+        assertThat(read("src/main/java/com/example/panel/service/SharedWorkAccessService.java"))
+            .contains("ON CONFLICT(id) DO UPDATE SET val=task_seq.val+1 RETURNING val");
         assertThat(controller)
             .contains("private final TaskSequenceRepository taskSequenceRepository")
             .contains("if (isNew && task.getSeq() == null)")
             .contains("task.setSeq(nextSequenceValue())")
             .contains("private long nextSequenceValue()")
-            .contains("taskSequenceRepository.findById(TASK_SEQUENCE_ROW_ID)")
+            .contains("return sharedAccess.nextTaskSequence()")
             .contains("validateTaskRequiredFields(title, bodyHtml, assignee)")
             .contains("Название задачи обязательно")
             .contains("Описание задачи обязательно")
@@ -52,7 +54,7 @@ class TaskWorkspaceCreateSourceContractTest {
             .doesNotContain("saved.setSeq(saved.getId())");
 
         int sequenceAssignment = controller.indexOf("task.setSeq(nextSequenceValue())");
-        int firstSave = controller.indexOf("Task saved = taskRepository.save(task)");
+        int firstSave = controller.indexOf("Task saved = taskRepository.saveAndFlush(task)");
         assertThat(sequenceAssignment).isGreaterThanOrEqualTo(0);
         assertThat(firstSave).isGreaterThan(sequenceAssignment);
 

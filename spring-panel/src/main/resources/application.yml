@@ -61,6 +61,9 @@ spring:
       max-request-size: -1
 
 app:
+  registration-notices:
+    # Enable only after schema and every worker decoder have been upgraded.
+    protocol-v2-enabled: ${APP_REGISTRATION_NOTICES_PROTOCOL_V2_ENABLED:false}
   access-recovery:
     minimum-response-time: ${APP_ACCESS_RECOVERY_MINIMUM_RESPONSE_TIME:350ms}
     rate-window: ${APP_ACCESS_RECOVERY_RATE_WINDOW:15m}

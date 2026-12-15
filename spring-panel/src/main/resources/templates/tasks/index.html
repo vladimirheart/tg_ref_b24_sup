@@ -13,7 +13,7 @@
   <link href="/vendor/bootstrap/5.3.3/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
   <th:block th:replace="~{fragments/ui-head :: uiHead}"></th:block>
   <link th:href="@{/css/style.css(v='20261210-wide-363')}" rel="stylesheet">
-  <link th:href="@{/css/app.css(v='20261210-polish-366')}" rel="stylesheet">
+  <link th:href="@{/css/app.css(v='20261211-verified-381')}" rel="stylesheet">
   <link th:href="@{/css/sidebar.css(v='20261210-audit-377')}" rel="stylesheet">
 </head>
 <body class="with-sidebar sidebar-pinned" data-ui-page="tasks">
@@ -217,7 +217,7 @@
                   <button type="button" id="attachTaskFileBtn" data-work-write disabled class="btn btn-sm btn-outline-secondary ui-icon-button" aria-label="Прикрепить файлы" data-ui-tooltip="Прикрепить файлы"><i class="bi bi-paperclip" aria-hidden="true"></i><span class="visually-hidden">Прикрепить файлы</span></button>
                   <input type="file" id="taskFileInput" multiple hidden aria-label="Файлы к задаче">
                 </div>
-                <details class="tasks-attachments-section" id="taskAttachmentsDisclosure" data-task-disclosure>
+                <details class="ui-disclosure-native tasks-attachments-section" id="taskAttachmentsDisclosure" data-task-disclosure>
                   <summary>Вложения <span id="taskAttachmentsCount"></span></summary>
                   <div id="taskAttachments" class="tasks-attachments-list"></div>
                 </details>
@@ -255,7 +255,7 @@
                   <h6>Участники</h6>
                   <div id="taskPeople" class="tasks-people"></div>
                   <p class="small text-muted">Участники читают эту задачу при наличии допуска к разделу. Право редактирования задаётся отдельно.</p>
-                  <details class="tasks-participant-editor" data-task-disclosure>
+                  <details class="ui-disclosure-native tasks-participant-editor" data-task-disclosure>
                     <summary>Изменить состав</summary>
                     <div class="tasks-property-group">
                       <label class="form-label" for="taskAssignee">Ответственный <span class="text-danger" aria-hidden="true">*</span></label>
@@ -265,7 +265,7 @@
                     <div class="tasks-property-group"><label class="form-label" for="taskWatchers">Наблюдатели</label><input id="taskWatchers" type="text" name="watchers" class="form-control" list="usersList" data-employee-placeholder="Добавить наблюдателей"></div>
                   </details>
                 </section>
-                <details class="tasks-extra-panel" data-task-disclosure>
+                <details class="ui-disclosure-native tasks-extra-panel" data-task-disclosure>
                   <summary>Проекты и теги <span id="taskExtraSummary"></span></summary>
                   <div class="tasks-property-group">
                     <div class="d-flex align-items-center justify-content-between gap-2">
@@ -277,7 +277,7 @@
                   </div>
                   <div class="tasks-property-group"><label class="form-label">Теги</label><input type="text" name="tags" class="form-control" placeholder="backend, iiko, ui"><div class="form-text">Несколько тегов — через запятую.</div></div>
                 </details>
-                <details class="tasks-extra-panel tasks-access-panel" data-task-disclosure>
+                <details class="ui-disclosure-native tasks-extra-panel tasks-access-panel" data-task-disclosure>
                   <summary>Права доступа</summary>
                   <section th:replace="~{fragments/shared-work-access :: objectAccess('TASK')}"></section>
                 </details>

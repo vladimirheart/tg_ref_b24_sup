@@ -69,6 +69,7 @@ class GeneralEntryIdentityWebMvcTest {
             .thenReturn(new GeneralTicketReadService.TicketPage(List.of(),false));
     }
     private MockHttpSession login(String name)throws Exception {
+        jdbc.execute("TRUNCATE public_auth_rate_limits,public_auth_events");
         var page=mvc.perform(get("/login")).andExpect(status().isOk()).andReturn();
         var token=Pattern.compile("name=\"_csrf\"[^>]*value=\"([^\"]+)\"").matcher(page.getResponse().getContentAsString());assertThat(token.find()).isTrue();
         var cookie=page.getResponse().getCookie("XSRF-TOKEN");assertThat(cookie).isNotNull();

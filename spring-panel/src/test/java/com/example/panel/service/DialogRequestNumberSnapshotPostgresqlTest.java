@@ -57,6 +57,7 @@ class DialogRequestNumberSnapshotPostgresqlTest {
                     channel_id BIGINT, status TEXT DEFAULT 'pending',
                     resolved_by TEXT, resolved_at TIMESTAMPTZ,
                     ticket_public_id TEXT, business_id BIGINT,
+                    business_categories JSONB NOT NULL DEFAULT '[]'::jsonb,
                     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
                     PRIMARY KEY(user_id, ticket_id), UNIQUE(ticket_id, channel_id))
                 """);
@@ -463,7 +464,7 @@ class DialogRequestNumberSnapshotPostgresqlTest {
 
     private void assertBindings(String raw, boolean resolve, Timestamp timestamp, String day) {
         assertThat(primaryBindings).hasSize(1);
-        assertThat(primaryBindings.get(0)).containsExactly(resolve ? "" : "operator", raw);
+        assertThat(primaryBindings.get(0)).containsExactlyElementsOf(resolve ? List.of(raw) : List.of("operator", raw));
         assertThat(numberBindings).hasSize(1);
         assertThat(numberBindings.get(0)).containsExactly(day, timestamp, timestamp, raw);
         assertThat(numberBindings.get(0)[1]).isInstanceOf(Timestamp.class);

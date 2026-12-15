@@ -815,6 +815,7 @@ public class ChannelTransportService {
             if (!hasCurrentDeliveryState(channel, expected)
                     || !Objects.equals(credential, resolveTelegramCredential(channel)))
                 return new TelegramSendAttempt(false, "Ключ или настройки канала изменились. Обновите настройки.");
+            com.example.panel.service.RuntimeLeaseGuard.check();
             HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() / 100 != 2 || !MessagingErrorParser.confirmedSuccess("telegram", response.body())) {
                 log.warn("Telegram sendMessage failed for {}: HTTP {}", recipient, response.statusCode());
@@ -1223,6 +1224,7 @@ public class ChannelTransportService {
                 .build();
         try {
             HttpClient client = integrationNetworkService.createChannelHttpClient(channel, Duration.ofSeconds(10));
+            com.example.panel.service.RuntimeLeaseGuard.check();
             HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() != 200) {
                 log.warn("Telegram getMe failed with status {}", response.statusCode());

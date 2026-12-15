@@ -157,7 +157,7 @@ class ObjectPassportWorkspaceUiSourceContractTest {
         assertTrue(runtime.contains("firstPhoto(item)"));
         assertTrue(runtime.contains("data-it-equipment-action=\"preview-photo\""));
         assertTrue(runtime.contains("buildEquipmentHierarchy"));
-        assertTrue(settings.contains("/css/settings.css(v='20261209-dialog-360')"));
+        assertTrue(settings.contains("/css/settings.css(v='20261211-verified-381')"));
         assertTrue(settings.contains("/js/equipment-media-runtime.js?v=20260922-01-272-s7"));
         assertTrue(settings.contains("/js/settings-it-equipment-runtime.js?v=20261209-settings-359"));
         assertTrue(settingsCatalogueScss.contains("Equipment catalogue media and lifecycle — 01-259 r4.4"));

@@ -57,7 +57,7 @@ class GeneralTicketWorkHttpPostgresTest {
         registry.add("shared-config.dir",config::toString);
         for(String key:new String[]{"attachments","knowledge-base","passport-photos","avatars"})registry.add("app.storage."+key,()->storage.resolve(key).toString());
         registry.add("app.storage.object.required-for-postgresql",()->"false");registry.add("app.coordination.required-for-postgresql",()->"false");
-        registry.add("app.bots.internal-api.token",()->"r135-test-internal-token");registry.add("app.security.remember-me-key",()->"r135-test-remember-key");
+        registry.add("app.bots.internal-api.token",()->"r135-test-internal-token-0123456789");registry.add("app.security.remember-me-key",()->"r135-test-remember-key-0123456789");
         registry.add("app.security.bootstrap-admin.username",()->"r135_test_admin");registry.add("app.security.bootstrap-admin.password",()->"r135-test-admin-password");
         registry.add("app.bots.auto-start-enabled",()->"false");registry.add("monitoring.credentials.master-key",()->"r135-test-monitoring-key");
     }
@@ -718,7 +718,7 @@ class GeneralTicketWorkHttpPostgresTest {
     }
     @Test void unboundSessionStillRedirectsToLogin() throws Exception {
         mvc.perform(get(root).with(user(worker).authorities(new org.springframework.security.core.authority.SimpleGrantedAuthority("PAGE_DIALOGS"))))
-            .andExpect(redirectedUrl("http://localhost/login"));
+            .andExpect(redirectedUrl("/login"));
     }
     @Test void boundFixtureStillRefreshesRevokedPageAuthorities() throws Exception {
         var request=actor(get(root),worker,"PAGE_DIALOGS");
@@ -734,7 +734,7 @@ class GeneralTicketWorkHttpPostgresTest {
             case "renamed"->jdbc.update("UPDATE users SET username=username||'-renamed' WHERE id=?",workerId);
             default->jdbc.update("DELETE FROM users WHERE id=?",workerId);
         }
-        mvc.perform(request).andExpect(redirectedUrl("http://localhost/login"));
+        mvc.perform(request).andExpect(redirectedUrl("/login"));
     }
     private AbstractMockHttpServletRequestBuilder<?> change(String version,String from,String to) {return post(root+"/status").param("revision",version).param("expectedStatus",from).param("nextStatus",to);}
     private RequestPostProcessor csrf() {return request->{

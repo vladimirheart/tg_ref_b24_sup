@@ -1,33 +1,10 @@
-FROM maven:3.9.16-eclipse-temurin-25 AS panel-builder
+# Build the proof first: python tools/verified-release.py build.
+# A missing, failed, stale or tampered bundle stops before the runtime image is assembled.
+FROM eclipse-temurin:25-jdk-noble@sha256:e1a6ad3d4280bd8c0e501c240b51c85534caf2322a2ae9156fc64ed263f3892f AS verified
+COPY .release/verified/ /verified/
+RUN java /verified/source/tools/ReleaseProofVerifier.java /verified
 
-WORKDIR /workspace
-
-COPY spring-panel/pom.xml ./pom.xml
-COPY spring-panel/src/ ./src/
-
-# SRI-protected vendored assets must stay byte-identical across Windows/Linux checkouts.
-RUN command -v sha384sum >/dev/null \
-    && echo "4164ca6728e93c48c84afe5669153d385791a6893a61cb676260ebe69365c93d9b4635e1d093218d8ea15be00b130207  src/main/resources/static/vendor/bootstrap/5.3.3/bootstrap.min.css" | sha384sum -c - \
-    && echo "62fa5cad87f4b58de51c1eb434d9265dce6cf5f0d564b112680039e4d0f33b1872f4691c21db252b578decdea321e1f3  src/main/resources/static/vendor/bootstrap/5.3.3/bootstrap.bundle.min.js" | sha384sum -c -
-
-RUN mvn -DskipTests package \
-    && mkdir -p /workspace/out \
-    && cp target/panel-*.jar /workspace/out/app.jar
-
-FROM maven:3.9.16-eclipse-temurin-25 AS bot-builder
-
-WORKDIR /workspace/java-bot
-
-COPY java-bot/ ./
-
-RUN chmod +x mvnw \
-    && mvn -f /workspace/java-bot/pom.xml -q -pl bot-telegram,bot-vk,bot-max -am -DskipTests package \
-    && mkdir -p /workspace/out/dist \
-    && cp bot-telegram/target/bot-telegram-*.jar /workspace/out/dist/bot-telegram-runtime.jar \
-    && cp bot-vk/target/bot-vk-*.jar /workspace/out/dist/bot-vk-runtime.jar \
-    && cp bot-max/target/bot-max-*.jar /workspace/out/dist/bot-max-runtime.jar
-
-FROM eclipse-temurin:25-jre-noble
+FROM eclipse-temurin:25-jre-noble@sha256:22979b66470fe2b26bfe2716793388ddcc131cc6965772f1d0383c8154138fdd
 
 WORKDIR /opt/iguana/panel
 
@@ -49,10 +26,14 @@ RUN apt-get update \
     && rm -f /tmp/russian-trusted-root-ca.crt \
     && rm -rf /var/lib/apt/lists/*
 
-COPY --from=panel-builder /workspace/out/app.jar /opt/iguana/panel/app.jar
-COPY java-bot/ /opt/iguana/java-bot/
-COPY --from=bot-builder /workspace/out/dist/ /opt/iguana/java-bot/dist/
-COPY docker/panel-entrypoint.sh /usr/local/bin/iguana-panel-entrypoint
+# These are complete Maven packages from the tested source, not a patch over a live JAR.
+COPY --from=verified /verified/artifacts/panel.jar /opt/iguana/panel/app.jar
+COPY --from=verified /verified/artifacts/bot-telegram.jar /opt/iguana/java-bot/dist/bot-telegram-runtime.jar
+COPY --from=verified /verified/artifacts/bot-vk.jar /opt/iguana/java-bot/dist/bot-vk-runtime.jar
+COPY --from=verified /verified/artifacts/bot-max.jar /opt/iguana/java-bot/dist/bot-max-runtime.jar
+COPY --from=verified /verified/manifest.properties /opt/iguana/release/manifest.properties
+COPY --from=verified /verified/files.sha256 /opt/iguana/release/files.sha256
+COPY --from=verified /verified/source/docker/panel-entrypoint.sh /usr/local/bin/iguana-panel-entrypoint
 
 RUN chmod +x /usr/local/bin/iguana-panel-entrypoint
 

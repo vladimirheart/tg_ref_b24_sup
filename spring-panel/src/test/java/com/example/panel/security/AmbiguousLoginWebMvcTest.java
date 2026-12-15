@@ -65,6 +65,7 @@ class AmbiguousLoginWebMvcTest {
     }
     @BeforeEach void fixtures() {
         rows.clear();storeUnavailable=false;reset(jdbc);
+        PublicAuthRateLimitJdbcFixture.install(jdbc);
         when(jdbc.getDataSource()).thenReturn(mock(DataSource.class));
         when(jdbc.queryForMap(eq(OLD_SQL),anyString())).thenAnswer(call -> matching(call.getArgument(1)).stream().findFirst()
             .orElseThrow(() -> new EmptyResultDataAccessException(1)));

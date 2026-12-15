@@ -21,7 +21,7 @@ class SettingsItEquipmentConfigurationUiSourceContractTest {
                 .contains("itEquipmentConfigurationAttributes")
                 .contains("itEquipmentConfigurationProfiles")
                 .contains("Профили комплектации");
-        assertThat(index).contains("settings-it-equipment-configuration-runtime.js?v=20261005-01-280-r12");
+        assertThat(index).contains("settings-it-equipment-configuration-runtime.js?v=20261209-settings-359");
         assertThat(runtime)
                 .contains("/api/settings/it-equipment/attributes")
                 .contains("/api/settings/it-equipment/profiles")

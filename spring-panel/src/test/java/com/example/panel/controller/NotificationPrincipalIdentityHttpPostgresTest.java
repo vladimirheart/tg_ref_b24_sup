@@ -27,6 +27,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @SpringBootTest @AutoConfigureMockMvc
 class NotificationPrincipalIdentityHttpPostgresTest extends PostgresqlIntegrationTestSupport {
     @Autowired private JdbcTemplate jdbc;
+    @Autowired @org.springframework.beans.factory.annotation.Qualifier("userDetailsService")
+    private org.springframework.security.core.userdetails.UserDetailsService fixtureIdentities;
     @Autowired private NotificationService service;
     @Autowired private MultibusinessFeatureFlags flags;
     @Autowired private MockMvc mvc;
@@ -60,6 +62,7 @@ class NotificationPrincipalIdentityHttpPostgresTest extends PostgresqlIntegratio
     @ParameterizedTest @ValueSource(strings={"prefix","suffix","both","tab","newline"})
     void authenticatedWhitespacePrincipalCannotReadOrMarkAnotherAccountsNotifications(String variant) throws Exception {
         String identity=variant(variant);
+        if(!identity.equals(spaced))account(identity);
         var before=jdbc.queryForList("SELECT * FROM notifications ORDER BY id");
         assertThat(service.findForUser(identity)).isEmpty();
         assertThat(service.findPageForUser(identity,null,1).items()).isEmpty();
@@ -144,9 +147,13 @@ class NotificationPrincipalIdentityHttpPostgresTest extends PostgresqlIntegratio
     private String variant(String variant) { return switch(variant) {
         case "prefix"->" "+reader;case "suffix"->reader+" ";case "tab"->"\t"+reader+"\t";case "newline"->"\n"+reader+"\r";default->spaced;}; }
     private MockHttpServletRequestBuilder auth(MockHttpServletRequestBuilder request,String identity) {
-        return request.with(user(identity).authorities(new SimpleGrantedAuthority("PAGE_DIALOGS"),new SimpleGrantedAuthority("ROLE_ADMIN")));
+        return request.with(user(com.example.panel.support.BoundPanelActorFixture.principal(fixtureIdentities,identity)));
     }
-    private long account(String username) { return jdbc.queryForObject("INSERT INTO users(username,password) VALUES (?,'not-used') RETURNING id",Long.class,username); }
+    private long account(String username) {
+        long id=jdbc.queryForObject("INSERT INTO users(username,password) VALUES (?,'not-used') RETURNING id",Long.class,username);
+        jdbc.update("INSERT INTO user_authorities(user_id,authority) VALUES (?,'PAGE_DIALOGS')",id);
+        return id;
+    }
     private long business() { return jdbc.queryForObject("INSERT INTO businesses(code,display_name) VALUES (?,'Notice business') RETURNING id",Long.class,"r173-"+UUID.randomUUID()); }
     private UiEventTicketScope owner(long business) {
         long user=System.nanoTime();String raw=" notice/"+UUID.randomUUID()+" Ю ",pub=UUID.randomUUID().toString().replace("-","");

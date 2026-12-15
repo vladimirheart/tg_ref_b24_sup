@@ -195,9 +195,11 @@ void dockerBuildDoesNotDependOnWindowsCheckoutShellWrappers() throws IOException
     String dockerignore = read(".dockerignore");
 
     assertThat(dockerfile)
-        .contains("COPY spring-panel/pom.xml ./pom.xml")
-        .contains("COPY spring-panel/src/ ./src/")
-        .contains("RUN mvn -DskipTests package")
+        .contains("COPY .release/verified/ /verified/")
+        .contains("RUN java /verified/source/tools/ReleaseProofVerifier.java /verified")
+        .contains("COPY --from=verified /verified/artifacts/panel.jar")
+        .contains("/opt/iguana/java-bot/dist/bot-telegram-runtime.jar")
+        .doesNotContain("-DskipTests")
         .doesNotContain("./mvnw")
         .doesNotContain("COPY spring-panel/ ./spring-panel/");
 

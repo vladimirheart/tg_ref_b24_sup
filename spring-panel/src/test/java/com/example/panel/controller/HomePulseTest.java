@@ -66,7 +66,7 @@ class HomePulseTest {
         when(channels.findAll()).thenReturn(List.of(channel(1L, true), channel(2L, true), channel(3L, false)));
         when(sharedConfig.loadRuntimeStatus("runtime/bot-1.json")).thenReturn(Map.of("status", "running"));
         when(sharedConfig.loadRuntimeStatus("runtime/bot-2.json")).thenReturn(Map.of());
-        var result = controller.pulse(new TestingAuthenticationToken("reader", "", "PAGE_CHANNELS"));
+        var result = controller.pulse(new TestingAuthenticationToken("reader", "", "PAGE_CHANNELS", "PAGE_SETTINGS", "EDIT_SETTINGS_CHANNELS"));
         var runtime = (Map<?, ?>) result.get("runtime");
         assertThat(runtime.get("totalChannels")).isEqualTo(3);
         assertThat(runtime.get("activeChannels")).isEqualTo(2);

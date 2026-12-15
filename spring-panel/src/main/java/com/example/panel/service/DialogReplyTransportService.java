@@ -103,6 +103,17 @@ public class DialogReplyTransportService {
         };
     }
 
+    /** System support notice: pin the configured proxy and use a MAX chat recipient. */
+    public DialogReplyTransportResult sendRegistrationSupportText(Channel channel,Long recipient,String text,BooleanSupplier guard){
+        if(channel==null||guard==null)return scopeDenied();
+        return switch(normalizePlatform(channel.getPlatform())){
+            case "telegram" -> sendTelegramText(channel,recipient,text,null,guard,true,false);
+            case "vk" -> sendVkText(channel,recipient,text,guard);
+            case "max" -> sendMaxText(channel,recipient,text,null,guard,true);
+            default -> scopeDenied();
+        };
+    }
+
     private DialogReplyTransportResult scopeDenied() {
         return DialogReplyTransportResult.failure("Отправка отменена: данные или права изменились.",
             "scope_denied","warning","terminal",null,null,null,null,null);
@@ -158,6 +169,7 @@ public class DialogReplyTransportService {
                 .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(payload)))
                 .build();
             if (sendGuard==null || !sendGuard.getAsBoolean()) return scopeDenied();
+            RuntimeLeaseGuard.check();
             HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
             DialogReplyTransportResult result = resolveTelegramTransportResult(
                 response,
@@ -236,6 +248,7 @@ public class DialogReplyTransportService {
                 .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(payload)))
                 .build();
             if (sendGuard==null || !sendGuard.getAsBoolean()) return scopeDenied();
+            RuntimeLeaseGuard.check();
             HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
             DialogReplyTransportResult result = resolveTelegramTransportResult(
                 response,
@@ -315,12 +328,16 @@ public class DialogReplyTransportService {
 
     private DialogReplyTransportResult sendTelegramText(Channel channel,Long userId,String message,
                                                         Long replyToTelegramId,BooleanSupplier sendGuard,boolean receipt) {
+        return sendTelegramText(channel,userId,message,replyToTelegramId,sendGuard,receipt,receipt);
+    }
+    private DialogReplyTransportResult sendTelegramText(Channel channel,Long userId,String message,
+        Long replyToTelegramId,BooleanSupplier sendGuard,boolean receipt,boolean removeKeyboard){
         long startedAtNs = System.nanoTime();
         try {
             Map<String, Object> payload = new LinkedHashMap<>();
             payload.put("chat_id", userId);
             payload.put("text", message);
-            if(receipt) payload.put("reply_markup",Map.of("remove_keyboard",true));
+            if(removeKeyboard) payload.put("reply_markup",Map.of("remove_keyboard",true));
             if (replyToTelegramId != null) {
                 payload.put("reply_to_message_id", replyToTelegramId);
             }
@@ -332,6 +349,7 @@ public class DialogReplyTransportService {
                 .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(payload)))
                 .build();
             if (sendGuard==null || !sendGuard.getAsBoolean()) return scopeDenied();
+            RuntimeLeaseGuard.check();
             HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
             if (!receipt && shouldRetryTelegramTextDirectly(channel, response)) {
                 log.warn(
@@ -429,6 +447,7 @@ public class DialogReplyTransportService {
                 .POST(HttpRequest.BodyPublishers.ofString(query, StandardCharsets.UTF_8))
                 .build();
             if (sendGuard==null || !sendGuard.getAsBoolean()) return scopeDenied();
+            RuntimeLeaseGuard.check();
             HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             return resolveVkTransportResult(response, elapsedMillis(startedAtNs));
         } catch (HttpTimeoutException ex) {
@@ -466,6 +485,9 @@ public class DialogReplyTransportService {
                                                     Long userId,
                                                     String text,
                                                     Long replyToTelegramId,BooleanSupplier sendGuard) {
+        return sendMaxText(channel,userId,text,replyToTelegramId,sendGuard,false);
+    }
+    private DialogReplyTransportResult sendMaxText(Channel channel,Long userId,String text,Long replyToTelegramId,BooleanSupplier sendGuard,boolean supportChat){
         if (userId == null || !StringUtils.hasText(text)) {
             return DialogReplyTransportResult.failure(
                 "Некорректные параметры отправки в MAX.",
@@ -486,13 +508,14 @@ public class DialogReplyTransportService {
             appendMaxReplyLink(requestBody, replyToTelegramId);
             HttpClient client = integrationNetworkService.createChannelHttpClient(textNetworkCopy(channel), GENERIC_PROVIDER_REQUEST_TIMEOUT);
             HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(DEFAULT_MAX_API_ROOT_URLS.get(0) + "/messages?user_id=" + userId))
+                .uri(URI.create(DEFAULT_MAX_API_ROOT_URLS.get(0) + "/messages?"+(supportChat?"chat_id=":"user_id=") + userId))
                 .timeout(GENERIC_PROVIDER_REQUEST_TIMEOUT)
                 .header("Authorization", channel.getToken())
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(requestBody), StandardCharsets.UTF_8))
                 .build();
             if (sendGuard==null || !sendGuard.getAsBoolean()) return scopeDenied();
+            RuntimeLeaseGuard.check();
             HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             return resolveMaxTransportResult(
                 response,
@@ -667,6 +690,7 @@ public class DialogReplyTransportService {
                 .POST(HttpRequest.BodyPublishers.ofFile(multipartFile))
                 .build();
             if(sendGuard==null||!sendGuard.getAsBoolean())return scopeDenied();
+            RuntimeLeaseGuard.check();
             HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() / 100 != 2 || isTelegramApiFailure(response.body())) {
                 logTelegramMediaApiError(method, response.statusCode(), userId, originalName, sanitizedFilename, contentType, fileSize, response.body());
@@ -821,6 +845,7 @@ public class DialogReplyTransportService {
                 .timeout(GENERIC_PROVIDER_REQUEST_TIMEOUT)
                 .header("Authorization", token)
                 .POST(HttpRequest.BodyPublishers.noBody()).build();
+            com.example.panel.service.RuntimeLeaseGuard.check();
             return requireMaxUploadResponse(client.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8)));
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
@@ -849,6 +874,7 @@ public class DialogReplyTransportService {
                 .header("Authorization", token)
                 .header("Content-Type", "multipart/form-data; boundary=" + MULTIPART_BOUNDARY)
                 .POST(HttpRequest.BodyPublishers.ofFile(multipartFile)).build();
+            com.example.panel.service.RuntimeLeaseGuard.check();
             return requireMaxUploadResponse(client.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8)));
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
@@ -1063,6 +1089,7 @@ public class DialogReplyTransportService {
                         .header("Content-Type", "application/json")
                         .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(requestBody), StandardCharsets.UTF_8))
                         .build();
+                    com.example.panel.service.RuntimeLeaseGuard.check();
                     response = client.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
                 } catch (IOException ex) {
                     lastFailure = failureForException(

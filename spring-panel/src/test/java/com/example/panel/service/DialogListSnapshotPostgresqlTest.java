@@ -60,7 +60,7 @@ class DialogListSnapshotPostgresqlTest {
                     user_id BIGINT NOT NULL, ticket_id VARCHAR(255) NOT NULL,
                     channel_id BIGINT, status TEXT DEFAULT 'pending',
                     resolved_by TEXT, resolved_at TIMESTAMPTZ,
-                    ticket_public_id TEXT, business_id BIGINT,
+                    ticket_public_id TEXT, business_id BIGINT, business_categories JSONB NOT NULL DEFAULT '[]'::jsonb,
                     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
                     PRIMARY KEY(user_id, ticket_id), UNIQUE(ticket_id, channel_id))
                 """);

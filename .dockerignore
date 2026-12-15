@@ -26,3 +26,8 @@ spring-panel/db-backup-*
 spring-panel/recovery-*
 spring-panel/.tmp*
 java-bot/.m2
+
+# Only an explicitly verified bundle can enter the runtime build.
+.release/*
+!.release/verified/
+!.release/verified/**

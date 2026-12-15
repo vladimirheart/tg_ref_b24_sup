@@ -27,6 +27,7 @@ public class NotionAttachmentDownloader {
         URI uri = URI.create(raw);
         for (int redirect = 0; redirect <= 5; redirect++) {
             validate(uri);
+            com.example.panel.service.RuntimeLeaseGuard.check();
             HttpResponse<InputStream> response = http.send(HttpRequest.newBuilder(uri).GET()
                     .timeout(Duration.ofSeconds(45)).build(), HttpResponse.BodyHandlers.ofInputStream());
             int status = response.statusCode();

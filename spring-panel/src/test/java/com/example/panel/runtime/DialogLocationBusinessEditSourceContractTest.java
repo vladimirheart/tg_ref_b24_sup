@@ -39,14 +39,17 @@ class DialogLocationBusinessEditSourceContractTest {
                 .contains("id=\"dialogDetailsLocationBusinessBtn\"")
                 .contains("id=\"dialogLocationBusinessModal\"")
                 .contains("id=\"dialogLocationBusinessBusiness\"")
-                .contains("dialogs-business-selection-runtime.js(v='20261116-01-293-r1')")
+                .contains("dialogs-business-selection-runtime.js(v='20261209-settings-359')")
                 .doesNotContain("dialogs-location-business-runtime.js");
 
         assertThat(runtime)
-                .contains("fetch('/api/unresolved-scope/businesses'")
+                .contains("api.request('/api/unresolved-scope/businesses')")
                 .contains("/api/unresolved-scope/tickets/")
-                .contains("requestOptions('POST'")
-                .contains("scopeKind !== 'UNRESOLVED'")
-                .contains("window.location.assign(managementUrl);");
+                .contains("/api/operator-dialogs/")
+                .contains("api.matches(payload.owner, row())")
+                .contains("businessTargetId: target")
+                .contains("{ businessId: Number(target) }")
+                .contains("['BUSINESS', 'UNRESOLVED'].includes(c.scopeKind)")
+                .contains("window.location.reload();");
     }
 }

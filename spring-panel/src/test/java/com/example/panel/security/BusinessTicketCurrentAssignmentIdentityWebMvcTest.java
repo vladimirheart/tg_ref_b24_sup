@@ -69,6 +69,7 @@ class BusinessTicketCurrentAssignmentIdentityWebMvcTest {
         jdbc.update("INSERT INTO business_ticket_assignment_events(ticket_user_id,ticket_id,ticket_public_id,business_id,revision,assignee_user_id,assignee,actor_user_id,actor,action) VALUES(9007199254740993,?,?,11,1,9223372036854775807,' target ',2,'private actor','assign')",RAW,PUBLIC);
     }
     private MockHttpSession login(String name) throws Exception {
+        jdbc.execute("TRUNCATE public_auth_rate_limits,public_auth_events");
         var page=mvc.perform(get("/login")).andExpect(status().isOk()).andReturn();
         var cookie=page.getResponse().getCookie("XSRF-TOKEN");assertThat(cookie).isNotNull();
         var matcher=Pattern.compile("name=\"_csrf\"[^>]*value=\"([^\"]+)\"").matcher(page.getResponse().getContentAsString());
@@ -93,7 +94,7 @@ class BusinessTicketCurrentAssignmentIdentityWebMvcTest {
     void revokedAccountSessionsCannotReadCurrentAssignment(String mode) throws Exception {
         var session=login(" viewer ");
         switch(mode){case "disabled"->jdbc.update("UPDATE users SET enabled=FALSE WHERE id=2");case "blocked"->jdbc.update("UPDATE users SET is_blocked=TRUE WHERE id=2");case "deleted"->jdbc.update("DELETE FROM users WHERE id=2");default->jdbc.update("UPDATE users SET username='renamed' WHERE id=2");}
-        mvc.perform(get(PATH).session(session)).andExpect(redirectedUrl("http://localhost/login"));
+        mvc.perform(get(PATH).session(session)).andExpect(redirectedUrl("/login"));
     }
     @Test void businessRevokeDoesNotReuseAnOldAuthenticatedSession() throws Exception {
         var session=login(" viewer ");jdbc.update("UPDATE business_memberships SET is_active=FALSE WHERE user_id=2");
@@ -127,6 +128,6 @@ class BusinessTicketCurrentAssignmentIdentityWebMvcTest {
     @Test void disabledFoundationHidesTheEndpointAndAnonymousIsNotAdmitted() throws Exception {
         flags.getFoundation().setEnabled(false);
         mvc.perform(get(PATH).session(login(" viewer "))).andExpect(status().isNotFound());
-        mvc.perform(get(PATH)).andExpect(redirectedUrl("http://localhost/login"));
+        mvc.perform(get(PATH)).andExpect(redirectedUrl("/login"));
     }
 }

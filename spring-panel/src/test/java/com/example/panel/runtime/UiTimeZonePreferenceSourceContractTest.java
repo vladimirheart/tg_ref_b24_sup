@@ -31,7 +31,7 @@ class UiTimeZonePreferenceSourceContractTest {
             .contains("fallback: 'UTC'");
 
         assertThat(head)
-            .contains("ui-preferences.js(v='20261006-legacy-editor-removal-r1')")
+            .contains("ui-preferences.js(v='20261119-refined-r1')")
             .contains("ui-time.js(v='20261002-01-278-timezone-r10')");
 
         assertThat(timeRuntime)

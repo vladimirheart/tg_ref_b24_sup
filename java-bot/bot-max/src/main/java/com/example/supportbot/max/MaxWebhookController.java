@@ -159,6 +159,7 @@ public class MaxWebhookController {
     }
 
     private ResponseEntity<Map<String, Object>> handleUpdateOnce(JsonNode update, String secret) {
+        try(var pipelineTiming378=com.example.supportbot.service.BotStageTimer.update("max")){
         if (!properties.isEnabled()) {
             return ResponseEntity.ok(Map.of("ok", true, "ignored", "max-bot-disabled"));
         }
@@ -478,6 +479,8 @@ public class MaxWebhookController {
         } catch (RuntimeException ex) {
             webhookDeliveryGuardService.release(claim);
             throw ex;
+        }
+
         }
     }
 
@@ -815,6 +818,7 @@ public class MaxWebhookController {
         QuestionnaireScope scope = session.scope() != null
                 ? session.scope().resolveQuestionnaireBusiness(attributes)
                 : null;
+        var registrationNotice=session.selectedBusiness()?null:ticketService.prepareRegistrationNotice(channel,session.buildSummary(null),null);
         TicketService.TicketCreationResult created = ticketService.createConversationTicket(
                 new ConversationTicketCreationCommand(
                         session.userId(),
@@ -844,7 +848,7 @@ public class MaxWebhookController {
                         scope != null ? scope.questionTemplateId() : null,
                         scope != null ? scope.templateSha256() : null,
                         scope != null ? scope.catalogSha256() : null
-                )
+                ).withRegistrationNotice(registrationNotice)
         );
         if(session.selectedBusiness()) {
             session.markSubmitted(created.ticketId());
@@ -856,6 +860,7 @@ public class MaxWebhookController {
                     providerEventKey);
             return created;
         }
+        if(registrationNotice!=null || session.selectedBusiness() && ticketService.usesParentReceiptDelivery())return created;
         Optional<String> requestNumber = ticketService.awaitClientTicketNumber(created);
         if (!ticketService.usesParentReceiptDelivery()) {
             messagingService.sendToUser(

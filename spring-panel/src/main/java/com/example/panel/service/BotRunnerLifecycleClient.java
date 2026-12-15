@@ -96,6 +96,7 @@ public class BotRunnerLifecycleClient {
 
         HttpResponse<String> response;
         try {
+            com.example.panel.service.RuntimeLeaseGuard.check();
             response = httpClient.send(request.build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();

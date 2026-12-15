@@ -154,7 +154,7 @@ class ScopedIncomingAiPostgresTest {
             assertThat(row.get("ticket_id")).isEqualTo(id);
             assertThat(row.get("ticket_public_id")).isEqualTo(PUBLIC);
             assertThat(row.get("ticket_business_id")).isEqualTo(1L);
-            assertThat(row.get("text").toString()).contains(id, "Вопрос клиента").doesNotContain("private/media-key");
+            assertThat(row.get("text").toString()).contains("без присвоенного номера", "Вопрос клиента").doesNotContain(id,"private/media-key");
             assertThat(row.get("url")).isEqualTo(notices.buildDialogUrl(id));
         });
         assertNoRawEffects();
@@ -333,7 +333,7 @@ class ScopedIncomingAiPostgresTest {
 
         watcher.watch();
 
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM notifications", Integer.class)).isEqualTo(condition.equals("normal") ? 4 : 2);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM notifications", Integer.class)).isEqualTo(condition.equals("normal") ? 2 : 0);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM notifications WHERE text LIKE 'AI-агент%'", Integer.class))
             .isEqualTo(condition.equals("normal") ? 2 : 0);
         assertThat(checkpoint.readLongCursor("ui-event-outbox-watch"))

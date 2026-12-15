@@ -30,11 +30,18 @@ public abstract class PostgresqlIntegrationTestSupport {
 
     @DynamicPropertySource
     static void postgresql(DynamicPropertyRegistry registry) throws IOException {
+        // Distinct Spring contexts must not inherit another suite's accounts/cursors.
+        String schema="panel_context_"+java.util.UUID.randomUUID().toString().replace("-","");
+        try(var connection=java.sql.DriverManager.getConnection(POSTGRES.getJdbcUrl(),POSTGRES.getUsername(),POSTGRES.getPassword());
+            var statement=connection.createStatement()) {
+            statement.execute("CREATE SCHEMA "+schema);
+        } catch(java.sql.SQLException failure) {throw new IOException("Cannot create owned test schema",failure);}
+        String jdbcUrl=POSTGRES.getJdbcUrl()+(POSTGRES.getJdbcUrl().contains("?")?"&":"?")+"currentSchema="+schema;
         Path sharedConfigDir = Files.createTempDirectory("panel-postgresql-shared-config-");
         Path storageDir = Files.createTempDirectory("panel-postgresql-storage-");
 
         registry.add("app.datasource.mode", () -> "postgresql");
-        registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
+        registry.add("spring.datasource.url", () -> jdbcUrl);
         registry.add("spring.datasource.username", POSTGRES::getUsername);
         registry.add("spring.datasource.password", POSTGRES::getPassword);
         registry.add("spring.datasource.driver-class-name", () -> "org.postgresql.Driver");
@@ -47,7 +54,7 @@ public abstract class PostgresqlIntegrationTestSupport {
         registry.add("app.storage.object.required-for-postgresql", () -> "false");
         registry.add("app.coordination.required-for-postgresql", () -> "false");
         registry.add("app.bots.internal-api.token", () -> "01-277-test-internal-bot-api-token");
-        registry.add("app.security.remember-me-key", () -> "01-277-test-remember-me-key");
+        registry.add("app.security.remember-me-key", () -> "01-277-test-remember-me-key-0123456789");
         registry.add("app.security.bootstrap-admin.username", () -> "s4_postgresql_test_admin");
         registry.add("app.security.bootstrap-admin.password", () -> "s4-postgresql-test-admin-password");
         registry.add("app.bots.auto-start-enabled", () -> "false");

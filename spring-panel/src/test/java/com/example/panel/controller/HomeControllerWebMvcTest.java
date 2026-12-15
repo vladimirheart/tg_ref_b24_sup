@@ -46,7 +46,7 @@ class HomeControllerWebMvcTest {
         mvc.perform(get("/").with(csrf())).andExpect(status().isOk())
                 .andExpect(view().name("home/index"))
                 .andExpect(content().string(containsString("data-home-pulse")))
-                .andExpect(content().string(containsString("/css/app.css?v=20261023-neutral-ops-r10")))
+                .andExpect(content().string(containsString("/css/app.css?v=20261211-verified-381")))
                 .andExpect(content().string(containsString("href=\"/dialogs\"")))
                 .andExpect(content().string(containsString("data-page-key=\"home\"")))
                 .andExpect(content().string(not(containsString("id=\"dialogsTable\""))));

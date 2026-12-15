@@ -148,6 +148,21 @@ public class DialogLookupReadService {
 
     record MyDialogsPreview(DialogMyDialogs dialogs, Map<String, Long> counts) {}
 
+    record NavigationWindow(int position, int total, DialogListItem previous, DialogListItem next) {}
+
+    NavigationWindow loadNavigationWindow(String operator, String currentTicketId) {
+        var selection = new DialogListPageSql.Selection(DialogListQuery.defaults(), null, false);
+        selection.navigationTicketId = Objects.requireNonNullElse(currentTicketId, "");
+        var items = loadDialogsInternal(operator, null, selection);
+        DialogListItem previous = null, next = null;
+        for (var item : items) {
+            int position = selection.navigationPositions.get(item.ticketId());
+            if (position == selection.page - 1) previous = item;
+            if (position == selection.page + 1) next = item;
+        }
+        return new NavigationWindow(selection.page, Math.toIntExact(selection.total), previous, next);
+    }
+
     MyDialogsPreview loadMyDialogsPreview(String operator, DialogListPageSql.Policy policy) {
         return loadMyDialogsPreview(operator, policy, DialogListQuery.defaults());
     }
@@ -169,20 +184,8 @@ public class DialogLookupReadService {
             String latestMessageOrder = latestMessageOrderSql("m3");
             String latestMessageSnapshotOrder = latestMessageOrderSql("m2");
             String latestHistoryOrder = latestChatHistoryOrderSql("ch");
-            String unreadBoundary = unreadBoundarySql("t");
             String categoriesAggregation = categoriesProjectionSql("t");
-            String lastActivityExpression = """
-                    COALESCE(
-                        (
-                            SELECT timestamp
-                              FROM chat_history ch
-                             WHERE ch.ticket_id = t.ticket_id
-                             ORDER BY %s
-                             LIMIT 1
-                        ),
-                        COALESCE(m.created_at, t.created_at)
-                    )
-                    """.formatted(latestHistoryOrder);
+            String lastActivityExpression = "COALESCE(recent.timestamp, m.created_at, t.created_at)";
             String ratingSelect = feedbackHasTicketId
                     ? """
                        (
@@ -195,6 +198,26 @@ public class DialogLookupReadService {
                        """
                     .formatted(feedbackOrderBy)
                     : "NULL AS rating,";
+            // Share these snapshots across ranking and the bounded final projection.
+            String historyCtes = """
+                    recent_history AS MATERIALIZED (
+                        SELECT DISTINCT ON (ticket_id) ticket_id, sender, timestamp
+                          FROM chat_history ch
+                         ORDER BY ticket_id, %s
+                    ), operator_boundary AS (
+                        SELECT ticket_id, MAX(timestamp) AS last_operator_reply FROM chat_history
+                         WHERE lower(sender) IN ('operator', 'support', 'admin', 'system', 'ai_agent')
+                         GROUP BY ticket_id
+                    ), unread_history AS MATERIALIZED (
+                        SELECT ch.ticket_id, COUNT(*) AS unread_count FROM chat_history ch
+                          LEFT JOIN ticket_responsibles reads ON reads.ticket_id = ch.ticket_id
+                          LEFT JOIN operator_boundary boundary ON boundary.ticket_id = ch.ticket_id
+                         WHERE lower(ch.sender) NOT IN ('operator', 'support', 'admin', 'system', 'ai_agent')
+                           AND (COALESCE(reads.last_read_at, boundary.last_operator_reply) IS NULL
+                                OR ch.timestamp > COALESCE(reads.last_read_at, boundary.last_operator_reply))
+                         GROUP BY ch.ticket_id
+                    )
+                    """.formatted(latestHistoryOrder);
             String sql = """
                     SELECT %s %s AS last_activity, t.ticket_id, t.ticket_public_id, t.business_id,
                            m.group_msg_id AS request_number,
@@ -223,32 +246,15 @@ public class DialogLookupReadService {
                            m.created_time AS created_time,
                            cs.status AS client_status,
                            %s
-                           (
-                               SELECT sender
-                                 FROM chat_history ch
-                                WHERE ch.ticket_id = t.ticket_id
-                                ORDER BY %s
-                                LIMIT 1
-                           ) AS last_sender,
-                           (
-                               SELECT timestamp
-                                 FROM chat_history ch
-                                WHERE ch.ticket_id = t.ticket_id
-                                ORDER BY %s
-                                LIMIT 1
-                           ) AS last_sender_time,
+                           recent.sender AS last_sender,
+                           recent.timestamp AS last_sender_time,
                            %s AS categories,
-                           CASE
-                               WHEN tr.responsible IS NULL OR trim(tr.responsible) = '' OR lower(COALESCE(tr.responsible, '')) = lower(?) THEN (
-                                   SELECT COUNT(*)
-                                     FROM chat_history ch
-                                    WHERE ch.ticket_id = t.ticket_id
-                                      AND lower(ch.sender) NOT IN ('operator', 'support', 'admin', 'system', 'ai_agent')
-                                      AND (%s IS NULL OR ch.timestamp > %s)
-                               )
-                               ELSE 0
-                           END AS unread_count
+                           CASE WHEN tr.responsible IS NULL OR trim(tr.responsible) = ''
+                                      OR lower(COALESCE(tr.responsible, '')) = lower(?)
+                                THEN COALESCE(unread.unread_count, 0) ELSE 0 END AS unread_count
                       FROM tickets t
+                      LEFT JOIN recent_history recent ON recent.ticket_id = t.ticket_id
+                      LEFT JOIN unread_history unread ON unread.ticket_id = t.ticket_id
                       LEFT JOIN messages m ON m.group_msg_id = (
                           SELECT m2.group_msg_id
                             FROM messages m2
@@ -288,19 +294,16 @@ public class DialogLookupReadService {
                            )
                      WHERE t.is_general = FALSE
                        AND %s
-                       AND (SELECT COUNT(*) FROM tickets legacy_ticket
-                            WHERE legacy_ticket.ticket_id = t.ticket_id) = 1
+                       AND NOT EXISTS (SELECT 1 FROM tickets legacy_ticket
+                            WHERE legacy_ticket.ticket_id = t.ticket_id
+                              AND legacy_ticket.user_id IS DISTINCT FROM t.user_id)
                       %s
                     """.formatted(
                     captured==null?"":"t.user_id AS scoped_user_id,t.business_id AS scoped_business_id,t.channel_id AS scoped_channel_id,t.responsibility_revision,",
                     lastActivityExpression,
                     latestMessageOrder,
                     ratingSelect,
-                    latestHistoryOrder,
-                    latestHistoryOrder,
                     categoriesAggregation,
-                    unreadBoundary,
-                    unreadBoundary,
                     latestMessageSnapshotOrder,
                     latestMessageOrder,
                     latestMessageOrder,
@@ -309,10 +312,10 @@ public class DialogLookupReadService {
             );
             Object[] bindings = {currentOperator};
             if (selection != null) {
-                var statement = DialogListPageSql.build(sql, currentOperator, selection);
+                var statement = DialogListPageSql.build(sql, currentOperator, selection, historyCtes);
                 sql = statement.sql();
                 bindings = statement.bindings();
-            }
+            } else sql = "WITH " + historyCtes + "\n" + sql;
             List<DialogListItem> items = jdbcTemplate.query(sql, (rs, rowNum) -> {
                 if (selection != null) {
                     if (selection.myPreview) {
@@ -322,6 +325,9 @@ public class DialogLookupReadService {
                         selection.page = rs.getInt("current_page");
                     }
                     if (rs.getString("ticket_id") == null) return null;
+                    if (selection.navigationTicketId != null) {
+                        selection.navigationPositions.put(rs.getString("ticket_id"), rs.getInt("navigation_position"));
+                    }
                 }
                 var item=new DialogListItem(
                     rs.getString("ticket_id"),
@@ -715,10 +721,13 @@ public class DialogLookupReadService {
         if (comparableCreatedAt == null) {
             return null;
         }
-        String createdAtExpr = comparableTicketCreatedAtSql("t");
+        String createdAtExpr = "COALESCE(message_dates.created_at, t.created_at)";
         String sql = """
                 SELECT COUNT(*)
                   FROM tickets t
+                  LEFT JOIN (SELECT ticket_id, MIN(created_at) AS created_at
+                               FROM messages WHERE created_at IS NOT NULL GROUP BY ticket_id) message_dates
+                    ON message_dates.ticket_id = t.ticket_id
                  WHERE %2$s = ? AND t.is_general = FALSE
                    AND (SELECT COUNT(*) FROM tickets legacy_ticket
                          WHERE legacy_ticket.ticket_id = t.ticket_id) = 1
@@ -808,9 +817,6 @@ public class DialogLookupReadService {
         return date.format(REQUEST_NUMBER_ISO_DATE_FORMAT) + "T" + timePart;
     }
 
-    private String comparableTicketCreatedAtSql(String ticketAlias) {
-        return ticketCreatedAtSql(ticketAlias);
-    }
 
     private String ticketCreatedAtSql(String ticketAlias) {
         return """

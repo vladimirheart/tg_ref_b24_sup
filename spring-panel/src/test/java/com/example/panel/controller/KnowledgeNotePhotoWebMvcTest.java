@@ -40,11 +40,11 @@ class KnowledgeNotePhotoWebMvcTest {
         when(notes.listNotes()).thenReturn(List.of());
         when(articles.listArticles(any())).thenReturn(List.of());
         mvc.perform(get("/knowledge-base/notes").with(user("reader").authorities(() -> "PAGE_KNOWLEDGE_BASE")))
-            .andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("knowledge-notes.js?v=20261124-note-attachments")));
+            .andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("knowledge-notes.js?v=20261210-polish-366")));
         String html=mvc.perform(get("/knowledge-base/notes/new").with(user("reader").authorities(() -> "PAGE_KNOWLEDGE_BASE")))
             .andExpect(status().isOk()).andExpect(view().name("knowledge/note-editor"))
             .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
-        assertThat(html).contains("data-note-photo-input","data-note-body-preview","knowledge-notes.js?v=20261124-note-attachments");
+        assertThat(html).contains("data-note-photo-input","data-note-body-preview","knowledge-notes.js?v=20261210-polish-366");
         Path capture=Path.of("target/298-rendered-note-editor.html");
         Files.createDirectories(capture.getParent()); Files.writeString(capture,html);
     }

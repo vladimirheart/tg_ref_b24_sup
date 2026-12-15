@@ -269,6 +269,7 @@ public class IikoDirectoryService {
             .GET()
             .build();
         try {
+            com.example.panel.service.RuntimeLeaseGuard.check();
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             if (response.statusCode() >= 400) {
                 throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Не удалось получить access_token iiko: HTTP " + response.statusCode());
@@ -305,6 +306,7 @@ public class IikoDirectoryService {
             .GET()
             .build();
         try {
+            com.example.panel.service.RuntimeLeaseGuard.check();
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             JsonNode root = readJson(response.body());
             if (response.statusCode() >= 400) {
@@ -332,6 +334,7 @@ public class IikoDirectoryService {
             .POST(HttpRequest.BodyPublishers.noBody())
             .build();
         try {
+            com.example.panel.service.RuntimeLeaseGuard.check();
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             JsonNode root = readJson(response.body());
             if (response.statusCode() >= 400) {

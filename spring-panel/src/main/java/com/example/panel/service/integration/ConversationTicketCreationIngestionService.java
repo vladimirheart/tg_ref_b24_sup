@@ -90,6 +90,13 @@ public class ConversationTicketCreationIngestionService {
     }
 
     private com.example.panel.service.ClientTicketReceiptService clientReceipts;
+    private com.example.panel.service.RegistrationNoticeService registrationNotices;
+    private com.example.panel.service.RuntimeStageMetrics stageMetrics;
+    @org.springframework.beans.factory.annotation.Autowired(required=false)
+    public void setRegistrationNotices(com.example.panel.service.RegistrationNoticeService service){this.registrationNotices=service;}
+    @org.springframework.beans.factory.annotation.Autowired(required=false)
+    public void setStageMetrics(com.example.panel.service.RuntimeStageMetrics metrics){this.stageMetrics=metrics;}
+
 
     @org.springframework.beans.factory.annotation.Autowired
     public void setClientReceipts(com.example.panel.service.ClientTicketReceiptService receipts) { this.clientReceipts=receipts; }
@@ -98,6 +105,12 @@ public class ConversationTicketCreationIngestionService {
     public void ingest(ConversationTicketCreatedEvent event, String routingKey) {
         if (event == null || !StringUtils.hasText(event.eventId())) {
             return;
+        }
+        if(stageMetrics!=null&&org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive()) {
+            long started=System.nanoTime();
+            org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(new org.springframework.transaction.support.TransactionSynchronization(){
+                public void afterCompletion(int status){stageMetrics.record("registration_apply",event.platform(),status==STATUS_COMMITTED?"committed":"rolled_back",java.time.Duration.ofNanos(System.nanoTime()-started));}
+            });
         }
         if (!inboxService.beginProcessing(
             event.eventId(),
@@ -121,8 +134,10 @@ public class ConversationTicketCreationIngestionService {
     }
 
     private void processEvent(ConversationTicketCreatedEvent event) {
-        if(event.receiptDelivery()!=null && !"PARENT_V1".equals(event.receiptDelivery()))
+        if(event.receiptDelivery()!=null && !java.util.Set.of("PARENT_V1","PARENT_V2").contains(event.receiptDelivery()))
             throw new IllegalStateException("Unsupported client receipt contract");
+        if((event.registrationNotice()!=null)!= "PARENT_V2".equals(event.receiptDelivery()))
+            throw new IllegalStateException("Registration notice requires the explicit V2 contract");
         boolean linkedHistory=event.historyEntries()!=null && event.historyEntries().stream().anyMatch(entry -> entry!=null
             && (entry.sourceLink()!=null || entry.messageType()!=null && entry.messageType().startsWith(MessageSourceLink.HISTORY_PREFIX)));
         if(linkedHistory && (!"max".equals(event.platform()) || !"USER_SELECTION".equals(event.scopeSelectionSource())
@@ -299,9 +314,13 @@ public class ConversationTicketCreationIngestionService {
     }
 
     private void enqueueReceipt(ConversationTicketCreatedEvent event) {
-        if(clientReceipts!=null && "PARENT_V1".equals(event.receiptDelivery())) {
+        if(clientReceipts!=null && java.util.Set.of("PARENT_V1","PARENT_V2").contains(java.util.Objects.toString(event.receiptDelivery(),""))) {
             messageRepository.flush(); ticketRepository.flush();
             clientReceipts.enqueue(event.userId(),event.ticketId(),event.channelId(),event.platform());
+        }
+        if("PARENT_V2".equals(event.receiptDelivery())) {
+            if(clientReceipts==null||registrationNotices==null)throw new IllegalStateException("V2 parent delivery is unavailable");
+            messageRepository.flush();ticketRepository.flush();registrationNotices.enqueue(event);
         }
     }
 

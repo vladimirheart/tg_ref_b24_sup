@@ -56,6 +56,7 @@ First-run bootstrap готовит окружение и локальные Post
 
 ## Контейнерная установка
 
+Сначала подготовить [проверенный bundle](docs/runbooks/verified-release.md).
 После подготовки `.env`, ключей и каталогов:
 
 ```powershell

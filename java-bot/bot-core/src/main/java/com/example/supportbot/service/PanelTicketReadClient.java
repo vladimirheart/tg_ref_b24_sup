@@ -182,7 +182,7 @@ public class PanelTicketReadClient {
         requestHeadersFactory.apply(builder::header, "GET", uri, null, null);
         HttpRequest request = builder.build();
         try {
-            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            HttpResponse<String> response = BotStageTimer.send("ticket_read",httpClient,request);
             if (activeLookup && ((response.statusCode() != 200 && response.statusCode() != 404)
                     || !response.headers().allValues("X-Iguana-Active-Lookup-Version").equals(List.of("1")))) {
                 throw new IllegalStateException("Active ticket lookup did not return a supported completion proof");

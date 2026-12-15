@@ -47,8 +47,8 @@ class SelectedBusinessTicketCreationPostgresTest {
             properties.add("app.storage."+key,()->storage.resolve(key).toString());
         properties.add("app.storage.object.required-for-postgresql",()->"false");
         properties.add("app.coordination.required-for-postgresql",()->"false");
-        properties.add("app.bots.internal-api.token",()->"r144-test-internal-token");
-        properties.add("app.security.remember-me-key",()->"r144-test-remember-key");
+        properties.add("app.bots.internal-api.token",()->"r144-test-internal-token-0123456789");
+        properties.add("app.security.remember-me-key",()->"r144-test-remember-key-0123456789");
         properties.add("app.security.bootstrap-admin.username",()->"r144_test_admin");
         properties.add("app.security.bootstrap-admin.password",()->"r144-test-admin-password");
         properties.add("app.bots.auto-start-enabled",()->"false");
@@ -362,7 +362,7 @@ class SelectedBusinessTicketCreationPostgresTest {
             assertThat(row).containsEntry("questionnaire_version",null).containsEntry("responsibility_revision",0L);
             row.remove("questionnaire_version");row.remove("responsibility_revision");
         }
-        assertThat(upgraded).isEqualTo(original);
+        com.example.panel.support.LegacyColumnSnapshotFixture.assertPreserved(original,upgraded);
     }
     private InboundClientMessageEvent r156Batch(long provider,int size) throws Exception {
         var items=new java.util.ArrayList<InboundClientMessageEvent.MediaItem>();
@@ -470,9 +470,9 @@ class SelectedBusinessTicketCreationPostgresTest {
         try {
             assertThatThrownBy(()->r156Ingest(input)).isInstanceOf(RuntimeException.class);
             assertThat(count("chat_history")).isEqualTo(3);assertThat(count("chat_attachment_metadata")).isEqualTo(3);
-            assertThat(inboxStatus(input.eventId())).isEqualTo("processing");
+            assertThat(inboxStatus(input.eventId())).isEqualTo("failed");
+            assertThat(jdbc.queryForObject("SELECT processed_at FROM integration_inbound_event_inbox WHERE event_id=?",Object.class,input.eventId())).isNull();
         } finally {jdbc.execute("DROP TRIGGER reject_r156_commit ON chat_history");jdbc.execute("DROP FUNCTION reject_r156_commit()");}
-        jdbc.update("UPDATE integration_inbound_event_inbox SET processing_started_at=CURRENT_TIMESTAMP-INTERVAL '16 minutes' WHERE event_id=?",input.eventId());
         r156Ingest(input);assertThat(count("chat_history")).isEqualTo(6);assertThat(inboxStatus(input.eventId())).isEqualTo("processed");
     }
 

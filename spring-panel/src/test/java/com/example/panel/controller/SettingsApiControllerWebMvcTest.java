@@ -53,7 +53,7 @@ class SettingsApiControllerWebMvcTest {
         ));
 
         mockMvc.perform(get("/api/settings/page-data/channels")
-                        .with(user("admin").authorities(() -> "PAGE_SETTINGS")))
+                        .with(user("admin").authorities(() -> "PAGE_SETTINGS", () -> "EDIT_SETTINGS_CHANNELS", () -> "EDIT_SETTINGS_BOT_TEMPLATES")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data.botSettings.active_template_id").value("template-default"))
@@ -66,7 +66,7 @@ class SettingsApiControllerWebMvcTest {
                 .thenReturn(Map.of("ok", true));
 
         mockMvc.perform(post("/api/settings/client-statuses")
-                        .with(user("admin").authorities(() -> "PAGE_SETTINGS"))
+                        .with(user("admin").authorities(() -> "PAGE_SETTINGS", () -> "EDIT_SETTINGS_CHANNELS", () -> "EDIT_SETTINGS_BOT_TEMPLATES"))
                         .with(csrf())
                         .contentType("application/json")
                         .content("""
@@ -88,7 +88,7 @@ class SettingsApiControllerWebMvcTest {
                 ));
 
         mockMvc.perform(post("/api/settings/it-connection-categories/")
-                        .with(user("admin").authorities(() -> "PAGE_SETTINGS"))
+                        .with(user("admin").authorities(() -> "PAGE_SETTINGS", () -> "EDIT_SETTINGS_CHANNELS", () -> "EDIT_SETTINGS_BOT_TEMPLATES"))
                         .with(csrf())
                         .contentType("application/json")
                         .content("""
@@ -110,7 +110,7 @@ class SettingsApiControllerWebMvcTest {
                 ));
 
         mockMvc.perform(post("/api/settings/integration-network/profiles/probe")
-                        .with(user("admin").authorities(() -> "PAGE_SETTINGS"))
+                        .with(user("admin").authorities(() -> "PAGE_SETTINGS", () -> "EDIT_SETTINGS_CHANNELS", () -> "EDIT_SETTINGS_BOT_TEMPLATES"))
                         .with(csrf())
                         .contentType("application/json")
                         .content("""

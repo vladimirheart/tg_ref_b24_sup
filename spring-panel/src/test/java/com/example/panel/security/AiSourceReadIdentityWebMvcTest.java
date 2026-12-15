@@ -51,6 +51,7 @@ class AiSourceReadIdentityWebMvcTest {
         assertThat(new ScopedAiSourceService(jdbc,flags).createKnowledge(11L,auth(7,"caller"),KEY,"PRIVATE Knowledge title","private reviewed answer")).isTrue();
     }
     private MockHttpSession login()throws Exception {
+        jdbc.execute("TRUNCATE public_auth_rate_limits,public_auth_events");
         var page=mvc.perform(get("/login")).andExpect(status().isOk()).andReturn();var cookie=page.getResponse().getCookie("XSRF-TOKEN");assertThat(cookie).isNotNull();
         var token=Pattern.compile("name=\"_csrf\"[^>]*value=\"([^\"]+)\"").matcher(page.getResponse().getContentAsString());assertThat(token.find()).isTrue();
         var signedIn=mvc.perform(post("/login").cookie(cookie).param("_csrf",token.group(1)).param("username","CALLER").param("password",PASSWORD)).andExpect(redirectedUrl("/post-login")).andReturn();var session=(MockHttpSession)signedIn.getRequest().getSession(false);assertThat(session).isNotNull();return session;
@@ -81,7 +82,7 @@ class AiSourceReadIdentityWebMvcTest {
     @ParameterizedTest @MethodSource("gates")
     void anonymousPageAuthorityAndFeatureGateRemainRequired(String gate,String target)throws Exception {
         var session=login();var before=snapshot(jdbc);
-        if(gate.equals("anonymous"))mvc.perform(page(target)).andExpect(redirectedUrl("http://localhost/login"));
+        if(gate.equals("anonymous"))mvc.perform(page(target)).andExpect(redirectedUrl("/login"));
         else if(gate.equals("page")){jdbc.update("DELETE FROM user_authorities WHERE user_id=7");mvc.perform(page(target).session(session)).andExpect(status().isForbidden());}
         else{flags.setUiSelector(false);mvc.perform(page(target).session(session)).andExpect(status().isNotFound());}
         assertThat(mockingDetails(sources).getInvocations()).noneMatch(i->List.of("availableBusinesses","canConfigure","catalog","find","history").contains(i.getMethod().getName()));assertThat(snapshot(jdbc)).isEqualTo(before);

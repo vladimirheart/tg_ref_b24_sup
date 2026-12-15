@@ -1523,14 +1523,14 @@ function restoreIncidentDetailFocus(
       <div class="card-header"><strong>${escapeHtml(info.title)}</strong></div>
       <div class="card-body">
         <p class="small text-muted">${info.historical ? 'Инцидент закрыт или решён. Ниже описана зафиксированная проблема, а не текущее состояние системы.' : incident.signal_type ? 'Результат сохранённой проверки.' : 'Описание, сохранённое автором инцидента.'}</p>
-        ${compactCounters ? '<details class="incident-saved-counters"><summary>Сохранённые счётчики и условия срабатывания</summary>' : ''}
+        ${compactCounters ? '<details class="ui-disclosure-native incident-saved-counters"><summary>Сохранённые счётчики и условия срабатывания</summary>' : ''}
         <p class="incident-explanation-summary incident-multiline">${escapeHtml(info.summary)}</p>
         ${info.meaning?.length ? `<ul class="ps-3">${info.meaning.map(item => `<li class="mb-2">${escapeHtml(item)}</li>`).join('')}</ul>` : ''}
         ${info.impact ? `<div class="mb-3"><strong class="d-block mb-1">На что влияет</strong><p class="mb-0">${escapeHtml(info.impact)}</p></div>` : ''}
         ${info.action ? `<div class="mb-3"><strong class="d-block mb-1">Что проверить</strong><p class="mb-0">${escapeHtml(info.action)}</p></div>` : ''}
         ${info.facts.length ? `<dl class="row mb-0">${info.facts.map(fact => `<dt class="col-sm-7 fw-normal text-muted">${escapeHtml(fact.label)}</dt><dd class="col-sm-5 text-break">${escapeHtml(fact.value)}</dd>`).join('')}</dl>` : ''}
         ${compactCounters ? '</details>' : ''}
-        <details class="mt-3 incident-original-diagnostics"><summary>Технические подробности — исходный текст</summary>
+        <details class="ui-disclosure-native mt-3 incident-original-diagnostics"><summary>Технические подробности — исходный текст</summary>
           <dl class="mt-2 mb-0"><dt>Название источника</dt><dd class="text-break incident-multiline">${escapeHtml(incident.title || '—')}</dd>
           <dt>Исходная причина</dt><dd class="text-break incident-multiline">${escapeHtml(incident.summary || '—')}</dd>
           <dt>Описание источника</dt><dd class="text-break incident-multiline">${escapeHtml(incident.description || '—')}</dd></dl>
@@ -1654,7 +1654,7 @@ function restoreIncidentDetailFocus(
               ${relations.length ? relations.map((relation) => renderKeyValue(({ ticket: 'Диалог', task: 'Задача', object_passport: 'Паспорт объекта', external_object: 'Внешний объект' })[relation.relation_type] || 'Объект', `${relation.relation_label || relation.relation_key}${relation.primary ? ' · основная связь' : ''}`)).join('') : '<div class="text-muted">Связи ещё не добавлены.</div>'}
             </div>
           </section>
-          <details class="card incident-timeline">
+          <details class="ui-disclosure-native card incident-timeline">
             <summary>Хронология (${events.length})</summary>
             <div class="px-3"><button type="button" class="btn btn-sm btn-outline-secondary" id="incidentAddEventButton">Добавить комментарий</button></div>
             <div class="card-body">

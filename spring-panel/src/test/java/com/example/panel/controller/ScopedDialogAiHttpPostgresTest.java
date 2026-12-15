@@ -90,8 +90,8 @@ class ScopedDialogAiHttpPostgresTest {
             registry.add("app.storage."+key,()->storage.resolve(key).toString());
         registry.add("app.storage.object.required-for-postgresql",()->"false");
         registry.add("app.coordination.required-for-postgresql",()->"false");
-        registry.add("app.bots.internal-api.token",()->"r133-test-internal-bot-api-token");
-        registry.add("app.security.remember-me-key",()->"r133-test-remember-me-key");
+        registry.add("app.bots.internal-api.token",()->"r133-test-internal-bot-api-token-0123456789");
+        registry.add("app.security.remember-me-key",()->"r133-test-remember-me-key-0123456789");
         registry.add("app.security.bootstrap-admin.username",()->"r133_test_bootstrap_admin");
         registry.add("app.security.bootstrap-admin.password",()->"r133-test-bootstrap-password");
         registry.add("app.bots.auto-start-enabled",()->"false");
@@ -190,7 +190,7 @@ class ScopedDialogAiHttpPostgresTest {
             }
         }
         // R189 revokes a blocked account before owner lookup; other cases still prove private 404.
-        var denied=state.equals("blocked")?redirectedUrl("http://localhost/login"):status().isNotFound();
+        var denied=state.equals("blocked")?redirectedUrl("/login"):status().isNotFound();
         mvc.perform(auth(get(root),actor,true)).andExpect(denied);
         mvc.perform(auth(memory(UUID.randomUUID().toString()),actor,true).with(csrf())).andExpect(denied);
         if(state.equals("blocked")) {
@@ -251,10 +251,10 @@ class ScopedDialogAiHttpPostgresTest {
             long replacement=account(admin);
             jdbc.update("INSERT INTO business_memberships(user_id,business_id,role_code) VALUES(?,?,'ADMIN')",replacement,business);
         }
-        mvc.perform(read).andExpect(redirectedUrl("http://localhost/login"));
-        mvc.perform(control).andExpect(redirectedUrl("http://localhost/login"));
-        mvc.perform(memory).andExpect(redirectedUrl("http://localhost/login"));
-        mvc.perform(clear).andExpect(redirectedUrl("http://localhost/login"));
+        mvc.perform(read).andExpect(redirectedUrl("/login"));
+        mvc.perform(control).andExpect(redirectedUrl("/login"));
+        mvc.perform(memory).andExpect(redirectedUrl("/login"));
+        mvc.perform(clear).andExpect(redirectedUrl("/login"));
         org.mockito.Mockito.verify(work,org.mockito.Mockito.never()).resolve(eq(publicId),org.mockito.ArgumentMatchers.<org.springframework.security.core.Authentication>any());
         assertNoDialogWrites();
         if(change.endsWith("reuse"))mvc.perform(auth(get(root),admin,true)).andExpect(status().isOk());
@@ -266,10 +266,10 @@ class ScopedDialogAiHttpPostgresTest {
         String name=kind.equals("case-changed")?admin.toUpperCase(java.util.Locale.ROOT):kind.equals("padded")?" "+admin+" ":admin;
         var principal=new com.example.panel.security.PanelUserPrincipal(id,name,"unused",true,granted);
         RequestPostProcessor identity=kind.equals("unbound")?user(admin).authorities(granted):user(principal);
-        mvc.perform(get(root).with(identity)).andExpect(redirectedUrl("http://localhost/login"));
-        mvc.perform(control("").with(identity).with(csrf())).andExpect(redirectedUrl("http://localhost/login"));
-        mvc.perform(memory(UUID.randomUUID().toString()).with(identity).with(csrf())).andExpect(redirectedUrl("http://localhost/login"));
-        mvc.perform(clear(new ScopedDialogAiPersistenceService.CleanupSnapshot("","",0)).with(identity).with(csrf())).andExpect(redirectedUrl("http://localhost/login"));
+        mvc.perform(get(root).with(identity)).andExpect(redirectedUrl("/login"));
+        mvc.perform(control("").with(identity).with(csrf())).andExpect(redirectedUrl("/login"));
+        mvc.perform(memory(UUID.randomUUID().toString()).with(identity).with(csrf())).andExpect(redirectedUrl("/login"));
+        mvc.perform(clear(new ScopedDialogAiPersistenceService.CleanupSnapshot("","",0)).with(identity).with(csrf())).andExpect(redirectedUrl("/login"));
         org.mockito.Mockito.verify(work,org.mockito.Mockito.never()).resolve(eq(publicId),org.mockito.ArgumentMatchers.<org.springframework.security.core.Authentication>any());
         assertNoDialogWrites();
     }
@@ -333,7 +333,7 @@ class ScopedDialogAiHttpPostgresTest {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM ticket_ai_scoped_events WHERE ticket_public_id=?",Long.class,publicId)).isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM ai_scoped_sources WHERE business_id=?",Long.class,business)).isEqualTo(1);
         mvc.perform(post("/logout").cookie(requestCookies).param("_csrf",token)).andExpect(status().is3xxRedirection());
-        mvc.perform(get(root).cookie(sessionCookie)).andExpect(redirectedUrl("http://localhost/login"));
+        mvc.perform(get(root).cookie(sessionCookie)).andExpect(redirectedUrl("/login"));
     }
     @Test void clearHistoryUsesRenderedCsrfConfirmationAndFrozenVersionsWithoutLibraryPage() throws Exception {
         jdbc.update("DELETE FROM user_authorities WHERE user_id=? AND authority='PAGE_KNOWLEDGE_BASE'",adminId);

@@ -335,6 +335,40 @@ class OperatorNotificationWatcherTest {
         return channel;
     }
 
+    @Test
+    void backlogIsProcessedInBoundedResumablePassesWithoutRewindingCursor() {
+        jdbcTemplate.execute("INSERT INTO chat_history(id,ticket_id,sender,message_type,timestamp) SELECT n,'missing-'||n,'user','text',CURRENT_TIMESTAMP FROM generate_series(1,450)n");
+        org.springframework.test.util.ReflectionTestUtils.invokeMethod(watcher,"watchChatHistoryMessages");
+        long cursor=checkpointService.readLongCursor("operator-notification-watch.chat-history").orElseThrow();
+        assertThat(cursor).isBetween(1L,200L);
+        for(int pass=0;cursor<450 && pass<450;pass++) {
+            org.springframework.test.util.ReflectionTestUtils.invokeMethod(watcher,"watchChatHistoryMessages");
+            long next=checkpointService.readLongCursor("operator-notification-watch.chat-history").orElseThrow();
+            assertThat(next).isGreaterThan(cursor).isLessThanOrEqualTo(Math.min(450L,cursor+200));cursor=next;
+        }
+        assertThat(cursor).isEqualTo(450);verifyNoInteractions(dialogAiAssistantService);
+    }
+
+    @Test
+    void freshRequestsAreFilteredBySqlBeforePerTicketAuditOrDelivery() {
+        jdbcTemplate.execute("INSERT INTO tickets(ticket_id,channel_id,status,created_at,user_id) SELECT 'fresh-'||n,7,'open',CURRENT_TIMESTAMP,n FROM generate_series(1,450)n");
+        jdbcTemplate.execute("INSERT INTO chat_history(id,ticket_id,sender,message_type,timestamp) SELECT n,'fresh-'||n,'user','text',CURRENT_TIMESTAMP FROM generate_series(1,450)n");
+        org.springframework.test.util.ReflectionTestUtils.invokeMethod(watcher,"watchFirstResponseOverdue");
+        verifyNoInteractions(dialogAuditService,alertQueueService,notificationService,channelRepository);
+    }
+
+    @Test
+    void overduePagingVisitsTheTailEvenWhenEarlierRecipientsAreUnavailable() {
+        jdbcTemplate.execute("INSERT INTO tickets(ticket_id,channel_id,status,created_at,user_id) SELECT 'overdue-'||n,7,'open',CURRENT_TIMESTAMP-INTERVAL '2 days',n FROM generate_series(1,450)n");
+        jdbcTemplate.execute("INSERT INTO chat_history(id,ticket_id,sender,message_type,timestamp) SELECT n,'overdue-'||n,'user','text',CURRENT_TIMESTAMP-INTERVAL '2 days' FROM generate_series(1,450)n");
+        var visited=new java.util.HashSet<String>();
+        when(dialogAuditService.hasSuccessfulDialogAction(anyString(),eq("first_response_overdue_notification"))).thenAnswer(call->{visited.add(call.getArgument(0));return false;});
+        org.springframework.test.util.ReflectionTestUtils.invokeMethod(watcher,"watchFirstResponseOverdue");
+        assertThat(visited.size()).isBetween(1,200);
+        for(int pass=0;visited.size()<450 && pass<450;pass++)org.springframework.test.util.ReflectionTestUtils.invokeMethod(watcher,"watchFirstResponseOverdue");
+        assertThat(visited).hasSize(450);verifyNoInteractions(alertQueueService,notificationService);
+    }
+
     private void createSchema() {
         jdbcTemplate.execute("""
                 CREATE TABLE chat_history (

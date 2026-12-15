@@ -71,6 +71,7 @@ public class IncidentRouteDeliveryOutboxService {
         List<IncidentRoute> routes = incidentRouteRepository.findByIncidentIdOrderByCreatedAtAscIdAsc(incident.getId());
         int queued = 0;
         for (IncidentRoute route : routes) {
+            com.example.panel.service.RuntimeLeaseGuard.check();
             if (route == null || route.getId() == null) {
                 continue;
             }
@@ -126,6 +127,7 @@ public class IncidentRouteDeliveryOutboxService {
         );
         List<Long> uniqueRouteIds = new ArrayList<>();
         for (Long routeId : routeIds) {
+            com.example.panel.service.RuntimeLeaseGuard.check();
             if (routeId == null || uniqueRouteIds.contains(routeId)) {
                 continue;
             }
@@ -136,6 +138,7 @@ public class IncidentRouteDeliveryOutboxService {
         }
         int queued = 0;
         for (Long routeId : uniqueRouteIds) {
+            com.example.panel.service.RuntimeLeaseGuard.check();
             queued += enqueueRouteReplay(incident, routeId, actor);
         }
         return queued;
@@ -163,6 +166,7 @@ public class IncidentRouteDeliveryOutboxService {
             BATCH_SIZE
         );
         for (String eventId : eventIds) {
+            com.example.panel.service.RuntimeLeaseGuard.check();
             if (!claim(eventId)) {
                 continue;
             }
@@ -228,6 +232,7 @@ public class IncidentRouteDeliveryOutboxService {
         );
         LinkedHashMap<Long, Map<String, Object>> snapshots = new LinkedHashMap<>();
         for (Map<String, Object> row : rows) {
+            com.example.panel.service.RuntimeLeaseGuard.check();
             Long routeId = row.get("route_id") instanceof Number number ? number.longValue() : null;
             if (routeId == null || snapshots.containsKey(routeId)) {
                 continue;

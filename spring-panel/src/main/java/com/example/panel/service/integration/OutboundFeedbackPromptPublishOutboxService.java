@@ -144,6 +144,7 @@ public class OutboundFeedbackPromptPublishOutboxService {
             BATCH_SIZE
         );
         for (String eventId : eventIds) {
+            com.example.panel.service.RuntimeLeaseGuard.check();
             if (!claim(eventId)) {
                 continue;
             }
@@ -268,6 +269,7 @@ public class OutboundFeedbackPromptPublishOutboxService {
             throw new IllegalStateException("Outbound feedback prompt captured pending context is no longer current.");
         }
         CorrelationData correlationData = new CorrelationData(entry.eventId());
+        com.example.panel.service.RuntimeLeaseGuard.check();
         rabbitTemplate.convertAndSend(
             entry.exchangeName(),
             entry.routingKey(),

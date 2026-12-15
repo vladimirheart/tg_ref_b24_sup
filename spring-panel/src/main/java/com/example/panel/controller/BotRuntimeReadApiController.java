@@ -129,6 +129,17 @@ public class BotRuntimeReadApiController {
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Channel not found"));
     }
 
+    private com.example.panel.service.RegistrationNoticeService registrationNotices;
+    @org.springframework.beans.factory.annotation.Autowired(required=false)
+    public void setRegistrationNotices(com.example.panel.service.RegistrationNoticeService service){this.registrationNotices=service;}
+    @GetMapping("/channels/{channelId}/delivery-capabilities")
+    public java.util.Map<String,Object> deliveryCapabilities(HttpServletRequest request,
+        @RequestHeader(name=AUTH_HEADER,required=false) String token,@PathVariable Long channelId){
+        requireAuthorized(request,token);
+        channelService.findChannel(channelId).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND));
+        return java.util.Map.of("channelId",channelId,"registrationNotices",registrationNotices!=null&&registrationNotices.available()?2:1);
+    }
+
     @GetMapping("/channels/{channelId}/runtime-config")
     public BotRuntimeConfigService.RuntimeConfigLookup runtimeConfig(
         HttpServletRequest request,

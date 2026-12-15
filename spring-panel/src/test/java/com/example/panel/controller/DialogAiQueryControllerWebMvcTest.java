@@ -89,7 +89,7 @@ class DialogAiQueryControllerWebMvcTest {
     @ParameterizedTest
     @MethodSource("routes")
     void everyQueryRouteChecksPermissionWithExactTicketId(Route route) throws Exception {
-        when(dialogAuthorizationService.requirePermission(any(), eq("can_reply"), eq(route.action()), eq(TICKET_ID)))
+        when(dialogAuthorizationService.requirePermission(any(), eq(route.suffix().equals("ai-reclassify") || route.suffix().equals("ai-retrieve-debug") ? "can_ai_ticket" : "can_reply"), eq(route.action()), eq(TICKET_ID)))
                 .thenReturn(ResponseEntity.status(403).body(Map.of("success", false, "error", "denied")));
 
         mockMvc.perform(request(route).param("ticketId", TICKET_ID).with(csrf()))
@@ -97,7 +97,7 @@ class DialogAiQueryControllerWebMvcTest {
                 .andExpect(jsonPath("$.error").value("denied"));
 
         verify(dialogAuthorizationService).requirePermission(
-                argThat(auth -> "operator".equals(auth.getName())), eq("can_reply"), eq(route.action()), eq(TICKET_ID));
+                argThat(auth -> "operator".equals(auth.getName())), eq(route.suffix().equals("ai-reclassify") || route.suffix().equals("ai-retrieve-debug") ? "can_ai_ticket" : "can_reply"), eq(route.action()), eq(TICKET_ID));
         verifyNoInteractions(dialogAiOpsService);
     }
 
@@ -125,7 +125,7 @@ class DialogAiQueryControllerWebMvcTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.ticket_id").value(TICKET_ID));
 
-        verify(dialogAuthorizationService).requirePermission(any(), eq("can_reply"), eq(route.action()), eq(TICKET_ID));
+        verify(dialogAuthorizationService).requirePermission(any(), eq(route.suffix().equals("ai-reclassify") || route.suffix().equals("ai-retrieve-debug") ? "can_ai_ticket" : "can_reply"), eq(route.action()), eq(TICKET_ID));
         switch (route.suffix()) {
             case "ai-suggestions" -> verify(dialogAiOpsService).loadSuggestions(TICKET_ID, 5);
             case "ai-control" -> verify(dialogAiOpsService).loadControlState(TICKET_ID);
@@ -170,7 +170,7 @@ class DialogAiQueryControllerWebMvcTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
 
-        verify(dialogAuthorizationService).requirePermission(any(), eq("can_reply"), eq(route.action()), eq(TICKET_ID));
+        verify(dialogAuthorizationService).requirePermission(any(), eq(route.suffix().equals("ai-reclassify") || route.suffix().equals("ai-retrieve-debug") ? "can_ai_ticket" : "can_reply"), eq(route.action()), eq(TICKET_ID));
         switch (route.suffix()) {
             case "ai-suggestions/feedback" -> verify(dialogAiOpsService).recordSuggestionFeedback(
                     TICKET_ID, "accepted", "rag", "Title", "Snippet", "Reply", "memory", "operator");

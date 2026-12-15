@@ -233,6 +233,7 @@ public class SupportBot extends TelegramLongPollingBot {
 
     @Override
     public void onUpdateReceived(Update update) {
+        try(var pipelineTiming378=com.example.supportbot.service.BotStageTimer.update("telegram")){
         Message incoming = update == null ? null : update.getMessage() != null ? update.getMessage() : update.getEditedMessage();
         // External chat membership is not a panel operator identity or a private client session.
         if (!isPrivateClientMessage(incoming)) return;
@@ -255,6 +256,8 @@ public class SupportBot extends TelegramLongPollingBot {
         } catch (RuntimeException | Error ex) {
             webhookDeliveryGuardService.release(claim);
             throw ex;
+        }
+
         }
     }
 
@@ -1808,6 +1811,7 @@ public class SupportBot extends TelegramLongPollingBot {
         QuestionnaireScope scope = session.scope() != null
                 ? session.scope().resolveQuestionnaireBusiness(attributes)
                 : null;
+        var registrationNotice=ticketService.prepareRegistrationNotice(channel,session.buildSummary(null),null);
         TicketService.TicketCreationResult ticket = ticketService.createConversationTicket(
                 new ConversationTicketCreationCommand(
                         session.userId(),
@@ -1836,7 +1840,7 @@ public class SupportBot extends TelegramLongPollingBot {
                         scope != null ? scope.questionTemplateId() : null,
                         scope != null ? scope.templateSha256() : null,
                         scope != null ? scope.catalogSha256() : null
-                )
+                ).withRegistrationNotice(registrationNotice)
         );
         if ("duplicate".equals(ticket.status())) {
             log.info("Skipped duplicate Telegram ticket finalization for user {} event {}",
@@ -1848,6 +1852,7 @@ public class SupportBot extends TelegramLongPollingBot {
                 ticket.ticketId(),
                 session.userId(),
                 session.attachments().size());
+        if(registrationNotice!=null)return;
         String requestNumber = ticketService.awaitClientTicketNumber(ticket).orElse(null);
         String summary = session.buildSummary(requestNumber);
         sendTicketSummaryToOperatorChannel(summary);

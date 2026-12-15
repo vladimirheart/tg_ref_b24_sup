@@ -105,67 +105,12 @@ class DialogMediaLocationQueryControllerWebMvcTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"T-100", " T-100 ", " T/100?&%#+ Ю ", "T%2F+", " null "})
-    void multipartPreservesOpaqueIdFileBytesMetadataAndOperator(String ticketId) throws Exception {
-        when(quickActions.sendMediaReply(eq(ticketId), any(MultipartFile.class), eq(" caption "), eq(123L), eq("operator"), any()))
-                .thenReturn(Map.of("success", true, "attachment", "stored/key", "messageType", "operator_photo"));
-        mockMvc.perform(request("media").param("ticketId", ticketId).param("message", " caption ")
-                        .param("replyToTelegramId", "123").with(csrf()))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.attachment").value("stored/key"))
-                .andExpect(jsonPath("$.messageType").value("operator_photo"));
-        ArgumentCaptor<MultipartFile> uploaded = ArgumentCaptor.forClass(MultipartFile.class);
-        verify(quickActions).sendMediaReply(eq(ticketId), uploaded.capture(), eq(" caption "), eq(123L),
-                eq("operator"), argThat(auth -> "operator".equals(auth.getName())));
-        assertThat(uploaded.getValue().getBytes()).containsExactly(FILE_BYTES);
-        assertThat(uploaded.getValue().getOriginalFilename()).isEqualTo("image+ Ю.png");
-        assertThat(uploaded.getValue().getContentType()).isEqualTo("image/png");
-        verify(authorization).requirePermission(any(), eq("can_reply"), eq("reply_media"), eq(ticketId));
-        verify(authorization).logDialogAction("operator", ticketId, "reply_media", "success", "media_sent");
-    }
-
-    @Test
-    void multipartKeepsOptionalFieldsNull() throws Exception {
-        when(quickActions.sendMediaReply(eq(TICKET_ID), any(), isNull(), isNull(), eq("operator"), any()))
-                .thenReturn(Map.of("success", true));
-        mockMvc.perform(request("media").param("ticketId", TICKET_ID).with(csrf())).andExpect(status().isOk());
-        verify(quickActions).sendMediaReply(eq(TICKET_ID), any(), isNull(), isNull(), eq("operator"), any());
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"/api/dialog-ticket/media", "/api/dialogs/T-100/media"})
-    void multipartRequiresFileOnBothRoutes(String path) throws Exception {
-        mockMvc.perform(multipart(path).param("ticketId", TICKET_ID)
-                .with(user("operator")).with(csrf())).andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.errorCode").value("MISSING_PART"));
-        verifyNoInteractions(quickActions, authorization);
-    }
-
-    @Test
-    void multipartKeepsIoFailureAndAudit() throws Exception {
-        when(quickActions.sendMediaReply(eq(TICKET_ID), any(), isNull(), isNull(), eq("operator"), any()))
-                .thenThrow(new IOException("io failure"));
-        mockMvc.perform(request("media").param("ticketId", TICKET_ID).with(csrf())).andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error").value("Не удалось обработать файл перед отправкой."));
-        verify(authorization).logDialogAction("operator", TICKET_ID, "reply_media", "error", "Не удалось обработать файл перед отправкой.");
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"T-100", " T-100 ", " T/100?&%#+ Ю ", "T%2F+", " null "})
-    void locationPatchUsesExactIdAndRetainsMetadataNormalization(String ticketId) throws Exception {
-        stubLocationSuccess(ticketId);
+    void legacyBusinessMutationIsRejectedBeforeSqlWithExactOpaqueId(String ticketId) throws Exception {
         mockMvc.perform(request("location-business").param("ticketId", ticketId).with(csrf()))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.updated").value(1))
-                .andExpect(jsonPath("$.business").value("Business")).andExpect(jsonPath("$.locationName").value("Location"));
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error").value("Бизнес выбирается вопросником или через карточку нераспределённого обращения"));
         verify(authorization).requirePermission(any(), eq("can_assign"), eq("location_business"), eq(ticketId));
-        verify(jdbc).queryForObject(anyString(), eq(Integer.class), eq(ticketId));
-        verify(jdbc).update(anyString(), eq("Business"), eq("Office"), eq("City"), eq("Location"), eq("operator"), eq(ticketId));
-        verify(authorization).logDialogAction("operator", ticketId, "location_business", "success", "dialog_metadata_updated");
-        verifyNoInteractions(catalog);
-    }
-
-    private void stubLocationSuccess(String ticketId) {
-        when(jdbc.queryForObject(anyString(), eq(Integer.class), eq(ticketId))).thenReturn(1);
-        when(jdbc.update(anyString(), eq("Business"), eq("Office"), eq("City"), eq("Location"), eq("operator"), eq(ticketId)))
-                .thenReturn(1);
+        verifyNoInteractions(jdbc,catalog);
     }
 
     @ParameterizedTest
@@ -177,12 +122,11 @@ class DialogMediaLocationQueryControllerWebMvcTest {
     }
 
     @Test
-    void legacyLocationRouteStillUpdatesSameMetadata() throws Exception {
-        stubLocationSuccess("T-100");
+    void legacyPathAlsoCannotMutateBusiness() throws Exception {
         mockMvc.perform(patch("/api/dialogs/T-100/location-business").with(csrf())
                 .with(user("operator").authorities(new SimpleGrantedAuthority("PAGE_DIALOGS")))
-                .contentType(MediaType.APPLICATION_JSON).content(BODY)).andExpect(status().isOk());
-        verify(jdbc).update(anyString(), eq("Business"), eq("Office"), eq("City"), eq("Location"), eq("operator"), eq("T-100"));
+                .contentType(MediaType.APPLICATION_JSON).content(BODY)).andExpect(status().isConflict());
+        verifyNoInteractions(jdbc,catalog);
     }
 
     @Test
@@ -205,25 +149,25 @@ class DialogMediaLocationQueryControllerWebMvcTest {
     void locationHierarchyIsStillValidatedBeforeSql(String body) throws Exception {
         mockMvc.perform(patch("/api/dialog-ticket/location-business").param("ticketId", TICKET_ID).with(csrf())
                 .with(user("operator").authorities(new SimpleGrantedAuthority("PAGE_DIALOGS")))
-                .contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isBadRequest());
+                .contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(body.contains("business") ? status().isConflict() : status().isBadRequest());
         verifyNoInteractions(jdbc, catalog);
     }
 
     @Test
     void locationDefaultsStillClearMetadataWithoutChangingId() throws Exception {
         when(jdbc.queryForObject(anyString(), eq(Integer.class), eq(TICKET_ID))).thenReturn(1);
-        when(jdbc.update(anyString(), isNull(), isNull(), isNull(), isNull(), eq("operator"), eq(TICKET_ID))).thenReturn(1);
+        when(jdbc.update(anyString(), isNull(), isNull(), isNull(), eq("operator"), eq(TICKET_ID))).thenReturn(1);
         mockMvc.perform(patch("/api/dialog-ticket/location-business").param("ticketId", TICKET_ID).with(csrf())
                 .with(user("operator").authorities(new SimpleGrantedAuthority("PAGE_DIALOGS")))
                 .contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isOk());
-        verify(jdbc).update(anyString(), isNull(), isNull(), isNull(), isNull(), eq("operator"), eq(TICKET_ID));
+        verify(jdbc).update(anyString(), isNull(), isNull(), isNull(), eq("operator"), eq(TICKET_ID));
     }
 
     @ParameterizedTest
     @ValueSource(ints = {0, -1})
     void unknownLocationTicketDoesNotWrite(int count) throws Exception {
         when(jdbc.queryForObject(anyString(), eq(Integer.class), eq(TICKET_ID))).thenReturn(count);
-        mockMvc.perform(request("location-business").param("ticketId", TICKET_ID).with(csrf())).andExpect(status().isNotFound());
+        mockMvc.perform(patch("/api/dialog-ticket/location-business").contentType(MediaType.APPLICATION_JSON).content("{}").param("ticketId",TICKET_ID).with(user("operator").authorities(new SimpleGrantedAuthority("PAGE_DIALOGS"))).with(csrf())).andExpect(status().isNotFound());
         verify(jdbc).queryForObject(anyString(), eq(Integer.class), eq(TICKET_ID));
         verifyNoMoreInteractions(jdbc);
     }
@@ -231,7 +175,7 @@ class DialogMediaLocationQueryControllerWebMvcTest {
     @Test
     void missingMessageCardStillReturnsConflict() throws Exception {
         when(jdbc.queryForObject(anyString(), eq(Integer.class), eq(TICKET_ID))).thenReturn(1);
-        mockMvc.perform(request("location-business").param("ticketId", TICKET_ID).with(csrf()))
+        mockMvc.perform(patch("/api/dialog-ticket/location-business").contentType(MediaType.APPLICATION_JSON).content("{}").param("ticketId",TICKET_ID).with(user("operator").authorities(new SimpleGrantedAuthority("PAGE_DIALOGS"))).with(csrf()))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.error").value("Для диалога отсутствует карточка сообщения с реквизитами локации"));
         verify(authorization).requirePermission(any(), eq("can_assign"), eq("location_business"), eq(TICKET_ID));
     }

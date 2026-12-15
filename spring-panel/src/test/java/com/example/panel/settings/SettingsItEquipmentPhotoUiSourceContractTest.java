@@ -46,9 +46,9 @@ class SettingsItEquipmentPhotoUiSourceContractTest {
                 .contains("class=\"visually-hidden\" id=\"itEquipmentPhotoEditFile\"");
 
         assertThat(template)
-                .contains("settings.css(v='20261127-modules-330')")
+                .contains("settings.css(v='20261211-verified-381')")
                 .contains("equipment-media-runtime.js?v=20260922-01-272-s7")
-                .contains("settings-it-equipment-runtime.js?v=20261123-equipment-catalog-hierarchy-r2")
+                .contains("settings-it-equipment-runtime.js?v=20261209-settings-359")
                 .contains("settings-page-shell.js?v=20261208-settings-354")
                 .doesNotContain("<div class=\"small text-muted\">Фото сохраняются сразу. Нажмите на превью для просмотра.</div>");
 

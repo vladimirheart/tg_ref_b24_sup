@@ -246,7 +246,7 @@ public class PanelRuntimeConfigClient {
         requestHeadersFactory.apply(builder::header, "GET", uri, null, null);
         HttpRequest request = builder.build();
         try {
-            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            HttpResponse<String> response = BotStageTimer.send("runtime_read",httpClient,request);
             if (response.statusCode() < 200 || response.statusCode() >= 300) {
                 // 409 on the legacy lookup is the existing explicit-selection handshake.
                 if (response.statusCode()==409 && path.endsWith("/runtime-config")) throw unavailable();

@@ -103,7 +103,7 @@ public class IntegrationInboundEventInboxService {
         jdbcTemplate.update("""
                 UPDATE integration_inbound_event_inbox
                    SET status = ?,
-                       processed_at = CURRENT_TIMESTAMP,
+                       processed_at = clock_timestamp(),
                        updated_at = CURRENT_TIMESTAMP,
                        last_error = NULL
                  WHERE event_id = ?

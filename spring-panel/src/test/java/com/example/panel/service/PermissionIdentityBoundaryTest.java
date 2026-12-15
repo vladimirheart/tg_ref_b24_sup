@@ -40,12 +40,13 @@ class PermissionIdentityBoundaryTest {
     }
 
     @ParameterizedTest @ValueSource(strings = {"admin", "ADMIN", "AdMiN"})
-    void establishedUnpaddedAdminCompatibilityIsPreserved(String username) {
+    void legacyAdminNameDoesNotReplaceAnExplicitActionGrant(String username) {
         var actor = authenticated(username);
         assertTrue(permissions.isSuperUser(actor));
         assertFalse(permissions.hasAuthority(actor, "PAGE_SETTINGS"));
         assertTrue(permissions.hasAuthority(authenticated(username, "PAGE_SETTINGS"), "PAGE_SETTINGS"));
-        assertTrue(permissions.hasAuthority(actor, "DIALOG_MACRO_PUBLISH"));
+        assertFalse(permissions.hasAuthority(actor, "DIALOG_MACRO_PUBLISH"));
+        assertTrue(permissions.hasAuthority(authenticated(username,"DIALOG_MACRO_PUBLISH"),"DIALOG_MACRO_PUBLISH"));
         assertTrue(permissions.hasAnyRole(actor, Set.of("SUPERVISOR")));
     }
 

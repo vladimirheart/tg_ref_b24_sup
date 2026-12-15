@@ -223,6 +223,7 @@ public class Bitrix24RestService {
             .POST(HttpRequest.BodyPublishers.ofString(encodeForm(params)))
             .build();
         try {
+            com.example.panel.service.RuntimeLeaseGuard.check();
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             JsonNode root = readJson(response.body());
             if (response.statusCode() >= 400) {

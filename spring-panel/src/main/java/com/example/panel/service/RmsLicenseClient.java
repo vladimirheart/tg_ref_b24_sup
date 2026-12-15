@@ -220,6 +220,7 @@ final class RmsLicenseClient {
             .GET()
             .timeout(Duration.ofMillis(HTTP_TIMEOUT_MS))
             .build();
+        com.example.panel.service.RuntimeLeaseGuard.check();
         HttpResponse<byte[]> response = httpClient.send(request, HttpResponse.BodyHandlers.ofByteArray());
         if (response.statusCode() < 200 || response.statusCode() >= 300) {
             throw new IllegalStateException("HTTP " + response.statusCode() + " для " + url);
@@ -232,6 +233,7 @@ final class RmsLicenseClient {
             .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8))
             .timeout(Duration.ofMillis(HTTP_TIMEOUT_MS));
         headers.forEach(builder::header);
+        com.example.panel.service.RuntimeLeaseGuard.check();
         HttpResponse<byte[]> response = httpClient.send(builder.build(), HttpResponse.BodyHandlers.ofByteArray());
         if (response.statusCode() < 200 || response.statusCode() >= 300) {
             throw new IllegalStateException("HTTP " + response.statusCode() + " для запроса лицензии");

@@ -69,7 +69,8 @@ public class ConversationTicketCreatedPublisher {
             command.questionTemplateId(),
             command.templateSha256(),
             command.catalogSha256(),
-            "PARENT_V1"
+            command.registrationNotice()==null?"PARENT_V1":"PARENT_V2",
+            command.registrationNotice()
         );
         boolean queued = integrationTransportOutboxService.enqueueConversationTicketCreated(event, rabbitProperties);
         if (queued) {

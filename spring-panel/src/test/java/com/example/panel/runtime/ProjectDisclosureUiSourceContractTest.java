@@ -65,7 +65,7 @@ class ProjectDisclosureUiSourceContractTest {
 
     private void inspect(Path path, List<String> offenders) {
         try {
-            String text = Files.readString(path, StandardCharsets.UTF_8).replace("\\r\\n", "\\n");
+            String text = Files.readString(path, StandardCharsets.UTF_8).replace("\r\n", "\n");
             Matcher matcher = DETAILS.matcher(text);
             while (matcher.find()) {
                 String tag = matcher.group();
@@ -80,6 +80,6 @@ class ProjectDisclosureUiSourceContractTest {
     }
 
     private String read(String relativePath) throws IOException {
-        return Files.readString(REPO_ROOT.resolve(relativePath), StandardCharsets.UTF_8).replace("\\r\\n", "\\n");
+        return Files.readString(REPO_ROOT.resolve(relativePath), StandardCharsets.UTF_8).replace("\r\n", "\n");
     }
 }

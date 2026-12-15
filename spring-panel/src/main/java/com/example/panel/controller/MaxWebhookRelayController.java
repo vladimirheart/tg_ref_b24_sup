@@ -61,6 +61,7 @@ public class MaxWebhookRelayController {
         }
 
         try {
+            com.example.panel.service.RuntimeLeaseGuard.check();
             HttpResponse<String> response = httpClient.send(
                 requestBuilder.build(),
                 HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8)

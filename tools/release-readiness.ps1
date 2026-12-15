@@ -1,4 +1,4 @@
-﻿param(
+param(
     [switch]$SkipBuild,
     [switch]$AllowDirty
 )
@@ -195,36 +195,13 @@ if (-not (Test-Path -LiteralPath $sourceLayoutReport -PathType Leaf)) {
 }
 
 if (-not $SkipBuild) {
-    $panelDir = Join-Path $root 'spring-panel'
-    $mvnw = Join-Path $panelDir 'mvnw.cmd'
-    if (-not (Test-Path -LiteralPath $mvnw)) {
-        Fail 'spring-panel\mvnw.cmd missing'
-    } else {
-        $cssBefore = Get-CssSnapshot
-        Push-Location $panelDir
-        try {
-            & $mvnw -q generate-resources
-            if ($LASTEXITCODE -eq 0) { Pass 'Maven generate-resources' } else { Fail 'Maven generate-resources' }
-
-            & $mvnw -q -DskipTests compile
-            if ($LASTEXITCODE -eq 0) { Pass 'Maven compile' } else { Fail 'Maven compile' }
-
-            & $mvnw -q -DskipTests test-compile
-            if ($LASTEXITCODE -eq 0) { Pass 'Maven test-compile' } else { Fail 'Maven test-compile' }
-        }
-        finally {
-            Pop-Location
-        }
-
-        $cssAfter = Get-CssSnapshot
-        $cssStable = $cssBefore.Count -eq $cssAfter.Count
-        foreach ($key in $cssBefore.Keys) {
-            if (-not $cssAfter.ContainsKey($key) -or $cssAfter[$key] -ne $cssBefore[$key]) { $cssStable = $false }
-        }
-        if ($cssStable) { Pass 'Generated CSS is reproducible from the proposed source' } else { Fail 'Generated CSS drift detected' }
-    }
+    $verifiedArgs = @('tools/verified-release.py', 'build')
+    if ($AllowDirty) { $verifiedArgs += '--allow-dirty' }
+    & python @verifiedArgs
+    if ($LASTEXITCODE -eq 0) { Pass 'Full source, mixed load and reproducible artifact proof' }
+    else { Fail 'Full verified release failed' }
 } else {
-    Write-Host '[SKIP] Maven build checks'
+    Write-Host '[SKIP] Intermediate source checks only: no release artifact proof.'
 }
 
 Write-Host ''
@@ -239,11 +216,8 @@ if ($failures.Count -gt 0) {
 }
 
 Write-Host ''
-if (-not $SkipBuild) {
-    & (Join-Path $PSScriptRoot 'audit-regression-377.ps1')
-    if ($LASTEXITCODE -ne 0) { throw 'Audit regression gate failed.' }
-} else {
-    Write-Host '[SKIP] Regression execution: this is an intermediate source check, not release acceptance.'
+if ($SkipBuild) {
+    Write-Host '[INFO] No full build/test acceptance was performed.'
 }
 
 Write-Host 'Release-readiness gate PASSED.'

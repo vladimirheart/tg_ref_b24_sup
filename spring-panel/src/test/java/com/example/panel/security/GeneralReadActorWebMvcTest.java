@@ -50,7 +50,7 @@ class GeneralReadActorWebMvcTest {
         jdbc.update("INSERT INTO user_authorities VALUES(7,'PAGE_DIALOGS')");flags.getFoundation().setEnabled(true);flags.setGeneralTicketQueue(true);reset(storage);
         when(storage.openDialogAttachmentByStorageKey(anyString())).thenAnswer(call->new AttachmentObjectStorageService.StoredBinary(call.getArgument(0),"application/octet-stream",BYTES.length,new ByteArrayInputStream(BYTES)));
     }
-    MockHttpSession login()throws Exception{
+    MockHttpSession login()throws Exception{jdbc.execute("TRUNCATE public_auth_rate_limits,public_auth_events");
         var page=mvc.perform(get("/login")).andExpect(status().isOk()).andReturn();var token=Pattern.compile("name=\"_csrf\"[^>]*value=\"([^\"]+)\"").matcher(page.getResponse().getContentAsString());assertThat(token.find()).isTrue();
         var result=mvc.perform(post("/login").cookie(page.getResponse().getCookie("XSRF-TOKEN")).param("_csrf",token.group(1)).param("username","caller").param("password",PASSWORD)).andExpect(redirectedUrl("/post-login")).andReturn();return (MockHttpSession)result.getRequest().getSession(false);
     }

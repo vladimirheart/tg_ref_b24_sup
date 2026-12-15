@@ -80,7 +80,7 @@ class DashboardOlapBuilderUiSourceContractTest {
         assertThat(html)
                 .contains("decorateReportsCompactControls()")
                 .contains("ui-shortcut-control")
-                .contains("ui-icon-control")
+                .contains("ui-icon-button")
                 .contains("bi-check2")
                 .contains("bi-arrow-counterclockwise")
                 .contains("aria-label=\"Описание отчёта по управляющим\"")

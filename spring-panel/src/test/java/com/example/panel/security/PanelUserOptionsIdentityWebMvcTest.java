@@ -51,9 +51,12 @@ class PanelUserOptionsIdentityWebMvcTest {
     @Configuration(proxyBeanMethods=false)
     @EnableAutoConfiguration(exclude={DataSourceAutoConfiguration.class,FlywayAutoConfiguration.class})
     @Import({SecurityConfig.class,SecurityHeadersFilter.class,MvcConfig.class,RestExceptionHandler.class,PanelUserOptionsController.class,PanelUserRepository.class})
-    static class Application {@Bean(name="usersJdbcTemplate") JdbcTemplate jdbc(){var j=mock(JdbcTemplate.class);when(j.getDataSource()).thenReturn(mock(DataSource.class));return j;}}
+    static class Application {
+        @Bean(name="sharedSystemAccessService") com.example.panel.service.SharedSystemAccessService sharedAccess(JdbcTemplate jdbc){return new com.example.panel.service.SharedSystemAccessService(jdbc);}
+        @Bean(name="usersJdbcTemplate") JdbcTemplate jdbc(){var j=mock(JdbcTemplate.class);when(j.getDataSource()).thenReturn(mock(DataSource.class));return j;}}
     @BeforeEach void setup(){
         rows.clear();privateReads.clear();catalogQueries.clear();authority="PAGE_DIALOGS";unavailable=false;reset(jdbc);when(jdbc.getDataSource()).thenReturn(mock(DataSource.class));
+        PublicAuthRateLimitJdbcFixture.install(jdbc);
         when(jdbc.queryForList(eq("SELECT * FROM users WHERE lower(username) = lower(?) LIMIT 2"),anyString())).thenAnswer(c->rows.values().stream().filter(r->r.get("username")!=null&&r.get("username").toString().equalsIgnoreCase(c.getArgument(1))).limit(2).<Map<String,Object>>map(LinkedHashMap::new).toList());
         when(jdbc.queryForMap(eq("SELECT * FROM users WHERE id = ?"),anyLong())).thenAnswer(c->{var row=rows.get(c.<Long>getArgument(1));if(row==null)throw new EmptyResultDataAccessException(1);return new LinkedHashMap<>(row);});
         when(jdbc.query(eq("SELECT authority FROM user_authorities WHERE user_id = ?"),org.mockito.ArgumentMatchers.<RowMapper<String>>any(),anyLong())).thenAnswer(c->List.of(authority));
@@ -62,6 +65,11 @@ class PanelUserOptionsIdentityWebMvcTest {
             String sql=c.getArgument(0);catalogQueries.add(sql);if(unavailable)throw new DataAccessResourceFailureException("fixture catalog unavailable");
             RowMapper<Object> rowMapper=c.getArgument(1);var output=new ArrayList<Object>();int index=0;
             for(var row:rows.values())output.add(rowMapper.mapRow(result(row),index++));return output;
+        });
+        when(jdbc.queryForObject(contains("SELECT EXISTS (SELECT 1 FROM users account"),eq(Boolean.class),anyLong(),anyString())).thenAnswer(c->{
+            var row=rows.get(c.<Long>getArgument(2));
+            return row!=null&&Objects.equals(row.get("username"),c.getArgument(3))
+                &&Boolean.TRUE.equals(row.get("enabled"))&&!Boolean.TRUE.equals(row.get("is_blocked"));
         });
         account(1,"viewer","zzzz Viewer",true,false);
     }
@@ -90,12 +98,12 @@ class PanelUserOptionsIdentityWebMvcTest {
     @Test void optionLookupDoesNotReadCredentialsOrPrivateProfileColumns() throws Exception {account(7,"subject","Subject",true,false);var result=options(login());assertThat(privateReads).isEmpty();assertThat(catalogQueries).hasSize(1);assertThat(catalogQueries.get(0).toLowerCase(Locale.ROOT)).doesNotContain("select *");assertThat(result).allSatisfy(option->assertThat(option.keySet()).containsExactlyInAnyOrder("value","label"));}
     @Test void displayLabelsAndCaseInsensitiveOrderRemainUnchanged() throws Exception {account(7,"raw"," Alpha",true,false);account(8,"beta","Beta",true,false);account(9,"fallback",null,true,false);assertThat(options(login()).stream().map(row->row.get("label")).toList()).containsExactly(" Alpha · raw","Beta · beta","fallback","zzzz Viewer · viewer");}
     @ParameterizedTest @ValueSource(strings={"PAGE_DIALOGS","PAGE_TASKS","PAGE_OBJECT_PASSPORTS","PAGE_SETTINGS","PAGE_USERS"})
-    void eachExistingPageAuthorityCanReadTheGlobalCatalog(String page) throws Exception {authority=page;assertThat(values(options(login()))).containsExactly("viewer");}
+    void eachExistingPageAuthorityCanReadTheCommonCatalog(String page) throws Exception {authority=page;assertThat(values(options(login()))).containsExactly("viewer");}
     @ParameterizedTest @ValueSource(strings={"ROLE_ADMIN","ROLE_PORTAL_ADMIN","ALL_BUSINESSES","PAGE_KNOWLEDGE_BASE"})
-    void unrelatedOrAdministrativeAuthoritiesDoNotReplaceThePageGate(String page) throws Exception {authority=page;mvc.perform(get(API).session(login())).andExpect(status().isForbidden());assertThat(catalogQueries).isEmpty();}
+    void currentPanelAccountsCanReadTheCommonCatalogWithoutAModuleGrant(String page) throws Exception {authority=page;assertThat(values(options(login()))).containsExactly("viewer");}
     @Test void anonymousCannotReadTheCatalog() throws Exception {mvc.perform(get(API)).andExpect(status().is3xxRedirection());assertThat(catalogQueries).isEmpty();}
     @ParameterizedTest @ValueSource(strings={"disabled","blocked","renamed","deleted"})
     void revokedSessionsCannotReachTheGlobalDirectory(String state) throws Exception {var session=login();switch(state){case "disabled"->rows.get(1L).put("enabled",false);case "blocked"->rows.get(1L).put("is_blocked",true);case "renamed"->rows.get(1L).put("username","changed");default->rows.remove(1L);}mvc.perform(get(API).session(session)).andExpect(status().is3xxRedirection());assertThat(catalogQueries).isEmpty();}
     @Test void aReadFailureCannotFallBackToTheFullUserRepository() throws Exception {var session=login();unavailable=true;mvc.perform(get(API).session(session)).andExpect(status().is5xxServerError()).andExpect(jsonPath("$.success").value(false));assertThat(catalogQueries).hasSize(1);}
-    @Test void aRevokedPageRightIsObservedOnTheNextRead() throws Exception {var session=login();authority="ROLE_USER";mvc.perform(get(API).session(session)).andExpect(status().isForbidden());assertThat(catalogQueries).isEmpty();}
+    @Test void revokingAModuleRightDoesNotRevokeTheCommonPanelRoster() throws Exception {var session=login();authority="ROLE_USER";assertThat(values(options(session))).containsExactly("viewer");}
 }

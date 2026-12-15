@@ -56,7 +56,7 @@ class TaskAnalyticsSourceContractTest {
             .contains("id=\"taskAnalyticsSavedView\"")
             .contains("id=\"taskAnalyticsExportBtn\"")
             .contains("id=\"taskAnalyticsTimeInStatus\"")
-            .contains("tasks-analytics.js?v=20260925-01-274-analytics-r50");
+            .contains("tasks-analytics.js?v=20261210-audit-377");
 
         assertThat(viewRuntime)
             .contains("state.view = ['board', 'analytics'].includes(view) ? view : 'list'")

@@ -239,7 +239,7 @@ class BotRuntimeRootLookupPostgresTest {
         BotRuntimeTicketWriteService.MutationResult invoke(Operation operation) {
             return switch (operation) {
                 case REOPEN -> service.reopenTicket(raw);
-                case RELAY -> service.recordOperatorRelay(raw, "edited", 123L, null, null);
+                case RELAY -> service.recordOperatorRelay(raw, "edited", 123L, null, "operator-r236");
                 case CLIENT_EDIT -> service.markClientMessageEdited(CHANNEL, 123L, "edited");
                 case OPERATOR_EDIT -> service.markOperatorMessageEdited(raw, 123L, "edited", null);
                 case FEEDBACK -> service.storeFeedback(1L, 5);
@@ -267,7 +267,8 @@ class BotRuntimeRootLookupPostgresTest {
                 }
                 case RELAY -> {
                     verify(targets).logOutgoingMessage(new DialogReplyTarget(OWNER, CHANNEL), raw, "edited",
-                            "operator_message", 123L, null, "operator", Long.toString(OWNER));
+                            "operator_message", 123L, null, "operator", "operator-r236");
+                    verify(targets).touchTicketActivity(raw, "operator-r236");
                     verify(ledger).recordObservedSuccess(CHANNEL, raw, OWNER, "operator_runtime", "text", 123L, null);
                 }
                 case CLIENT_EDIT -> {

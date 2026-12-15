@@ -93,14 +93,13 @@ class SupportPanelIntegrationTests extends PostgresqlIntegrationTestSupport {
 
     @Autowired
     private DialogReadService dialogReadService;
+    @Autowired @Qualifier("userDetailsService")
+    private org.springframework.security.core.userdetails.UserDetailsService fixtureIdentities;
+    @org.junit.jupiter.api.AfterEach void clearFixtureActor(){SecurityContextHolder.clearContext();}
 
     @BeforeEach
     void clean() {
-        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
-                "settings-test",
-                "n/a",
-                new ArrayList<>(List.of(new SimpleGrantedAuthority("PAGE_SETTINGS")))
-        ));
+        SecurityContextHolder.clearContext();
         jdbcTemplate.update("DELETE FROM chat_history");
         jdbcTemplate.update("DELETE FROM ticket_participants");
         jdbcTemplate.update("DELETE FROM ticket_active");
@@ -129,6 +128,12 @@ class SupportPanelIntegrationTests extends PostgresqlIntegrationTestSupport {
         sharedConfigService.saveSettings(new LinkedHashMap<>());
         usersJdbcTemplate.update("DELETE FROM user_authorities WHERE user_id IN (SELECT id FROM users WHERE username LIKE 'watcher_%')");
         usersJdbcTemplate.update("DELETE FROM users WHERE username LIKE 'watcher_%'");
+        String admin="fixture-system-admin";
+        jdbcTemplate.update("INSERT INTO users(username,password,enabled,is_blocked) SELECT ?,'fixture',TRUE,FALSE WHERE NOT EXISTS(SELECT 1 FROM users WHERE username=?)",admin,admin);
+        long adminId=jdbcTemplate.queryForObject("SELECT id FROM users WHERE username=?",Long.class,admin);
+        for(String authority:List.of("ROLE_ADMIN","PAGE_SETTINGS","PAGE_TASKS","PAGE_DIALOGS"))
+            jdbcTemplate.update("INSERT INTO user_authorities(user_id,authority) VALUES (?,?) ON CONFLICT DO NOTHING",adminId,authority);
+        com.example.panel.support.BoundPanelActorFixture.controllerActor(fixtureIdentities,admin,"ROLE_ADMIN","PAGE_SETTINGS","PAGE_TASKS","PAGE_DIALOGS");
         operatorNotificationWatcher.initialize();
     }
 
@@ -290,7 +295,7 @@ class SupportPanelIntegrationTests extends PostgresqlIntegrationTestSupport {
     @Test
     void dialogServiceAggregatesStatsAndHistory() {
         jdbcTemplate.update("INSERT INTO channels (id, token, channel_name, is_active, created_at) OVERRIDING SYSTEM VALUE VALUES (1, 'token', 'Demo', TRUE, CURRENT_TIMESTAMP)");
-        jdbcTemplate.update("INSERT INTO tickets (user_id, ticket_id, status, channel_id) VALUES (?,?,?,?)",
+        jdbcTemplate.update("INSERT INTO tickets (ticket_public_id, user_id, ticket_id, status, channel_id) VALUES (md5(random()::text), ?,?,?,?)",
                 1001L, "T-1", "pending", 1);
         jdbcTemplate.update("INSERT INTO messages (group_msg_id, user_id, business, city, location_name, problem, created_at, username, ticket_id, created_date, created_time, client_name, client_status, updated_at, updated_by, channel_id) " +
                         "VALUES (?, ?, ?, ?, ?, ?, CAST(? AS TIMESTAMPTZ), ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, 'tester', ?)",
@@ -323,7 +328,7 @@ class SupportPanelIntegrationTests extends PostgresqlIntegrationTestSupport {
     @Test
     void dialogListIncludesTicketsWithoutMessages() {
         jdbcTemplate.update("INSERT INTO channels (id, token, channel_name, is_active, created_at) OVERRIDING SYSTEM VALUE VALUES (3, 'token-3', 'Fallback', TRUE, CURRENT_TIMESTAMP)");
-        jdbcTemplate.update("INSERT INTO tickets (user_id, ticket_id, status, channel_id, created_at) VALUES (?,?,?,?,CAST(? AS TIMESTAMPTZ))",
+        jdbcTemplate.update("INSERT INTO tickets (ticket_public_id, user_id, ticket_id, status, channel_id, created_at) VALUES (md5(random()::text), ?,?,?,?,CAST(? AS TIMESTAMPTZ))",
                 2002L, "T-NOMSG", "open", 3, "2026-01-01T08:30:00");
 
         DialogSummary summary = dialogService.loadSummary();
@@ -373,25 +378,29 @@ class SupportPanelIntegrationTests extends PostgresqlIntegrationTestSupport {
     }
 
     @Test
-    void notificationServiceMergesDialogRecipientsFromResponsibleAndActiveSources() {
+    void notificationServiceMergesExactRecipientsOnlyForTheCanonicalRawRoot() {
+        insertOperatorUser("watcher_owner");insertOperatorUser("watcher_peer");insertOperatorUser("watcher_active");
+        jdbcTemplate.update("INSERT INTO tickets(user_id,ticket_id,ticket_public_id,is_general) VALUES(910001,'WATCHER-DIALOG-1',md5(random()::text),FALSE)");
+        jdbcTemplate.update("INSERT INTO ticket_participants(ticket_id,username) VALUES('WATCHER-DIALOG-1','watcher_peer')");
         jdbcTemplate.update(
                 "INSERT INTO ticket_responsibles(ticket_id, responsible, assigned_by) VALUES (?, ?, ?)",
                 "WATCHER-DIALOG-1",
-                " watcher_peer ; WATCHER_OWNER, watcher_peer ",
+                "watcher_owner",
                 "dispatcher"
         );
         jdbcTemplate.update(
                 "INSERT INTO ticket_active(ticket_id, user_identity, last_seen) VALUES (?, ?, CURRENT_TIMESTAMP)",
                 "WATCHER-DIALOG-1",
-                " watcher_active "
+                "watcher_active"
         );
 
-        assertThat(notificationService.findDialogRecipients(" WATCHER-DIALOG-1 "))
+        assertThat(notificationService.findDialogRecipients("WATCHER-DIALOG-1"))
                 .isEqualTo(Set.of("watcher_peer", "watcher_owner", "watcher_active"));
+        assertThat(notificationService.findDialogRecipients(" WATCHER-DIALOG-1 ")).isEmpty();
     }
 
     @Test
-    void notificationServiceFallsBackToOperatorsWhenDialogRecipientsMissing() {
+    void missingDialogCannotFallBackToTheGlobalOperatorAudience() {
         insertOperatorUser("watcher_fallback");
         insertOperatorUser("watcher_excluded");
         Set<String> expectedRecipients = notificationService.findAllOperatorRecipients().stream()
@@ -408,17 +417,7 @@ class SupportPanelIntegrationTests extends PostgresqlIntegrationTestSupport {
         List<Map<String, Object>> notifications = jdbcTemplate.queryForList(
                 "SELECT user_identity, text, url, is_read FROM notifications ORDER BY user_identity ASC"
         );
-        assertThat(notifications)
-                .extracting(row -> String.valueOf(row.get("user_identity")))
-                .containsExactlyInAnyOrderElementsOf(expectedRecipients);
-        assertThat(notifications)
-                .extracting(row -> String.valueOf(row.get("text")))
-                .containsOnly("Новый ответ по пустому диалогу");
-        assertThat(notifications)
-                .extracting(row -> String.valueOf(row.get("url")))
-                .containsOnly("/dialogs/MISSING-TICKET");
-        assertThat(notifications)
-                .allSatisfy(row -> assertThat((Boolean) row.get("is_read")).isFalse());
+        assertThat(notifications).isEmpty();
     }
 
     @Test
@@ -446,7 +445,7 @@ class SupportPanelIntegrationTests extends PostgresqlIntegrationTestSupport {
         insertOperatorUser("watcher_followup");
         assertThat(notificationService.findAllOperatorRecipients()).contains("watcher_followup");
         jdbcTemplate.update("INSERT INTO channels (id, token, channel_name, platform, is_active, created_at) OVERRIDING SYSTEM VALUE VALUES (62, 'token62', 'Ops Telegram', 'telegram', TRUE, CURRENT_TIMESTAMP)");
-        jdbcTemplate.update("INSERT INTO tickets (user_id, ticket_id, status, channel_id) VALUES (?,?,?,?)",
+        jdbcTemplate.update("INSERT INTO tickets (ticket_public_id, user_id, ticket_id, status, channel_id) VALUES (md5(random()::text), ?,?,?,?)",
                 910002L, "WATCHER-WEB-2", "open", 62);
         jdbcTemplate.update("INSERT INTO messages (group_msg_id, user_id, problem, created_at, username, ticket_id, created_date, created_time, client_name, channel_id, updated_at, updated_by) " +
                         "VALUES (?, ?, ?, CURRENT_TIMESTAMP, ?, ?, TO_CHAR(CURRENT_DATE, 'YYYY-MM-DD'), TO_CHAR(CURRENT_TIMESTAMP, 'HH24:MI:SS'), ?, ?, CURRENT_TIMESTAMP, ?)",
@@ -477,10 +476,10 @@ class SupportPanelIntegrationTests extends PostgresqlIntegrationTestSupport {
         insertOperatorUser("watcher_new");
 
         jdbcTemplate.update("INSERT INTO channels (id, token, channel_name, platform, is_active, created_at) OVERRIDING SYSTEM VALUE VALUES (64, 'token64', 'Ops Telegram', 'telegram', TRUE, CURRENT_TIMESTAMP)");
-        jdbcTemplate.update("INSERT INTO tickets (user_id, ticket_id, status, channel_id) VALUES (?,?,?,?)",
+        jdbcTemplate.update("INSERT INTO tickets (ticket_public_id, user_id, ticket_id, status, channel_id) VALUES (md5(random()::text), ?,?,?,?)",
                 910064L, "WATCHER-QA-1", "open", 64);
         jdbcTemplate.update("INSERT INTO messages (group_msg_id, user_id, problem, created_at, username, ticket_id, created_date, created_time, client_name, channel_id, updated_at, updated_by) " +
-                        "VALUES (?, ?, ?, CURRENT_TIMESTAMP, ?, ?, TO_CHAR(CURRENT_DATE, 'YYYY-MM-DD'), TO_CHAR(CURRENT_TIMESTAMP, 'HH24:MI:SS'), ?, ?, CURRENT_TIMESTAMP, ?)",
+                        "VALUES (?, ?, ?, CAST('2026-06-05T13:00:00Z' AS TIMESTAMPTZ), ?, ?, '2026-06-05', '13:00:00', ?, ?, CURRENT_TIMESTAMP, ?)",
                 910164L, 910064L, "Нужен runtime continuity", "client_qa", "WATCHER-QA-1", "Клиент QA", 64, "seed");
         jdbcTemplate.update("INSERT INTO chat_history (user_id, sender, message, timestamp, ticket_id, message_type, channel_id, tg_message_id) VALUES (?,?,?,CAST(? AS TIMESTAMPTZ),?,?,?,?)",
                 910064L, "user", "Первое сообщение runtime dialog", OffsetDateTime.now().toString(), "WATCHER-QA-1", "text", 64, 7001L);
@@ -506,14 +505,14 @@ class SupportPanelIntegrationTests extends PostgresqlIntegrationTestSupport {
 
         List<Map<String, Object>> addNotifications = jdbcTemplate.queryForList(
                 "SELECT user_identity, text, url FROM notifications WHERE text = ? ORDER BY user_identity ASC",
-                "К обращению WATCHER-QA-1 подключен оператор watcher_peer"
+                "К обращению №20260605-001 подключен оператор watcher_peer"
         );
         assertThat(addNotifications)
                 .extracting(row -> String.valueOf(row.get("user_identity")))
                 .containsExactly("watcher_observer", "watcher_peer");
         assertThat(addNotifications)
                 .extracting(row -> String.valueOf(row.get("url")))
-                .containsOnly("/dialogs/WATCHER-QA-1");
+                .containsOnly("/dialogs?ticketId=WATCHER-QA-1");
 
         DialogQuickActionService.DialogReassignResult reassignResult =
                 dialogQuickActionService.reassignTicket("WATCHER-QA-1", "watcher_new", "watcher_owner");
@@ -537,14 +536,14 @@ class SupportPanelIntegrationTests extends PostgresqlIntegrationTestSupport {
 
         List<Map<String, Object>> reassignNotifications = jdbcTemplate.queryForList(
                 "SELECT user_identity, text, url FROM notifications WHERE text = ? ORDER BY user_identity ASC",
-                "Обращение WATCHER-QA-1 передано оператору watcher_new"
+                "Обращение №20260605-001 передано оператору watcher_new"
         );
         assertThat(reassignNotifications)
                 .extracting(row -> String.valueOf(row.get("user_identity")))
                 .containsExactly("watcher_new", "watcher_observer", "watcher_peer");
         assertThat(reassignNotifications)
                 .extracting(row -> String.valueOf(row.get("url")))
-                .containsOnly("/dialogs/WATCHER-QA-1");
+                .containsOnly("/dialogs?ticketId=WATCHER-QA-1");
     }
 
     @Test
@@ -554,10 +553,10 @@ class SupportPanelIntegrationTests extends PostgresqlIntegrationTestSupport {
         insertOperatorUser("watcher_observer");
 
         jdbcTemplate.update("INSERT INTO channels (id, token, channel_name, platform, is_active, created_at) OVERRIDING SYSTEM VALUE VALUES (65, 'token65', 'Ops Telegram 2', 'telegram', TRUE, CURRENT_TIMESTAMP)");
-        jdbcTemplate.update("INSERT INTO tickets (user_id, ticket_id, status, channel_id) VALUES (?,?,?,?)",
+        jdbcTemplate.update("INSERT INTO tickets (ticket_public_id, user_id, ticket_id, status, channel_id) VALUES (md5(random()::text), ?,?,?,?)",
                 910065L, "WATCHER-QA-2", "open", 65);
         jdbcTemplate.update("INSERT INTO messages (group_msg_id, user_id, problem, created_at, username, ticket_id, created_date, created_time, client_name, channel_id, updated_at, updated_by) " +
-                        "VALUES (?, ?, ?, CURRENT_TIMESTAMP, ?, ?, TO_CHAR(CURRENT_DATE, 'YYYY-MM-DD'), TO_CHAR(CURRENT_TIMESTAMP, 'HH24:MI:SS'), ?, ?, CURRENT_TIMESTAMP, ?)",
+                        "VALUES (?, ?, ?, CAST('2026-06-05T13:00:00Z' AS TIMESTAMPTZ), ?, ?, '2026-06-05', '13:00:00', ?, ?, CURRENT_TIMESTAMP, ?)",
                 910165L, 910065L, "Нужно исключить участника", "client_qa2", "WATCHER-QA-2", "Клиент QA2", 65, "seed");
         jdbcTemplate.update("INSERT INTO chat_history (user_id, sender, message, timestamp, ticket_id, message_type, channel_id, tg_message_id) VALUES (?,?,?,CAST(? AS TIMESTAMPTZ),?,?,?,?)",
                 910065L, "user", "Сообщение для participant flow", OffsetDateTime.now().toString(), "WATCHER-QA-2", "text", 65, 7002L);
@@ -585,20 +584,20 @@ class SupportPanelIntegrationTests extends PostgresqlIntegrationTestSupport {
 
         List<Map<String, Object>> removeNotifications = jdbcTemplate.queryForList(
                 "SELECT user_identity, text, url FROM notifications WHERE text = ? ORDER BY user_identity ASC",
-                "Из обращения WATCHER-QA-2 исключен оператор watcher_peer"
+                "Из обращения №20260605-001 исключен оператор watcher_peer"
         );
         assertThat(removeNotifications)
                 .extracting(row -> String.valueOf(row.get("user_identity")))
                 .containsExactly("watcher_observer");
         assertThat(removeNotifications)
                 .extracting(row -> String.valueOf(row.get("url")))
-                .containsOnly("/dialogs/WATCHER-QA-2");
+                .containsOnly("/dialogs?ticketId=WATCHER-QA-2");
     }
 
     @Test
     void loadRelatedEventsIncludesWorkflowHistoryFromTaskLinks() {
         jdbcTemplate.update("INSERT INTO channels (id, token, channel_name, is_active, created_at) OVERRIDING SYSTEM VALUE VALUES (3, 'token3', 'Ops', TRUE, CURRENT_TIMESTAMP)");
-        jdbcTemplate.update("INSERT INTO tickets (user_id, ticket_id, status, channel_id) VALUES (?,?,?,?)",
+        jdbcTemplate.update("INSERT INTO tickets (ticket_public_id, user_id, ticket_id, status, channel_id) VALUES (md5(random()::text), ?,?,?,?)",
                 1002L, "T-WF-1", "pending", 3);
         jdbcTemplate.update("INSERT INTO messages (group_msg_id, user_id, business, city, location_name, problem, created_at, username, ticket_id, created_date, created_time, client_name, client_status, updated_at, updated_by, channel_id) " +
                         "VALUES (9102002, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, ?, ?, TO_CHAR(CURRENT_DATE, 'YYYY-MM-DD'), TO_CHAR(CURRENT_TIMESTAMP, 'HH24:MI:SS'), ?, ?, CURRENT_TIMESTAMP, 'tester', ?)",

@@ -61,6 +61,7 @@ class AiSourceReviseIdentityWebMvcTest {
         var matcher=Pattern.compile("name=\"_csrf\"[^>]*value=\"([^\"]+)\"").matcher(page.getResponse().getContentAsString());assertThat(matcher.find()).isTrue();return matcher.group(1);
     }
     private MockHttpSession login()throws Exception {
+        jdbc.execute("TRUNCATE public_auth_rate_limits,public_auth_events");
         var page=mvc.perform(get("/login")).andExpect(status().isOk()).andReturn();var cookie=page.getResponse().getCookie("XSRF-TOKEN");assertThat(cookie).isNotNull();
         var signedIn=mvc.perform(post("/login").cookie(cookie).param("_csrf",token(page)).param("username","CALLER").param("password",PASSWORD)).andExpect(redirectedUrl("/post-login")).andReturn();
         var session=(MockHttpSession)signedIn.getRequest().getSession(false);assertThat(session).isNotNull();var fresh=mvc.perform(get("/login").session(session)).andExpect(status().isOk()).andReturn();csrfCookie=fresh.getResponse().getCookie("XSRF-TOKEN");assertThat(csrfCookie).isNotNull();csrfValue=token(fresh);return session;
@@ -95,7 +96,7 @@ class AiSourceReviseIdentityWebMvcTest {
         var session=login();var before=snapshot(jdbc);
         if(change.equals("page")){jdbc.update("DELETE FROM user_authorities WHERE user_id=7");mvc.perform(signed(session)).andExpect(status().isForbidden());}
         else if(change.equals("csrf"))mvc.perform(command().session(session)).andExpect(redirectedUrl("/error/403"));
-        else if(change.equals("anonymous"))mvc.perform(command().cookie(csrfCookie).param("_csrf",csrfValue)).andExpect(redirectedUrl("http://localhost/login"));
+        else if(change.equals("anonymous"))mvc.perform(command().cookie(csrfCookie).param("_csrf",csrfValue)).andExpect(redirectedUrl("/login"));
         else{flags.setUiSelector(false);mvc.perform(signed(session)).andExpect(status().isNotFound());}
         assertThat(mockingDetails(sources).getInvocations()).noneMatch(i->i.getMethod().getName().equals("reviseExpected"));assertThat(snapshot(jdbc)).isEqualTo(before);
     }

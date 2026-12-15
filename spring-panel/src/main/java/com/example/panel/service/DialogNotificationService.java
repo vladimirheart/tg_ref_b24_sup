@@ -422,6 +422,7 @@ public class DialogNotificationService {
             if (!isDeliveryCurrent(delivery)) {
                 return false;
             }
+            com.example.panel.service.RuntimeLeaseGuard.check();
             HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() / 100 != 2) {
                 log.warn("Telegram notification failed: status {}", response.statusCode());
@@ -459,6 +460,7 @@ public class DialogNotificationService {
             if (!isDeliveryCurrent(delivery)) {
                 return false;
             }
+            com.example.panel.service.RuntimeLeaseGuard.check();
             HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString(java.nio.charset.StandardCharsets.UTF_8));
             return response.statusCode() / 100 == 2 && !response.body().contains("\"error\"");
         } catch (Exception ex) {
@@ -484,6 +486,7 @@ public class DialogNotificationService {
             if (!isDeliveryCurrent(delivery)) {
                 return false;
             }
+            com.example.panel.service.RuntimeLeaseGuard.check();
             HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString(java.nio.charset.StandardCharsets.UTF_8));
             return response.statusCode() / 100 == 2;
         } catch (Exception ex) {

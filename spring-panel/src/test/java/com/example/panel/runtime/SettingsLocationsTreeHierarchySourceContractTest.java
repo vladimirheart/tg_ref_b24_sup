@@ -38,8 +38,8 @@ class SettingsLocationsTreeHierarchySourceContractTest {
             .contains("location-closed-filter");
 
         assertThat(settingsTemplate)
-            .contains("/css/settings.css(v='20261123-equipment-catalog-hierarchy-r1')")
-            .contains("/js/settings-locations-tree-runtime.js?v=20261007-closed-filter-r32");
+            .contains("/css/settings.css(v='20261211-verified-381')")
+            .contains("/js/settings-locations-tree-runtime.js?v=20261209-settings-359");
 
         assertThat(calm)
             .contains("Location hierarchy polish - 2026-10-07 R26")

@@ -119,8 +119,8 @@ class ProfileApiControllerWebMvcTest {
                         .content("""
                                 {
                                   "current_password": "old",
-                                  "new_password": "next",
-                                  "confirm_password": "next"
+                                  "new_password": "fixture-next-password-1234",
+                                  "confirm_password": "fixture-next-password-1234"
                                 }
                                 """))
                 .andExpect(status().isUnauthorized());
@@ -137,8 +137,8 @@ class ProfileApiControllerWebMvcTest {
                         .content("""
                                 {
                                   "current_password": "",
-                                  "new_password": "next",
-                                  "confirm_password": "next"
+                                  "new_password": "fixture-next-password-1234",
+                                  "confirm_password": "fixture-next-password-1234"
                                 }
                                 """))
                 .andExpect(status().isBadRequest())
@@ -173,7 +173,7 @@ class ProfileApiControllerWebMvcTest {
                         .content("""
                                 {
                                   "current_password": "old",
-                                  "new_password": "next",
+                                  "new_password": "fixture-next-password-1234",
                                   "confirm_password": "wrong"
                                 }
                                 """))
@@ -193,8 +193,8 @@ class ProfileApiControllerWebMvcTest {
                         .content("""
                                 {
                                   "current_password": "old",
-                                  "new_password": "next",
-                                  "confirm_password": "next"
+                                  "new_password": "fixture-next-password-1234",
+                                  "confirm_password": "fixture-next-password-1234"
                                 }
                                 """))
                 .andExpect(status().isNotFound())
@@ -215,8 +215,8 @@ class ProfileApiControllerWebMvcTest {
                         .content("""
                                 {
                                   "current_password": "old",
-                                  "new_password": "next",
-                                  "confirm_password": "next"
+                                  "new_password": "fixture-next-password-1234",
+                                  "confirm_password": "fixture-next-password-1234"
                                 }
                                 """))
                 .andExpect(status().isBadRequest())
@@ -229,7 +229,7 @@ class ProfileApiControllerWebMvcTest {
         when(usersJdbcTemplate.queryForList(eq("SELECT * FROM users WHERE id = ?"), eq(42L)))
                 .thenReturn(List.of(Map.of("id", 42L, "username", "operator", "password", "stored-hash")));
         when(passwordEncoder.matches("old", "stored-hash")).thenReturn(true);
-        when(passwordEncoder.encode("next")).thenReturn("hashed-next");
+        when(passwordEncoder.encode("fixture-next-password-1234")).thenReturn("hashed-next");
         when(usersJdbcTemplate.update(anyString(), any(Object[].class))).thenReturn(1);
 
         mockMvc.perform(post("/profile/password")
@@ -239,8 +239,8 @@ class ProfileApiControllerWebMvcTest {
                         .content("""
                                 {
                                   "current_password": "old",
-                                  "new_password": "next",
-                                  "confirm_password": "next"
+                                  "new_password": "fixture-next-password-1234",
+                                  "confirm_password": "fixture-next-password-1234"
                                 }
                                 """))
                 .andExpect(status().isOk())
@@ -261,7 +261,7 @@ class ProfileApiControllerWebMvcTest {
         when(usersJdbcTemplate.queryForList(eq("SELECT * FROM users WHERE id = ?"), eq(42L)))
                 .thenReturn(List.of(Map.of("id", 42L, "username", "operator", "password", "stored-hash", "password_hash", "previous-fallback")));
         when(passwordEncoder.matches("old", "stored-hash")).thenReturn(true);
-        when(passwordEncoder.encode("next")).thenReturn("hashed-next");
+        when(passwordEncoder.encode("fixture-next-password-1234")).thenReturn("hashed-next");
         when(usersJdbcTemplate.update(anyString(), any(Object[].class))).thenReturn(1);
 
         mockMvc.perform(post("/profile/password")
@@ -271,8 +271,8 @@ class ProfileApiControllerWebMvcTest {
                         .content("""
                                 {
                                   "current_password": "old",
-                                  "new_password": "next",
-                                  "confirm_password": "next"
+                                  "new_password": "fixture-next-password-1234",
+                                  "confirm_password": "fixture-next-password-1234"
                                 }
                                 """))
                 .andExpect(status().isOk())

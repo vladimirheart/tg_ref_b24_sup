@@ -38,7 +38,7 @@ public class PanelOutboundSenderAuthorizationClient {
             var builder = HttpRequest.newBuilder(uri).timeout(properties.getRequestTimeout())
                 .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8));
             headers.apply(builder::header, "POST", uri, body, null);
-            var response = http.send(builder.build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            var response = BotStageTimer.send("sender_admission",http,builder.build());
             if (response.statusCode() != 200) throw new IllegalStateException("Sender authorization API returned status " + response.statusCode());
             var decision = mapper.readTree(response.body());
             if (decision == null || !decision.isObject() || !decision.path("allowed").isBoolean()

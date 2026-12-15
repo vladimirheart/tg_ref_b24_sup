@@ -34,7 +34,7 @@
       const browser = agent.match(/(Edg)\/([\d.]+)/) || agent.match(/(Firefox)\/([\d.]+)/) || agent.match(/(Chrome)\/([\d.]+)/) || agent.match(/(Version)\/([\d.]+)/);
       const os = /Android/.test(agent) ? 'Android' : /iPhone|iPad/.test(agent) ? 'iOS' : /Windows/.test(agent) ? 'Windows' : /Macintosh/.test(agent) ? 'macOS' : /Linux/.test(agent) ? 'Linux' : '';
       const description = browser ? `${({ Edg: 'Edge', Version: 'Safari' })[browser[1]] || browser[1]} ${browser[2]}${os ? ' · ' + os : ''}` : os;
-      return `<details class="mt-3"><summary>Технические сведения</summary><dl class="row small mt-2 mb-0">
+      return `<details class="ui-disclosure-native mt-3"><summary>Технические сведения</summary><dl class="row small mt-2 mb-0">
         <dt class="col-sm-3">IP источника</dt><dd class="col-sm-9 text-break">${esc(item.requested_by_ip || '—')}</dd>
         <dt class="col-sm-3">Адрес соединения</dt><dd class="col-sm-9 text-break">${esc(item.connection_ip || '—')}</dd>
         <dt class="col-sm-3">Браузер / ОС</dt><dd class="col-sm-9 text-break">${esc(description || 'Не определены')}<div class="text-muted">${esc(agent || 'User-Agent отсутствует')}</div><div class="text-muted">Данные клиента; не подтверждают личность.</div></dd>

@@ -393,7 +393,7 @@ class AuthManagementApiControllerWebMvcTest {
                 .content("""
                     {
                       "username": "existing",
-                      "password": "secret"
+                      "password": "fixture-secret-1234"
                     }
                     """))
             .andExpect(status().isOk())
@@ -433,7 +433,7 @@ class AuthManagementApiControllerWebMvcTest {
                 .content("""
                     {
                       "username": "fresh",
-                      "password": "secret"
+                      "password": "fixture-secret-1234"
                     }
                     """))
             .andExpect(status().isOk())
@@ -446,7 +446,7 @@ class AuthManagementApiControllerWebMvcTest {
         when(permissionService.isSuperUser(any())).thenReturn(true);
         when(usersJdbcTemplate.queryForObject(startsWith("SELECT COUNT(*) FROM users"), eq(Integer.class), eq("fresh")))
             .thenReturn(0);
-        when(passwordEncoder.encode("secret")).thenReturn("hashed-secret");
+        when(passwordEncoder.encode("fixture-secret-1234")).thenReturn("hashed-secret");
 
         mockMvc.perform(post("/api/users")
                 .with(user("admin").authorities(() -> "PAGE_SETTINGS", () -> "ROLE_ADMIN"))
@@ -455,7 +455,7 @@ class AuthManagementApiControllerWebMvcTest {
                 .content("""
                     {
                       "username": "fresh",
-                      "password": "secret"
+                      "password": "fixture-secret-1234"
                     }
                     """))
             .andExpect(status().isOk())
@@ -469,7 +469,7 @@ class AuthManagementApiControllerWebMvcTest {
         when(permissionService.isSuperUser(any())).thenReturn(true);
         when(usersJdbcTemplate.queryForObject(startsWith("SELECT COUNT(*) FROM users"), eq(Integer.class), eq("fresh-slash")))
             .thenReturn(0);
-        when(passwordEncoder.encode("secret")).thenReturn("hashed-secret");
+        when(passwordEncoder.encode("fixture-secret-1234")).thenReturn("hashed-secret");
 
         mockMvc.perform(post("/api/users/")
                 .with(user("admin").authorities(() -> "PAGE_SETTINGS", () -> "ROLE_ADMIN"))
@@ -478,7 +478,7 @@ class AuthManagementApiControllerWebMvcTest {
                 .content("""
                     {
                       "username": "fresh-slash",
-                      "password": "secret"
+                      "password": "fixture-secret-1234"
                     }
                     """))
             .andExpect(status().isOk())
@@ -493,7 +493,7 @@ class AuthManagementApiControllerWebMvcTest {
         ));
         when(usersJdbcTemplate.queryForObject(startsWith("SELECT COUNT(*) FROM users"), eq(Integer.class), eq("fresh")))
             .thenReturn(0);
-        when(passwordEncoder.encode("secret")).thenReturn("hashed-secret");
+        when(passwordEncoder.encode("fixture-secret-1234")).thenReturn("hashed-secret");
 
         mockMvc.perform(post("/api/users")
                 .with(user("admin").authorities(() -> "PAGE_SETTINGS", () -> "ROLE_ADMIN"))
@@ -502,7 +502,7 @@ class AuthManagementApiControllerWebMvcTest {
                 .content("""
                     {
                       "username": "fresh",
-                      "password": "secret",
+                      "password": "fixture-secret-1234",
                       "full_name": "Fresh User",
                       "email": "fresh@example.com",
                       "department": "Support",
@@ -544,7 +544,7 @@ class AuthManagementApiControllerWebMvcTest {
     @Test
     void updateUserPersistsBlockAndPasswordChanges() throws Exception {
         when(permissionService.isSuperUser(any())).thenReturn(true);
-        when(passwordEncoder.encode("next-secret")).thenReturn("hashed-next-secret");
+        when(passwordEncoder.encode("fixture-next-secret-1234")).thenReturn("hashed-next-secret");
         ReflectionTestUtils.setField(controller, "userColumns", Set.of("password", "is_blocked"));
 
         mockMvc.perform(patch("/api/users/7")
@@ -553,7 +553,7 @@ class AuthManagementApiControllerWebMvcTest {
                 .contentType("application/json")
                 .content("""
                     {
-                      "password": "next-secret",
+                      "password": "fixture-next-secret-1234",
                       "is_blocked": true
                     }
                     """))
@@ -595,7 +595,7 @@ class AuthManagementApiControllerWebMvcTest {
     @Test
     void updateUserPersistsPasswordHashWhenColumnExists() throws Exception {
         when(permissionService.isSuperUser(any())).thenReturn(true);
-        when(passwordEncoder.encode("next-secret")).thenReturn("hashed-next-secret");
+        when(passwordEncoder.encode("fixture-next-secret-1234")).thenReturn("hashed-next-secret");
         ReflectionTestUtils.setField(controller, "userColumns", Set.of("password", "password_hash"));
 
         mockMvc.perform(patch("/api/users/7")
@@ -604,7 +604,7 @@ class AuthManagementApiControllerWebMvcTest {
                 .contentType("application/json")
                 .content("""
                     {
-                      "password": "next-secret"
+                      "password": "fixture-next-secret-1234"
                     }
                     """))
             .andExpect(status().isOk())
@@ -733,7 +733,7 @@ class AuthManagementApiControllerWebMvcTest {
         ReflectionTestUtils.setField(controller, "userColumns", Set.of("username", "password", "password_hash"));
         when(usersJdbcTemplate.queryForObject(startsWith("SELECT COUNT(*) FROM users"), eq(Integer.class), eq("fresh")))
             .thenReturn(0);
-        when(passwordEncoder.encode("secret")).thenReturn("hashed-secret");
+        when(passwordEncoder.encode("fixture-secret-1234")).thenReturn("hashed-secret");
 
         mockMvc.perform(post("/api/users")
                 .with(user("admin").authorities(() -> "PAGE_SETTINGS", () -> "ROLE_ADMIN"))
@@ -742,7 +742,7 @@ class AuthManagementApiControllerWebMvcTest {
                 .content("""
                     {
                       "username": "fresh",
-                      "password": "secret"
+                      "password": "fixture-secret-1234"
                     }
                     """))
             .andExpect(status().isOk())
@@ -762,7 +762,7 @@ class AuthManagementApiControllerWebMvcTest {
         ReflectionTestUtils.setField(controller, "userColumns", Set.of("username", "password", "enabled", "registration_date"));
         when(usersJdbcTemplate.queryForObject(startsWith("SELECT COUNT(*) FROM users"), eq(Integer.class), eq("fresh")))
             .thenReturn(0);
-        when(passwordEncoder.encode("secret")).thenReturn("hashed-secret");
+        when(passwordEncoder.encode("fixture-secret-1234")).thenReturn("hashed-secret");
 
         mockMvc.perform(post("/api/users")
                 .with(user("admin").authorities(() -> "PAGE_SETTINGS", () -> "ROLE_ADMIN"))
@@ -771,7 +771,7 @@ class AuthManagementApiControllerWebMvcTest {
                 .content("""
                     {
                       "username": "fresh",
-                      "password": "secret"
+                      "password": "fixture-secret-1234"
                     }
                     """))
             .andExpect(status().isOk())

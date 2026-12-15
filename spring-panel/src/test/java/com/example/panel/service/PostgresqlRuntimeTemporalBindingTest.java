@@ -24,7 +24,8 @@ class PostgresqlRuntimeTemporalBindingTest {
         service.append("client_message_edited", "T-1", 1L, "edited", null, null, null);
 
         SqlCall call = jdbc.lastCall();
-        assertThat(call.args()).hasSize(9);
+        assertThat(call.args()).hasSize(10);
+        assertThat(call.args()[9]).isEqualTo("T-1");
         assertThat(call.args()[8]).isInstanceOf(OffsetDateTime.class);
     }
 

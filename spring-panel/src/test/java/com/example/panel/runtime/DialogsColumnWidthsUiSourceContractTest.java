@@ -45,9 +45,9 @@ class DialogsColumnWidthsUiSourceContractTest {
             .contains(".dialog-table th[data-column-key] > .resize-handle")
             .contains("cursor: col-resize");
         assertThat(template)
-            .contains("app.css(v='20261119-refined-r1')")
+            .contains("app.css(v='20261211-verified-381')")
             .contains("dialogsAssetVersion='20261118-dialog-reply-delivery'")
-            .contains("dialogs.js(v=${dialogsAssetVersion})");
+            .contains("dialogs.js(v='20261209-settings-359')");
         assertThat(settings)
             .contains("row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3 settings-tiles")
             .doesNotContain("settings-overview-column-widths.js")

@@ -61,6 +61,7 @@ import org.springframework.test.web.servlet.MockMvc;
     ChannelNotificationApiController.class
 })
 @AutoConfigureMockMvc(addFilters = false)
+@org.springframework.security.test.context.support.WithMockUser(authorities={"PAGE_SETTINGS","EDIT_SETTINGS_CHANNELS"})
 @Import(ChannelTransportService.class)
 class ChannelApiControllerWebMvcTest {
 
@@ -78,6 +79,7 @@ class ChannelApiControllerWebMvcTest {
         when(channelRepository.save(any(Channel.class))).thenAnswer(invocation -> {
             Channel channel = invocation.getArgument(0);
             channel.setId(288L);
+        channel.setActive(true);
             return channel;
         });
         mockMvc.perform(post("/api/channels").contentType("application/json")
@@ -94,6 +96,7 @@ class ChannelApiControllerWebMvcTest {
         when(channelRepository.save(any(Channel.class))).thenAnswer(invocation -> {
             Channel channel = invocation.getArgument(0);
             channel.setId(289L);
+        channel.setActive(true);
             return channel;
         });
         when(infrastructure.prepare(any())).thenReturn(new com.example.panel.service.ChildInfrastructureService.Result(
@@ -124,6 +127,21 @@ class ChannelApiControllerWebMvcTest {
             .thenReturn(new com.example.panel.service.ChildInfrastructureService.Result("ready", "Prepared"));
         sharedConfigService.saveBotCredentials(List.of());
         integrationNetworkService.reset();
+        org.mockito.Mockito.when(channelRepository.findTransportStateById(org.mockito.ArgumentMatchers.anyLong())).thenAnswer(call -> {
+            var channel=channelRepository.findById(call.getArgument(0));
+            if(channel.isEmpty())return Optional.empty();
+            Channel c=channel.get();
+            var state=org.mockito.Mockito.mock(ChannelRepository.TransportState.class);
+            org.mockito.Mockito.when(state.getId()).thenReturn(c.getId());
+            org.mockito.Mockito.when(state.getActive()).thenReturn(c.getActive());
+            org.mockito.Mockito.when(state.getPlatform()).thenReturn(c.getPlatform());
+            org.mockito.Mockito.when(state.getToken()).thenReturn(c.getToken());
+            org.mockito.Mockito.when(state.getCredentialId()).thenReturn(c.getCredentialId());
+            org.mockito.Mockito.when(state.getSupportChatId()).thenReturn(c.getSupportChatId());
+            org.mockito.Mockito.when(state.getDeliverySettings()).thenReturn(c.getDeliverySettings());
+            org.mockito.Mockito.when(state.getPlatformConfig()).thenReturn(c.getPlatformConfig());
+            return Optional.of(state);
+        });
     }
 
     @TestConfiguration
@@ -324,6 +342,7 @@ class ChannelApiControllerWebMvcTest {
     void regeneratePublicIdSupportsChannelsRouteAlias() throws Exception {
         Channel channel = new Channel();
         channel.setId(55L);
+        channel.setActive(true);
         channel.setPublicId("old_public_id");
 
         when(channelRepository.findById(55L)).thenReturn(Optional.of(channel));
@@ -363,6 +382,7 @@ class ChannelApiControllerWebMvcTest {
     void getChannelsContinuesWhenTelegramBotInfoRefreshFails() throws Exception {
         Channel channel = new Channel();
         channel.setId(11L);
+        channel.setActive(true);
         channel.setChannelName("TG Support");
         channel.setPlatform("telegram");
         channel.setToken("tg-token");
@@ -380,12 +400,15 @@ class ChannelApiControllerWebMvcTest {
     }
 
     @Test
-    void getChannelsContinuesWhenSavingRefreshedTelegramBotInfoFails() throws Exception {
+    void getChannelsReadsSavedMetadataWithoutProviderOrSaveCalls() throws Exception {
         Channel channel = new Channel();
         channel.setId(75L);
+        channel.setActive(true);
         channel.setChannelName("TG Support");
         channel.setPlatform("telegram");
         channel.setToken("tg-token");
+        channel.setBotName("Support");
+        channel.setBotUsername("support_bot");
         channel.setPlatformConfig("""
             {
               "base_url": "https://telegram.ftl-dev.ru/"
@@ -415,7 +438,8 @@ class ChannelApiControllerWebMvcTest {
             .andExpect(jsonPath("$.channels[0].bot_name").value("Support"))
             .andExpect(jsonPath("$.channels[0].bot_username").value("support_bot"));
 
-        assertEquals("https://telegram.ftl-dev.ru/bottg-token/getMe", httpClient.lastRequestUri());
+        assertEquals(null, httpClient.lastRequestUri());
+        verify(channelRepository, never()).saveAll(any());
     }
 
     @Test
@@ -423,6 +447,7 @@ class ChannelApiControllerWebMvcTest {
         when(channelRepository.save(any(Channel.class))).thenAnswer(invocation -> {
             Channel channel = invocation.getArgument(0);
             channel.setId(42L);
+        channel.setActive(true);
             return channel;
         });
         sharedConfigService.saveBotCredentials(List.of());
@@ -471,6 +496,7 @@ class ChannelApiControllerWebMvcTest {
         when(channelRepository.save(any(Channel.class))).thenAnswer(invocation -> {
             Channel channel = invocation.getArgument(0);
             channel.setId(52L);
+        channel.setActive(true);
             return channel;
         });
         sharedConfigService.saveBotCredentials(List.of());
@@ -605,6 +631,7 @@ class ChannelApiControllerWebMvcTest {
         when(channelRepository.save(any(Channel.class))).thenAnswer(invocation -> {
             Channel channel = invocation.getArgument(0);
             channel.setId(43L);
+        channel.setActive(true);
             return channel;
         });
         sharedConfigService.saveBotCredentials(List.of());
@@ -641,6 +668,7 @@ class ChannelApiControllerWebMvcTest {
     void patchChannelUpdatesCredentialRouteAndPlatformConfig() throws Exception {
         Channel channel = new Channel();
         channel.setId(44L);
+        channel.setActive(true);
         channel.setChannelName("TG Support");
         channel.setPlatform("telegram");
         channel.setToken("tg-token");
@@ -698,6 +726,7 @@ class ChannelApiControllerWebMvcTest {
     void patchChannelRejectsInvalidQuestionsConfigContract() throws Exception {
         Channel channel = new Channel();
         channel.setId(45L);
+        channel.setActive(true);
         channel.setChannelName("Invalid Config");
         channel.setPlatform("telegram");
         channel.setToken("tg-token");
@@ -720,6 +749,7 @@ class ChannelApiControllerWebMvcTest {
     void getChannelsDoesNotBackfillTypedSelectionsFromLegacyQuestionsCfg() throws Exception {
         Channel channel = new Channel();
         channel.setId(145L);
+        channel.setActive(true);
         channel.setChannelName("Legacy Override");
         channel.setPlatform("telegram");
         channel.setToken("tg-token");
@@ -755,6 +785,7 @@ class ChannelApiControllerWebMvcTest {
     void patchChannelRejectsVkPlatformSwitchWithoutCallbackConfiguration() throws Exception {
         Channel channel = new Channel();
         channel.setId(46L);
+        channel.setActive(true);
         channel.setChannelName("Platform Switch");
         channel.setPlatform("telegram");
         channel.setToken("vk-token");
@@ -780,6 +811,7 @@ class ChannelApiControllerWebMvcTest {
     void patchChannelRejectsWhenPayloadHasNoUpdatableFields() throws Exception {
         Channel channel = new Channel();
         channel.setId(451L);
+        channel.setActive(true);
         channel.setChannelName("No Updates");
         channel.setPlatform("telegram");
         channel.setToken("tg-token");
@@ -814,6 +846,7 @@ class ChannelApiControllerWebMvcTest {
     void postChannelAliasUpdatesDescriptionAndActiveState() throws Exception {
         Channel channel = new Channel();
         channel.setId(47L);
+        channel.setActive(true);
         channel.setChannelName("Alias Update");
         channel.setPlatform("telegram");
         channel.setToken("tg-token");
@@ -849,6 +882,7 @@ class ChannelApiControllerWebMvcTest {
     void deleteChannelRemovesExistingChannel() throws Exception {
         Channel channel = new Channel();
         channel.setId(46L);
+        channel.setActive(true);
         channel.setChannelName("Delete Me");
 
         when(channelRepository.findById(46L)).thenReturn(Optional.of(channel));
@@ -890,6 +924,7 @@ class ChannelApiControllerWebMvcTest {
     void testChannelRejectsNonTelegramPlatform() throws Exception {
         Channel channel = new Channel();
         channel.setId(61L);
+        channel.setActive(true);
         channel.setPlatform("vk");
         channel.setToken("vk-token");
 
@@ -911,6 +946,7 @@ class ChannelApiControllerWebMvcTest {
     void testChannelRejectsWhenTelegramTokenIsMissing() throws Exception {
         Channel channel = new Channel();
         channel.setId(611L);
+        channel.setActive(true);
         channel.setPlatform("telegram");
         channel.setToken("");
 
@@ -925,13 +961,14 @@ class ChannelApiControllerWebMvcTest {
                                 """))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.success").value(false))
-                .andExpect(jsonPath("$.error").value("У канала не задан токен"));
+                .andExpect(jsonPath("$.error").value("Для канала нет действующих учётных данных"));
     }
 
     @Test
     void testChannelRejectsWhenMessageIsMissing() throws Exception {
         Channel channel = new Channel();
         channel.setId(612L);
+        channel.setActive(true);
         channel.setPlatform("telegram");
         channel.setToken("tg-token");
         channel.setSupportChatId("group-1");
@@ -954,6 +991,7 @@ class ChannelApiControllerWebMvcTest {
     void testChannelRejectsWhenRecipientsCannotBeResolved() throws Exception {
         Channel channel = new Channel();
         channel.setId(62L);
+        channel.setActive(true);
         channel.setPlatform("telegram");
         channel.setToken("tg-token");
         channel.setDeliverySettings("{}");
@@ -977,6 +1015,7 @@ class ChannelApiControllerWebMvcTest {
     void testChannelSendsToGroupAndBroadcastRecipientsWithDeduplication() throws Exception {
         Channel channel = new Channel();
         channel.setId(63L);
+        channel.setActive(true);
         channel.setPlatform("telegram");
         channel.setToken("tg-token");
         channel.setSupportChatId("group-1");
@@ -1015,6 +1054,7 @@ class ChannelApiControllerWebMvcTest {
     void testChannelReturnsBadRequestWhenAllDeliveriesFail() throws Exception {
         Channel channel = new Channel();
         channel.setId(64L);
+        channel.setActive(true);
         channel.setPlatform("telegram");
         channel.setToken("tg-token");
         channel.setSupportChatId("group-2");
@@ -1038,7 +1078,7 @@ class ChannelApiControllerWebMvcTest {
                                 """))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.success").value(false))
-                .andExpect(jsonPath("$.error").value("Не удалось отправить сообщение ни одному получателю"))
+                .andExpect(jsonPath("$.error").value("Telegram: Сервис мессенджера временно недоступен. Результат операции не подтвержден; проверьте историю перед повтором."))
                 .andExpect(jsonPath("$.failed.length()").value(2));
     }
 
@@ -1046,6 +1086,7 @@ class ChannelApiControllerWebMvcTest {
     void testChannelUsesManualRecipientWithoutConfiguredTargets() throws Exception {
         Channel channel = new Channel();
         channel.setId(65L);
+        channel.setActive(true);
         channel.setPlatform("telegram");
         channel.setToken("tg-token");
         channel.setDeliverySettings("{}");
@@ -1087,6 +1128,7 @@ class ChannelApiControllerWebMvcTest {
     void refreshBotInfoRejectsNonTelegramPlatform() throws Exception {
         Channel channel = new Channel();
         channel.setId(72L);
+        channel.setActive(true);
         channel.setPlatform("max");
         channel.setToken("max-token");
 
@@ -1102,6 +1144,7 @@ class ChannelApiControllerWebMvcTest {
     void refreshBotInfoReturnsBadRequestWhenTelegramTokenIsMissing() throws Exception {
         Channel channel = new Channel();
         channel.setId(721L);
+        channel.setActive(true);
         channel.setPlatform("telegram");
         channel.setToken("");
 
@@ -1119,6 +1162,7 @@ class ChannelApiControllerWebMvcTest {
     void refreshBotInfoReturnsBadRequestWhenTelegramGetMeFails() throws Exception {
         Channel channel = new Channel();
         channel.setId(73L);
+        channel.setActive(true);
         channel.setPlatform("telegram");
         channel.setToken("tg-token");
 
@@ -1138,6 +1182,7 @@ class ChannelApiControllerWebMvcTest {
     void refreshBotInfoPersistsFetchedTelegramBotMetadata() throws Exception {
         Channel channel = new Channel();
         channel.setId(74L);
+        channel.setActive(true);
         channel.setPlatform("telegram");
         channel.setToken("tg-token");
         channel.setPublicId("public-74");
@@ -1175,6 +1220,7 @@ class ChannelApiControllerWebMvcTest {
     void refreshBotInfoUsesLegacyTelegramMirrorBaseUrlWhenPlatformConfigIsEmpty() throws Exception {
         Channel channel = new Channel();
         channel.setId(77L);
+        channel.setActive(true);
         channel.setPlatform("telegram");
         channel.setToken("tg-token");
         channel.setPublicId("public-77");
@@ -1219,6 +1265,7 @@ class ChannelApiControllerWebMvcTest {
     void refreshBotInfoReturnsBadRequestWhenTelegramResultIsEmpty() throws Exception {
         Channel channel = new Channel();
         channel.setId(76L);
+        channel.setActive(true);
         channel.setPlatform("telegram");
         channel.setToken("tg-token");
         channel.setPublicId("public-76");
@@ -1246,6 +1293,7 @@ class ChannelApiControllerWebMvcTest {
     void getChannelsEmbedsCredentialSummaryForBoundCredential() throws Exception {
         Channel channel = new Channel();
         channel.setId(12L);
+        channel.setActive(true);
         channel.setChannelName("Telegram Support");
         channel.setPlatform("telegram");
         channel.setCredentialId(5L);
@@ -1407,7 +1455,7 @@ class ChannelApiControllerWebMvcTest {
     }
 
     @Test
-    void deleteBotCredentialClearsLinkedChannelsAndPersistsTrimmedCredentialList() throws Exception {
+    void deleteBotCredentialKeepsBrokenBindingAndPersistsTrimmedCredentialList() throws Exception {
         sharedConfigService.saveBotCredentials(List.of(
             new BotCredential(7L, "TG Main", "telegram", "token-1", true),
             new BotCredential(8L, "VK Backup", "vk", "token-2", false)
@@ -1424,9 +1472,8 @@ class ChannelApiControllerWebMvcTest {
         List<BotCredential> savedCredentials = sharedConfigService.loadBotCredentials();
         assertEquals(1, savedCredentials.size());
         assertEquals(7L, savedCredentials.get(0).id());
-        verify(channelRepository).saveAll(argThat(channels ->
-            channels.iterator().hasNext() && channels.iterator().next().getCredentialId() == null
-        ));
+        verify(channelRepository, never()).saveAll(any());
+        assertEquals(8L,linkedChannel.getCredentialId());
     }
 
     @Test
@@ -1459,7 +1506,7 @@ class ChannelApiControllerWebMvcTest {
     }
 
     @Test
-    void deleteBotCredentialClearsMultipleLinkedChannels() throws Exception {
+    void deleteBotCredentialNeverRevivesFallbackTokensOnLinkedChannels() throws Exception {
         sharedConfigService.saveBotCredentials(List.of(
             new BotCredential(7L, "TG Main", "telegram", "token-1", true),
             new BotCredential(8L, "VK Backup", "vk", "token-2", false)
@@ -1476,11 +1523,9 @@ class ChannelApiControllerWebMvcTest {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.success").value(true));
 
-        verify(channelRepository).saveAll(argThat(channels -> {
-            List<Channel> items = new ArrayList<>();
-            channels.forEach(items::add);
-            return items.size() == 2 && items.stream().allMatch(item -> item.getCredentialId() == null);
-        }));
+        verify(channelRepository, never()).saveAll(any());
+        assertEquals(8L,first.getCredentialId());
+        assertEquals(8L,second.getCredentialId());
     }
 
     @Test

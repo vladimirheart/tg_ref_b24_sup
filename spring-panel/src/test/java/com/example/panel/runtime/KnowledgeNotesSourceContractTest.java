@@ -55,7 +55,7 @@ class KnowledgeNotesSourceContractTest {
         assertThat(notes)
             .contains("Новая заметка")
             .contains("data-note-time")
-            .contains("knowledge-notes.js(v='20261124-note-attachments')");
+            .contains("knowledge-notes.js(v='20261210-polish-366')");
 
         assertThat(editor)
             .contains("name=\"customFieldKey\"")

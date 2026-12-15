@@ -199,8 +199,11 @@ class ScopedAiAutoReplyPostgresTest {
     void abruptJvmExitPreservesTheDurableBoundary(String point)throws Exception {
         var temp=java.nio.file.Files.createTempDirectory("r314-ai-restart-");var marker=temp.resolve("provider.txt");
         var executable=java.nio.file.Path.of(System.getProperty("java.home"),"bin",System.getProperty("os.name").startsWith("Windows")?"java.exe":"java");
-        var command=new ProcessBuilder(executable.toString(),"-Xmx128m","-XX:ActiveProcessorCount=2","-cp",
-            System.getProperty("surefire.test.class.path",System.getProperty("java.class.path")),ScopedAiReplyRestartWorker.class.getName(),
+        var classpathArguments=temp.resolve("classpath.args");
+        String classpath=System.getProperty("surefire.test.class.path",System.getProperty("java.class.path"));
+        java.nio.file.Files.writeString(classpathArguments,"-cp\n\""+classpath.replace("\\","\\\\").replace("\"","\\\"")+"\"\n",java.nio.charset.StandardCharsets.UTF_8);
+        var command=new ProcessBuilder(executable.toString(),"-Xmx128m","-XX:ActiveProcessorCount=2","@"+classpathArguments,
+            ScopedAiReplyRestartWorker.class.getName(),
             pool.getJdbcUrl(),RESTART_NONCE,Long.toString(event),point,marker.toString());
         var inherited=new HashMap<>(command.environment());command.environment().clear();
         for(String name:List.of("SystemRoot","WINDIR","TEMP","TMP"))if(inherited.containsKey(name))command.environment().put(name,inherited.get(name));
@@ -388,7 +391,7 @@ class ScopedAiAutoReplyPostgresTest {
         old.update("INSERT INTO ui_event_outbox(id,event_type,ticket_id,created_at) VALUES(1,'client_message_created','old',CURRENT_TIMESTAMP)");
         var before=old.queryForList("SELECT * FROM chat_history");
         Flyway.configure().dataSource(old.getDataSource()).locations("filesystem:src/main/resources/db/migration/postgresql").load().migrate();
-        assertThat(old.queryForList("SELECT * FROM chat_history")).isEqualTo(before);
+        com.example.panel.support.LegacyColumnSnapshotFixture.assertPreserved(before,old.queryForList("SELECT * FROM chat_history"));
         assertThat(old.queryForObject("SELECT incoming_history_id FROM ui_event_outbox WHERE id=1",Long.class)).isNull();
         assertThat(old.queryForList("SELECT * FROM ai_scoped_reply_rules")).isEmpty();
         assertThat(old.queryForList("SELECT * FROM ai_scoped_text_replies")).isEmpty();

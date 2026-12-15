@@ -71,6 +71,7 @@ class WorkforceIdentityWebMvcTest {
     @BeforeEach @SuppressWarnings("unchecked") void setup() {
         accounts.clear();sessions.clear();insertedUsers.clear();readRace="";insertRace="";unavailable=false;
         reset(jdbc,transport);when(jdbc.getDataSource()).thenReturn(mock(DataSource.class));
+        PublicAuthRateLimitJdbcFixture.install(jdbc);
         when(jdbc.queryForMap(eq("SELECT * FROM users WHERE id = ?"),anyLong())).thenAnswer(c -> {
             var row=accounts.get(c.<Long>getArgument(1));
             if(row==null)throw new EmptyResultDataAccessException(1);
