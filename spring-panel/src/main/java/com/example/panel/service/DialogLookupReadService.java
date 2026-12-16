@@ -174,8 +174,42 @@ public class DialogLookupReadService {
         return new MyDialogsPreview(groupMyActiveDialogs(items, operator), Map.copyOf(selection.counts));
     }
 
+    private record SelectedDialog(String ticketId, String requestNumber) {}
+
     private List<DialogListItem> loadDialogsInternal(String currentOperator, List<ScopedSlaDialog> captured,
                                                     DialogListPageSql.Selection selection) {
+        var source = jdbcTemplate.getDataSource();
+        if (selection != null && source != null
+                && !org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive()) {
+            var read = new org.springframework.transaction.support.TransactionTemplate(
+                    new org.springframework.jdbc.datasource.DataSourceTransactionManager(source));
+            read.setReadOnly(true);
+            read.setIsolationLevel(org.springframework.transaction.TransactionDefinition.ISOLATION_REPEATABLE_READ);
+            var items = read.execute(status -> loadSelectedSnapshot(currentOperator, selection));
+            return enrichResponsibleProfiles(items);
+        }
+        // Existing transactions retain the single-statement path and see their own pending writes.
+        return loadDialogsInternal(currentOperator, captured, selection, null, null);
+    }
+
+    private List<DialogListItem> loadSelectedSnapshot(String operator, DialogListPageSql.Selection selection) {
+        List<SelectedDialog> selected = new ArrayList<>();
+        loadDialogsInternal(operator, null, selection, null, selected);
+        if (selected.isEmpty()) return List.of();
+        Set<String> ids = selected.stream().map(SelectedDialog::ticketId)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+        var details = loadDialogsInternal(operator, null, null, ids, null);
+        Map<String, List<DialogListItem>> byId = details.stream().collect(Collectors.groupingBy(
+                DialogListItem::ticketId, LinkedHashMap::new, Collectors.toList()));
+        List<DialogListItem> result = new ArrayList<>();
+        for (var key : selected) for (var item : byId.getOrDefault(key.ticketId(), List.of()))
+            result.add(item.withRequestNumber(key.requestNumber()));
+        return result;
+    }
+
+    private List<DialogListItem> loadDialogsInternal(String currentOperator, List<ScopedSlaDialog> captured,
+                                                    DialogListPageSql.Selection selection, Set<String> requestedIds,
+                                                    List<SelectedDialog> selectedRows) {
         try {
             Set<String> feedbackColumns = loadTableColumns("feedbacks");
             boolean feedbackHasTicketId = feedbackColumns.contains("ticket_id");
@@ -198,15 +232,38 @@ public class DialogLookupReadService {
                        """
                     .formatted(feedbackOrderBy)
                     : "NULL AS rating,";
-            // Share these snapshots across ranking and the bounded final projection.
-            String historyCtes = """
-                    recent_history AS MATERIALIZED (
+            String requested = requestedIds == null ? "" : "requested_tickets(ticket_id) AS (VALUES "
+                    + String.join(",", java.util.Collections.nCopies(requestedIds.size(), "(?::text)")) + "), ";
+            String requestedMessages = requestedIds == null ? "" : "WHERE m2.ticket_id IN (SELECT ticket_id FROM requested_tickets)";
+            String requestedHistory = requestedIds == null ? "" : "WHERE ch.ticket_id IN (SELECT ticket_id FROM requested_tickets)";
+            String requestedBoundary = requestedIds == null ? "" : "AND ticket_id IN (SELECT ticket_id FROM requested_tickets)";
+            String requestedUnread = requestedIds == null ? "" : "AND ch.ticket_id IN (SELECT ticket_id FROM requested_tickets)";
+            if (selectedRows != null && selection.myPreview) {
+                String active = "SELECT active.ticket_id FROM tickets active "
+                        + "WHERE lower(trim(COALESCE(active.status, ''))) NOT IN ('closed', 'resolved')";
+                requestedHistory = "WHERE ch.ticket_id IN (" + active + ")";
+                if (currentOperator != null && !currentOperator.isBlank()) {
+                    // Unassigned new rows enter the new bucket regardless of unread count.
+                    // Details still read their complete unread count in the same snapshot.
+                    String assigned = active + " AND EXISTS (SELECT 1 FROM ticket_responsibles assigned "
+                            + "WHERE assigned.ticket_id = active.ticket_id AND trim(COALESCE(assigned.responsible, '')) <> '')";
+                    requestedBoundary = "AND ticket_id IN (" + assigned + ")";
+                    requestedUnread = "AND ch.ticket_id IN (" + assigned + ")";
+                }
+            }
+            // Ranking scans shared message keys once; details limit all history to selected IDs.
+            String historyCtes = requested + """
+                    latest_message_ids AS MATERIALIZED (
+                        SELECT DISTINCT ON (m2.ticket_id) m2.ticket_id, m2.group_msg_id
+                          FROM messages m2 %s
+                         ORDER BY m2.ticket_id, %s
+                    ), recent_history AS MATERIALIZED (
                         SELECT DISTINCT ON (ticket_id) ticket_id, sender, timestamp
-                          FROM chat_history ch
+                          FROM chat_history ch %s
                          ORDER BY ticket_id, %s
                     ), operator_boundary AS (
                         SELECT ticket_id, MAX(timestamp) AS last_operator_reply FROM chat_history
-                         WHERE lower(sender) IN ('operator', 'support', 'admin', 'system', 'ai_agent')
+                         WHERE lower(sender) IN ('operator', 'support', 'admin', 'system', 'ai_agent') %s
                          GROUP BY ticket_id
                     ), unread_history AS MATERIALIZED (
                         SELECT ch.ticket_id, COUNT(*) AS unread_count FROM chat_history ch
@@ -214,10 +271,14 @@ public class DialogLookupReadService {
                           LEFT JOIN operator_boundary boundary ON boundary.ticket_id = ch.ticket_id
                          WHERE lower(ch.sender) NOT IN ('operator', 'support', 'admin', 'system', 'ai_agent')
                            AND (COALESCE(reads.last_read_at, boundary.last_operator_reply) IS NULL
-                                OR ch.timestamp > COALESCE(reads.last_read_at, boundary.last_operator_reply))
+                                OR ch.timestamp > COALESCE(reads.last_read_at, boundary.last_operator_reply)) %s
                          GROUP BY ch.ticket_id
                     )
-                    """.formatted(latestHistoryOrder);
+                    """.formatted(requestedMessages, latestMessageSnapshotOrder, requestedHistory, latestHistoryOrder,
+                            requestedBoundary, requestedUnread);
+            boolean needsUnread = selectedRows == null || selection.myPreview;
+            String unreadJoin = needsUnread ? "LEFT JOIN unread_history unread ON unread.ticket_id = t.ticket_id" : "";
+            String unreadProjection = needsUnread ? "COALESCE(unread.unread_count, 0)" : "0";
             String sql = """
                     SELECT %s %s AS last_activity, t.ticket_id, t.ticket_public_id, t.business_id,
                            m.group_msg_id AS request_number,
@@ -251,17 +312,12 @@ public class DialogLookupReadService {
                            %s AS categories,
                            CASE WHEN tr.responsible IS NULL OR trim(tr.responsible) = ''
                                       OR lower(COALESCE(tr.responsible, '')) = lower(?)
-                                THEN COALESCE(unread.unread_count, 0) ELSE 0 END AS unread_count
+                                THEN %s ELSE 0 END AS unread_count
                       FROM tickets t
                       LEFT JOIN recent_history recent ON recent.ticket_id = t.ticket_id
-                      LEFT JOIN unread_history unread ON unread.ticket_id = t.ticket_id
-                      LEFT JOIN messages m ON m.group_msg_id = (
-                          SELECT m2.group_msg_id
-                            FROM messages m2
-                           WHERE m2.ticket_id = t.ticket_id
-                           ORDER BY %s
-                           LIMIT 1
-                      )
+                      %s
+                      LEFT JOIN latest_message_ids latest_message ON latest_message.ticket_id = t.ticket_id
+                      LEFT JOIN messages m ON m.group_msg_id = latest_message.group_msg_id
                       LEFT JOIN channels c ON c.id = COALESCE(m.channel_id, t.channel_id)
                       LEFT JOIN businesses business ON business.id = t.business_id
                       LEFT JOIN ticket_responsibles tr ON tr.ticket_id = t.ticket_id
@@ -298,21 +354,28 @@ public class DialogLookupReadService {
                             WHERE legacy_ticket.ticket_id = t.ticket_id
                               AND legacy_ticket.user_id IS DISTINCT FROM t.user_id)
                       %s
+                      %s
                     """.formatted(
                     captured==null?"":"t.user_id AS scoped_user_id,t.business_id AS scoped_business_id,t.channel_id AS scoped_channel_id,t.responsibility_revision,",
                     lastActivityExpression,
                     latestMessageOrder,
                     ratingSelect,
                     categoriesAggregation,
-                    latestMessageSnapshotOrder,
+                    unreadProjection,
+                    unreadJoin,
                     latestMessageOrder,
                     latestMessageOrder,
                     captured==null?"TRUE":"(m.user_id IS NULL OR m.user_id=t.user_id) AND (m.channel_id IS NULL OR m.channel_id=t.channel_id)",
+                    requestedIds == null ? "" : "AND t.ticket_id IN (SELECT ticket_id FROM requested_tickets)",
                     selection == null ? "ORDER BY " + timestampSqlSupport.orderByTimestampDesc(lastActivityExpression) + ", t.ticket_id DESC" : ""
             );
-            Object[] bindings = {currentOperator};
+            List<Object> parameters = new ArrayList<>();
+            if (requestedIds != null) parameters.addAll(requestedIds);
+            parameters.add(currentOperator);
+            Object[] bindings = parameters.toArray();
             if (selection != null) {
-                var statement = DialogListPageSql.build(sql, currentOperator, selection, historyCtes);
+                var statement = selectedRows == null ? DialogListPageSql.build(sql, currentOperator, selection, historyCtes)
+                        : DialogListPageSql.select(sql, currentOperator, selection, historyCtes);
                 sql = statement.sql();
                 bindings = statement.bindings();
             } else sql = "WITH " + historyCtes + "\n" + sql;
@@ -328,6 +391,10 @@ public class DialogLookupReadService {
                     if (selection.navigationTicketId != null) {
                         selection.navigationPositions.put(rs.getString("ticket_id"), rs.getInt("navigation_position"));
                     }
+                }
+                if (selectedRows != null) {
+                    selectedRows.add(new SelectedDialog(rs.getString("ticket_id"), rs.getString("display_number")));
+                    return null;
                 }
                 var item=new DialogListItem(
                     rs.getString("ticket_id"),
@@ -370,10 +437,12 @@ public class DialogLookupReadService {
                 }
                 return selection != null ? item.withRequestNumber(rs.getString("display_number")) : item;
             }, bindings);
+            if (selectedRows != null) return List.of();
             if (selection != null) return enrichResponsibleProfiles(items.stream().filter(Objects::nonNull).toList());
+            if (requestedIds != null) return items;
             return assignDailyRequestNumbers(enrichResponsibleProfiles(items));
         } catch (DataAccessException ex) {
-            if (selection != null) throw ex; // Don't disguise a failed page query as a successfully empty list.
+            if (selection != null || requestedIds != null) throw ex; // A failed bounded read is not an empty page.
             log.warn("Unable to load dialogs, returning empty list: {}", DialogDataAccessSupport.summarizeDataAccessException(ex));
             return List.of();
         }
@@ -889,8 +958,11 @@ public class DialogLookupReadService {
                 if (displayName == null) {
                     displayName = trimToNull(rs.getString("username"));
                 }
-                profiles.put(username, new ResponsibleProfile(displayName, panelUserPhotoService.resolveUrl(rs.getString("photo"))));
+                profiles.put(username, new ResponsibleProfile(displayName, rs.getString("photo")));
             }, identities.toArray());
+            // Avatar resolution may query object storage; release JDBC before that handoff.
+            profiles.replaceAll((identity, profile) -> new ResponsibleProfile(profile.displayName(),
+                    panelUserPhotoService.resolveUrl(profile.avatarUrl())));
             return profiles;
         } catch (DataAccessException ex) {
             log.warn("Unable to load responsible profiles for dialog list: {}", DialogDataAccessSupport.summarizeDataAccessException(ex));

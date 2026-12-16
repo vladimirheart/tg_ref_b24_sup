@@ -87,11 +87,13 @@ public class GeneralTicketDocumentReplyService {
                 .addValue("caption",normalized).addValue("name",file.getOriginalFilename()).addValue("payload",payload,java.sql.Types.BINARY)
                 .addValue("sha",hash).addValue("storageKey",scope.ticketPublicId()+"/general-"+key+".bin")
                 .addValue("actorId",t.actorId()).addValue("channelId",t.channel().getId()).addValue("digest",t.digest());
+            // Concurrent identical uploads can race on either unique index.
+            // After a conflict the complete immutable intent is verified below.
             int changed=sql.update("""
                 INSERT INTO general_ticket_document_replies(request_key,ticket_user_id,ticket_id,ticket_public_id,owner_revision,
                     actor_user_id,actor,channel_id,destination_sha256,original_name,caption,payload,content_sha256,storage_key)
                 VALUES(:key,:ownerId,:ticketId,:publicId,:revision,:actorId,:identity,:channelId,:digest,:name,:caption,:payload,:sha,:storageKey)
-                ON CONFLICT(request_key) DO NOTHING
+                ON CONFLICT DO NOTHING
                 """,args);
             if(changed==1){audit(key,"QUEUED",t.actorId());return true;}
             return Boolean.TRUE.equals(sql.queryForObject("""

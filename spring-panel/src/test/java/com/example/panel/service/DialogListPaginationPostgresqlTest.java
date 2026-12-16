@@ -87,13 +87,29 @@ class DialogListPaginationPostgresqlTest {
                     String.class, statement.bindings());
             var tree = new com.fasterxml.jackson.databind.ObjectMapper().readTree(plan);
             assertThat(planNodes(tree, "CTE recent_history")).isEqualTo(1);
-            assertThat(planNodes(tree, "CTE unread_history")).isEqualTo(1);
+            assertThat(planNodes(tree, "CTE unread_history")).isEqualTo(statement.sql().contains("my_bucket") ? 1 : 0);
+            if (!statement.sql().contains("my_bucket"))
+                assertThat(maximumRelationLoops(tree, "ticket_responsibles"))
+                        .as("Default page selection must not evaluate unused responsible/SLA fields for the archive")
+                        .isZero();
+            long messageProbes = maximumRelationLoops(tree, "messages");
+            String suffix = statement.sql().contains("my_bucket") ? "preview" : "page";
+            java.nio.file.Files.writeString(java.nio.file.Path.of("target/dialog-list-message-plan-" + suffix + ".json"), plan);
+            System.out.printf("MESSAGE_PLAN_EVIDENCE roots=10000 rows=30000 kind=%s maximum_messages_scan_loops=%d%n", suffix, messageProbes);
+            assertThat(messageProbes).as("Latest-message lookup must not probe messages for every root before the page limit")
+                    .isLessThanOrEqualTo(100L);
         }
     }
 
     private int planNodes(com.fasterxml.jackson.databind.JsonNode node, String name) {
         int result = name.equals(node.path("Subplan Name").asText()) ? 1 : 0;
         if (node.isContainerNode()) for (var child : node) result += planNodes(child, name);
+        return result;
+    }
+
+    private long maximumRelationLoops(com.fasterxml.jackson.databind.JsonNode node, String relation) {
+        long result = relation.equals(node.path("Relation Name").asText()) ? node.path("Actual Loops").asLong() : 0L;
+        if (node.isContainerNode()) for (var child : node) result = Math.max(result, maximumRelationLoops(child, relation));
         return result;
     }
 

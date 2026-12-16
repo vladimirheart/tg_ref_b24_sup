@@ -11,6 +11,8 @@ public final class PostgresqlJdbcTestSupport {
     private static final DockerImageName POSTGRES_IMAGE = DockerImageName.parse("postgres:16-alpine");
     private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>(POSTGRES_IMAGE)
             .withDatabaseName("iguana_test")
+            // The full suite builds a large catalog; parallel hashes need more than Docker's 64 MiB IPC default.
+            .withSharedMemorySize(256L * 1024 * 1024)
             .withUsername("iguana")
             .withPassword("iguana");
 

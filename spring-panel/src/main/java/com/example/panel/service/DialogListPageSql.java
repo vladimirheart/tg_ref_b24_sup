@@ -31,7 +31,15 @@ final class DialogListPageSql {
 
     record Statement(String sql, Object[] bindings) {}
 
+    static Statement select(String base, String operator, Selection selection, String historyCtes) {
+        return build(base, operator, selection, historyCtes, true);
+    }
+
     static Statement build(String base, String operator, Selection selection, String historyCtes) {
+        return build(base, operator, selection, historyCtes, false);
+    }
+
+    private static Statement build(String base, String operator, Selection selection, String historyCtes, boolean keysOnly) {
         var p = selection.policy;
         var q = selection.query;
         List<Object> args = new ArrayList<>();
@@ -50,12 +58,13 @@ final class DialogListPageSql {
                         SELECT o.* FROM ordered o CROSS JOIN current_position p
                          WHERE p.current_page > 0 AND o.position BETWEEN p.current_page - 1 AND p.current_page + 1
                     )
-                    SELECT d.*, NULL::text AS display_number, p.page_total, p.current_page,
+                    SELECT %s, NULL::text AS display_number, p.page_total, p.current_page,
                            selected.position AS navigation_position
                       FROM current_position p LEFT JOIN selected ON TRUE
-                      LEFT JOIN source_rows d ON d.ticket_id = selected.ticket_id
+                      %s
                      ORDER BY selected.position
-                    """.formatted(historyCtes, base), args.toArray());
+                    """.formatted(historyCtes, base, keysOnly ? "selected.ticket_id" : "d.*",
+                            keysOnly ? "" : "LEFT JOIN source_rows d ON d.ticket_id = selected.ticket_id"), args.toArray());
         }
         args.add(Timestamp.from(java.time.Instant.ofEpochMilli(p.nowMs)));
         args.add(p.targetMinutes);
@@ -128,11 +137,12 @@ final class DialogListPageSql {
                                    ORDER BY last_activity DESC NULLS LAST, ticket_id DESC) AS bucket_position
                           FROM buckets b
                     )
-                    SELECT d.*, r.display_number, r.my_bucket, r.page_total
+                    SELECT %s, r.display_number, r.my_bucket, r.page_total
                       FROM (SELECT * FROM ranked WHERE bucket_position <= 20 %s) r
-                      JOIN source_rows d ON d.ticket_id = r.ticket_id
+                      %s
                      ORDER BY r.my_bucket, r.bucket_position
-                    """.formatted(pinnedPredicate), args.toArray());
+                    """.formatted(keysOnly ? "r.ticket_id" : "d.*", pinnedPredicate,
+                            keysOnly ? "" : "JOIN source_rows d ON d.ticket_id = r.ticket_id"), args.toArray());
         }
 
         List<String> filters = new ArrayList<>();
@@ -193,15 +203,18 @@ final class DialogListPageSql {
         args.add(q.page());
         args.add(q.pageSize());
         // Bound values are never interpolated into SQL; order/filter fragments are fixed allowlists.
-        String sql = prefix + ", filtered AS MATERIALIZED (SELECT d.ticket_id, d.display_number, d.last_activity, "
-                + "d.closed, d.minutes_left, d.created_at, d.unassigned FROM classified d WHERE " + where + "), "
+        String selectionColumns = keysOnly && !"sla_priority".equals(q.sortMode())
+                ? "d.ticket_id, d.display_number, d.last_activity"
+                : "d.ticket_id, d.display_number, d.last_activity, d.closed, d.minutes_left, d.created_at, d.unassigned";
+        String sql = prefix + ", filtered AS MATERIALIZED (SELECT " + selectionColumns + " FROM classified d WHERE " + where + "), "
                 + "totals AS (SELECT count(*) AS page_total FROM filtered), "
                 + "position AS (SELECT page_total, ?::integer AS page_size, "
                 + "least(?::bigint, greatest(1, ceil(page_total::numeric / ?)))::integer AS current_page FROM totals), "
                 + "page_rows AS (SELECT d.* FROM filtered d ORDER BY " + order
                 + " LIMIT (SELECT page_size FROM position) OFFSET (SELECT (current_page::bigint - 1) * page_size FROM position)) "
-                + "SELECT d.*, selected.display_number, p.page_total, p.current_page FROM position p "
-                + "LEFT JOIN page_rows selected ON TRUE LEFT JOIN source_rows d ON d.ticket_id = selected.ticket_id ORDER BY "
+                + "SELECT " + (keysOnly ? "selected.ticket_id" : "d.*") + ", selected.display_number, p.page_total, p.current_page FROM position p "
+                + "LEFT JOIN page_rows selected ON TRUE "
+                + (keysOnly ? "" : "LEFT JOIN source_rows d ON d.ticket_id = selected.ticket_id ") + "ORDER BY "
                 + order.replace("d.", "selected.");
         return new Statement(sql, args.toArray());
     }

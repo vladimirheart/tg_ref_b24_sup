@@ -190,12 +190,28 @@ class GeneralTicketDocumentReplyPostgresTest {
         }
         assertThat(new GeneralTicketReadService(jdbc,access).attachment(auth(jdbc,actor),scope.ticketPublicId(),h)).isEmpty();
     }
-    @Test void concurrentDuplicatePostsSendAndStoreExactlyOnce()throws Exception{
+    @RepeatedTest(10) void concurrentDuplicatePostsSendAndStoreExactlyOnce()throws Exception{
+        var inserts=new CyclicBarrier(2);var failures=new CopyOnWriteArrayList<String>();
+        var observed=new JdbcTemplate(jdbc.getDataSource()){
+            @Override public int update(org.springframework.jdbc.core.PreparedStatementCreator creator){
+                try{return super.update(connection->{
+                    var statement=creator.createPreparedStatement(connection);
+                    if(statement.toString().contains("INSERT INTO general_ticket_document_replies")){
+                        try{inserts.await(10,TimeUnit.SECONDS);}
+                        catch(Exception ex){if(ex instanceof InterruptedException)Thread.currentThread().interrupt();throw new java.sql.SQLException("Fixture insert barrier failed",ex);}
+                    }
+                    return statement;
+                });}catch(RuntimeException ex){failures.add(ex.toString());throw ex;}
+            }
+        };
+        documents=new GeneralTicketDocumentReplyService(observed,flags,transport,storage,new UiEventOutboxAppendService(jdbc,new LegacyTicketIdJdbcGuard(jdbc)));
         var pool=Executors.newFixedThreadPool(2);var start=new CountDownLatch(1);
         try{var a=pool.submit(()->{start.await();return submit();});var b=pool.submit(()->{start.await();return submit();});start.countDown();
-            assertThat(a.get(25,TimeUnit.SECONDS)).isTrue();assertThat(b.get(25,TimeUnit.SECONDS)).isTrue();assertThat(state()).isEqualTo("SENT");
+            boolean first=a.get(25,TimeUnit.SECONDS),second=b.get(25,TimeUnit.SECONDS);
+            assertThat(first).as("First duplicate accepted; JDBC failures: %s",failures).isTrue();
+            assertThat(second).as("Second duplicate accepted; JDBC failures: %s",failures).isTrue();assertThat(state()).isEqualTo("SENT");
             verify(transport,times(1)).sendTelegramDocumentGuarded(any(),anyLong(),any(),anyString(),any());verify(storage,times(1)).storeDialogAttachment(anyString(),anyString(),anyString(),any());
-        }finally{pool.shutdownNow();}
+        }finally{pool.shutdownNow();assertThat(pool.awaitTermination(10,TimeUnit.SECONDS)).isTrue();}
     }
     @Test void documentCannotFallBackToLegacyReadEvenWhenRawIdEqualsPublicId(){
         String publicId=scope.ticketPublicId();jdbc.update("DELETE FROM tickets WHERE ticket_public_id=?",publicId);
