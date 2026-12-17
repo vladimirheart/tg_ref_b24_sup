@@ -38,7 +38,7 @@ class Provider:
    def log_message(self,*a):pass
    def handle(self):
     try:super().handle()
-    except (ConnectionResetError,BrokenPipeError):pass # Clients may close an idle keep-alive socket.
+    except ConnectionError:pass # Clients may close an idle keep-alive socket.
    def do_CONNECT(self):
     # This fixture never forwards: a bypass still cannot trust a real provider with our private-only truststore.
     self.send_response(200);self.end_headers();self.wfile.flush()
@@ -47,15 +47,17 @@ class Provider:
     except (ssl.SSLError,ConnectionError,OSError):pass
     self.close_connection=True
    def respond(self):
-    length=int(self.headers.get('Content-Length','0'));self.rfile.read(length)
+    length=int(self.headers.get('Content-Length','0'));body=self.rfile.read(length)
     started=time.perf_counter();time.sleep(fixture.delay)
     with fixture.lock:fixture.sequence+=1;seq=fixture.sequence;fixture.attempts.append({'path':urllib.parse.urlsplit(self.path).path,'elapsed_ms':(time.perf_counter()-started)*1000})
-    if self.path.startswith('/method/'):value={'response':seq}
-    elif '/messages' in self.path:value={'success':True,'message':{'body':{'mid':str(seq)}}}
-    else:value={'ok':True,'result':{'message_id':seq,'id':123456,'is_bot':True,'first_name':'Fixture','username':'fixture_bot','date':int(time.time()),'chat':{'id':1,'type':'private'}}}
+    value=fixture.response_payload(self.path,body,self.headers,seq)
     data=json.dumps(value).encode();self.send_response(200);self.send_header('Content-Type','application/json');self.send_header('Content-Length',str(len(data)));self.end_headers();self.wfile.write(data)
    do_GET=respond;do_POST=respond
   self.server=ThreadingHTTPServer(('127.0.0.1',0),Handler);self.thread=threading.Thread(target=self.server.serve_forever,daemon=True);self.thread.start();self.port=self.server.server_port
+ def response_payload(self,path,body,headers,seq):
+  if path.startswith('/method/'):return {'response':seq}
+  if '/messages' in path:return {'success':True,'message':{'body':{'mid':str(seq)}}}
+  return {'ok':True,'result':{'message_id':seq,'id':123456,'is_bot':True,'first_name':'Fixture','username':'fixture_bot','date':int(time.time()),'chat':{'id':1,'type':'private'}}}
  def close(self):self.server.shutdown();self.server.server_close()
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -89,14 +91,29 @@ class Fixture:
   self.secret=uuid.uuid4().hex+uuid.uuid4().hex;self.password='Fixture!Only380_'+self.nonce;self.diagnostic_plans=diagnostic_plans;self.phase='bootstrap'
   self.env={k:v for k,v in os.environ.items() if k.upper() in ['PATH','SYSTEMROOT','TEMP','TMP','USERPROFILE','JAVA_HOME','HOME','WINDIR','PATHEXT']}
   self.controls={}
+  self.container_network_id=None
   for n in run(['docker','ps','--format','{{.Names}}']).decode().splitlines():
    if n.startswith('tg_ref_b24_sup-'):
     c=json.loads(run(['docker','inspect',n]))[0];self.controls[c['Id']]=c['Image']
+ def create_provider(self):return Provider(self.folder)
+ def configure_runtime(self):pass
+ def after_seed(self,admin,sql):pass
+ def before_traffic(self,admin,sql):pass
+ def extra_metrics(self):return {}
+ def stop_extra_traffic(self):pass
+ def verify_extended(self,sql):pass
+ def extended_report(self):return {}
+ def record_latency(self,stage,elapsed):pass
+ def heap_limit_mb(self,role):return 512
+ def jvm_options(self,role):return []
+ def network_mode(self):return 'container:'+self.container_network_id if self.container_network_id else self.network
+ def port_options(self,port):return [] if self.container_network_id else ['-p','127.0.0.1::'+str(port)]
  def container(self,kind,image,port,args=(),env=None,memory='256m',cpus=1):
   name=self.network+'-'+kind
-  cmd=['docker','run','--rm','-d','--name',name,'--label',self.label+'='+self.nonce,'--network',self.network,'--memory',memory,'--cpus',str(cpus),'-p','127.0.0.1::'+str(port)]
+  cmd=['docker','run','--rm','-d','--name',name,'--label',self.label+'='+self.nonce,'--network',self.network_mode(),'--memory',memory,'--cpus',str(cpus),*self.port_options(port)]
   for k,v in (env or {}).items():cmd+=['-e',k+'='+v]
   identifier=run([*cmd,image,*args]).decode().strip();self.containers[kind]={'name':name,'id':identifier,'image':image}
+  if self.container_network_id:return port
   mapping=run(['docker','port',name,str(port)]).decode().strip();assert re.fullmatch(r'127\.0\.0\.1:[0-9]+',mapping);return int(mapping.split(':')[1])
  def sql(self,text):
   return run(['docker','exec','-i',self.containers['pg']['name'],'psql','-XAt','-v','ON_ERROR_STOP=1','-U','audit380','-d','audit380'],input=text.encode()).decode().strip()
@@ -119,7 +136,7 @@ class Fixture:
  def launch(self,role,port,oneshot=False):
   env=self.env|self.common|{'APP_RUNTIME_ROLE':role,'SERVER_PORT':str(port),'APP_HTTP_PORT':str(port),'APP_DB_MAX_POOL_SIZE':'15' if role=='web' else '6','APP_PANEL_LOG_PATH':str(self.folder/(role+'.log')),'APP_RUNTIME_EXIT_AFTER_MIGRATION':str(oneshot).lower()}
   log=(self.folder/(role+'-process.log')).open('wb')
-  args=[JAVA,'-Xmx512m','-Djavax.net.ssl.trustStore='+str(self.provider.trust),'-Djavax.net.ssl.trustStorePassword=fixture-only','-Dhttp.proxyHost=127.0.0.1','-Dhttp.proxyPort='+str(self.provider.port),'-Dhttps.proxyHost=127.0.0.1','-Dhttps.proxyPort='+str(self.provider.port),'-Dhttp.nonProxyHosts=127.*|localhost','-jar',self.jar]
+  args=[JAVA,'-Xmx'+str(self.heap_limit_mb(role))+'m',*self.jvm_options(role),'-Djavax.net.ssl.trustStore='+str(self.provider.trust),'-Djavax.net.ssl.trustStorePassword=fixture-only','-Dhttp.proxyHost=127.0.0.1','-Dhttp.proxyPort='+str(self.provider.port),'-Dhttps.proxyHost=127.0.0.1','-Dhttps.proxyPort='+str(self.provider.port),'-Dhttp.nonProxyHosts=127.*|localhost','-jar',self.jar]
   process=subprocess.Popen([str(x) for x in args],cwd=self.folder,env=env,stdout=log,stderr=subprocess.STDOUT);self.processes.append((process,log,role))
   if oneshot:
    assert process.wait(timeout=180)==0,'Isolated schema migration failed; inspect '+str(log.name)
@@ -137,17 +154,21 @@ class Fixture:
   self.pg=self.container('pg','postgres:16-alpine',5432,args=pg_args,env={'POSTGRES_DB':'audit380','POSTGRES_USER':'audit380','POSTGRES_PASSWORD':self.secret},memory='1024m',cpus=2)
   self.redis=self.container('redis','redis:7-alpine',6379,args=['redis-server','--requirepass',self.secret,'--save',''],memory='96m')
   # Publish only the management port; AMQP gets its own loopback mapping in the same container.
-  name=self.network+'-rabbit';cmd=['docker','run','--rm','-d','--name',name,'--label',self.label+'='+self.nonce,'--network',self.network,'--memory','320m','--cpus','1','-p','127.0.0.1::5672','-p','127.0.0.1::15672','-e','RABBITMQ_DEFAULT_USER=audit380','-e','RABBITMQ_DEFAULT_PASS='+self.secret,'-e','RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS=+S 1:1 +A 4 +sbwt none +sbwtdcpu none +sbwtdio none','rabbitmq:3.13-management-alpine']
+  name=self.network+'-rabbit';cmd=['docker','run','--rm','-d','--name',name,'--label',self.label+'='+self.nonce,'--network',self.network_mode(),'--memory','320m','--cpus','1',*self.port_options(5672),*self.port_options(15672),'-e','RABBITMQ_DEFAULT_USER=audit380','-e','RABBITMQ_DEFAULT_PASS='+self.secret,'-e','RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS=+S 1:1 +A 4 +sbwt none +sbwtdcpu none +sbwtdio none','rabbitmq:3.13-management-alpine']
+  if self.container_network_id:cmd[-1:-1]=['-e','RABBITMQ_NODENAME=rabbit@localhost']
   identifier=run(cmd).decode().strip();self.containers['rabbit']={'name':name,'id':identifier,'image':'rabbitmq:3.13-management-alpine'}
-  self.amqp=int(run(['docker','port',name,'5672']).decode().strip().split(':')[1]);self.rabbit_http=int(run(['docker','port',name,'15672']).decode().strip().split(':')[1])
+  self.amqp=5672 if self.container_network_id else int(run(['docker','port',name,'5672']).decode().strip().split(':')[1]);self.rabbit_http=15672 if self.container_network_id else int(run(['docker','port',name,'15672']).decode().strip().split(':')[1])
   self.s3=self.container('minio','minio/minio:RELEASE.2025-07-23T15-54-02Z',9000,args=['server','/data'],env={'MINIO_ROOT_USER':'audit380','MINIO_ROOT_PASSWORD':self.secret},memory='320m')
   self.wait(lambda:self.sql('SELECT 1')=='1','postgres')
   self.sql('CREATE EXTENSION pg_stat_statements')
   self.wait(lambda:http('http://127.0.0.1:'+str(self.rabbit_http)+'/api/overview',headers={'Authorization':'Basic '+base64.b64encode(('audit380:'+self.secret).encode()).decode()})[0]==200,'rabbit')
   self.wait(lambda:http('http://127.0.0.1:'+str(self.s3)+'/minio/health/live')[0]==200,'minio')
-  run(['docker','run','--rm','--label',self.label+'='+self.nonce,'--network',self.network,'--entrypoint','sh','minio/mc:RELEASE.2025-07-21T05-28-08Z','-c','mc alias set local http://'+self.containers['minio']['name']+':9000 audit380 '+self.secret+' && mc mb --ignore-existing local/audit380'])
-  self.provider=Provider(self.folder)
+  run(['docker','run','--rm','--label',self.label+'='+self.nonce,'--network',self.network_mode(),'--entrypoint','sh','minio/mc:RELEASE.2025-07-21T05-28-08Z','-c','mc alias set local http://'+('127.0.0.1' if self.container_network_id else self.containers['minio']['name'])+':9000 audit380 '+self.secret+' && mc mb --ignore-existing local/audit380'])
+  self.provider=self.create_provider()
   shared=self.folder/'shared';shared.mkdir();(shared/'settings.json').write_text(json.dumps({'bot_settings':{'active_template_id':'fixture-global','question_templates':[{'id':'fixture-global','name':'Legacy','question_flow':[{'id':'global','type':'text','order':1,'text':'Global fixture'}]},{'id':'fixture-business','name':'Business fixture','question_flow':[{'id':'free','type':'text','order':1,'text':'Fixture question'}]}]}}));(shared/'bot_credentials.json').write_text('[]')
+  # Resolve supervisor paths inside this nonce, including shutdown PID-file cleanup.
+  # Never let an isolated application discover a checked-out java-bot/run directory.
+  (self.folder/'java-bot').mkdir()
   self.common={
    'APP_DB_MODE':'postgresql','SPRING_DATASOURCE_URL':'jdbc:postgresql://127.0.0.1:'+str(self.pg)+'/audit380','SPRING_DATASOURCE_USERNAME':'audit380','SPRING_DATASOURCE_PASSWORD':self.secret,
    'SPRING_RABBITMQ_HOST':'127.0.0.1','SPRING_RABBITMQ_PORT':str(self.amqp),'SPRING_RABBITMQ_USERNAME':'audit380','SPRING_RABBITMQ_PASSWORD':self.secret,
@@ -160,6 +181,7 @@ class Fixture:
    'APP_MULTIBUSINESS_FOUNDATION_ENABLED':'true','APP_MULTIBUSINESS_TICKET_WRITE_REQUIRES_BUSINESS':'true','APP_MULTIBUSINESS_SHARED_CHANNEL_RESOLUTION':'true','APP_MULTIBUSINESS_GENERAL_CHANNEL_RESOLUTION':'true','APP_MULTIBUSINESS_GENERAL_TICKET_QUEUE':'true','APP_MULTIBUSINESS_STRICT_READ_SCOPE':'false',
    'APP_REGISTRATION_NOTICES_PROTOCOL_V2_ENABLED':'true','APP_INTEGRATION_OUTBOX_DISPATCH_INTERVAL_MS':'250','PANEL_UI_EVENT_OUTBOX_WATCH_INTERVAL_MS':'250',
    'PANEL_MONITORING_HISTORY_RETENTION_INITIAL_DELAY_MS':'3600000','PANEL_OBSERVABILITY_PRODUCTION_READINESS_INITIAL_DELAY_MS':'3600000'}
+  self.configure_runtime()
   self.launch('db-migrate',free_port(),True);self.web=self.launch('web',free_port())
   print('Isolated web ready; infrastructure endpoints are nonce-owned loopback ports',flush=True)
  def close(self):
@@ -200,7 +222,10 @@ class Sql:
     # psql command tags are kept out of JSON/scalar callers.
     if not re.match(r'^(?:INSERT|UPDATE|DELETE|SET|CREATE|DO|ALTER|TRUNCATE)\b',line):lines.append(line.rstrip('\n'))
  def close(self):
-  self.process.stdin.close();self.process.wait(timeout=10);self.errors.close()
+  try:self.process.stdin.close()
+  except OSError:
+   if self.process.poll() is None:raise
+  finally:self.process.wait(timeout=10);self.errors.close()
 
 def quote(value):return "'"+str(value).replace("'","''")+"'"
 def derive(secret,domain,channel,platform):return hmac.new(secret.encode(),('iguana-child-v1\n'+domain+'\n'+platform+'\n'+str(channel)+'\n'+secret).encode(),hashlib.sha256).hexdigest()
@@ -266,13 +291,16 @@ def scenario(f,duration):
   try:code,data,headers=call()
   except Exception as failure:raise RuntimeError(stage+' failed after '+str(round((time.perf_counter()-start)*1000))+' ms: '+type(failure).__name__+': '+str(failure)) from failure
   elapsed=(time.perf_counter()-start)*1000
+  f.record_latency(stage,elapsed)
   with sample_lock:samples.setdefault(stage,[]).append(elapsed)
   if code not in expected:raise AssertionError(stage+' returned '+str(code)+' '+data.decode('utf-8','replace')[:180])
   return data
  try:
   seed(f,sql);admin=Client(f.web,'admin',f.password)
   measure('bind_questionnaire',lambda:admin.request('/api/business-admin/question-templates/businesses/'+str(f.business),'PUT',{'templateId':'fixture-business'}))
+  f.after_seed(admin,sql)
   f.worker=f.launch('worker',free_port());print('Isolated worker ready after historical seed',flush=True)
+  f.before_traffic(admin,sql)
   operators=[Client(f.web,'audit_op_'+str(n),f.password) for n in range(10)]
   tasks=[]
   for n,c in enumerate(operators):
@@ -377,7 +405,7 @@ def scenario(f,duration):
   def reports():
    while time.monotonic()<deadline and not stop.is_set():
     try:
-     data=measure('report_export',lambda:admin.request('/api/settings/report-register/export','POST',{'periodDays':1,'businessId':f.business,'status':'open'}));assert len(data)>100,'Empty fixture register'
+     data=measure('report_export',lambda:admin.request('/api/settings/report-register/export','POST',{'periodDays':1,'businessId':getattr(f,'report_business',f.business),'status':getattr(f,'report_status','open')}));assert len(data)>100,'Empty fixture register'
      stop.wait(10)
     except Exception as failure:
      with sample_lock:errors.append(str(failure))
@@ -396,13 +424,14 @@ def scenario(f,duration):
       for metric in ['process_cpu_usage','process_resident_memory_bytes','jvm_threads_live_threads']:
        value[role+'_'+metric]=sum(float(line.rsplit(' ',1)[1]) for line in text.splitlines() if line.startswith(metric+' ') or line.startswith(metric+'{'))
       value[role+'_heap_bytes']=sum(float(line.rsplit(' ',1)[1]) for line in text.splitlines() if line.startswith('jvm_memory_used_bytes{') and 'area="heap"' in line)
-     snapshots.append(value);stop.wait(2)
+     value.update(f.extra_metrics());snapshots.append(value);stop.wait(2)
     except Exception as failure:
      with sample_lock:errors.append(str(failure))
      stop.set();return
   with concurrent.futures.ThreadPoolExecutor(max_workers=13) as pool:
    jobs=[pool.submit(operator,n,c) for n,c in enumerate(operators)]+[pool.submit(bots),pool.submit(reports),pool.submit(monitor)]
    for job in jobs:job.result()
+  f.stop_extra_traffic()
   stop.set()
   for response in sse:response.close()
   assert not errors,errors[:5]
@@ -416,6 +445,7 @@ def scenario(f,duration):
   assert sql("SELECT count(*) FROM chat_history WHERE message='Fixture active message 0'")=='1','Duplicate inbound event effect'
   assert len(sse_clients)==10 and len({root[1] for root in roots})==6,'The mixed profile did not exercise all platform/questionnaire pairs'
   assert all(len(slots)==6 for slots in completed_slots.values()),'Not every operator completed all six UI operations'
+  f.verify_extended(sql)
   final={};empty_samples=0;drain_started=time.monotonic()
   def jdbc_released():
    nonlocal final,empty_samples
@@ -438,8 +468,9 @@ def scenario(f,duration):
   f.wait(jdbc_released,'JDBC release after traffic drain',30)
   assert final=={'idle_in_transaction':0,'lock_waiters':0},final
   f.phase='complete';top_sql=json.loads(sql("SELECT coalesce(json_agg(r),'[]'::json) FROM (SELECT left(query,700) query,calls,round(total_exec_time::numeric,2) total_ms,round(mean_exec_time::numeric,2) mean_ms,rows,shared_blks_hit,shared_blks_read FROM pg_stat_statements WHERE dbid=(SELECT oid FROM pg_database WHERE datname=current_database()) ORDER BY total_exec_time DESC LIMIT 15)r"))
-  return {'status':'GREEN','profile':'10 authenticated operators + signed Telegram/VK/MAX ingress + real web/worker/PostgreSQL/Rabbit/Redis/MinIO + non-forwarding provider fixture','operators':10,'duration_seconds':duration,'seed_tickets':10000,'seed_history_rows':30000,'pools':{'web':15,'worker':6},'provider_stub_only':True,'native_child_jvms':0,'jar_sha256':f.jar_sha256,'sse_subscribers':len(sse_clients),'questionnaire_profiles':['selected business questionnaire with frozen provenance','registration without questionnaire attributes'],'stages':{k:quantiles(v) for k,v in samples.items()},'snapshots':snapshots,'final_db':final,'top_sql':top_sql,'created_tickets':len(roots),'provider_attempts':len(f.provider.attempts),'errors':errors,'limits':'Includes server HTTP, signed bot ingress, broker and storage; excludes real messenger latency, child JVM memory and browser rendering.'}
+  return {'status':'GREEN','profile':'10 authenticated operators + signed Telegram/VK/MAX ingress + real web/worker/PostgreSQL/Rabbit/Redis/MinIO + non-forwarding provider fixture','operators':10,'duration_seconds':duration,'seed_tickets':10000,'seed_history_rows':30000,'pools':{'web':15,'worker':6},'provider_stub_only':True,'native_child_jvms':0,'jar_sha256':f.jar_sha256,'sse_subscribers':len(sse_clients),'questionnaire_profiles':['selected business questionnaire with frozen provenance','registration without questionnaire attributes'],'stages':{k:quantiles(v) for k,v in samples.items()},'snapshots':snapshots,'final_db':final,'top_sql':top_sql,'created_tickets':len(roots),'provider_attempts':len(f.provider.attempts),'errors':errors,'limits':'Includes server HTTP, signed bot ingress, broker and storage; excludes real messenger latency, child JVM memory and browser rendering.',**f.extended_report()}
  finally:
+  f.stop_extra_traffic()
   stop.set()
   for response in sse:
    try:response.close()
@@ -450,7 +481,7 @@ def scenario(f,duration):
   sql.close()
 
 def main():
- parser=argparse.ArgumentParser();parser.add_argument('--duration-seconds',type=int,default=120);parser.add_argument('--diagnostic-plans',action='store_true');args=parser.parse_args();assert 10<=args.duration_seconds<=900
+ parser=argparse.ArgumentParser();parser.add_argument('--duration-seconds',type=int,default=120);parser.add_argument('--diagnostic-plans',action='store_true');args=parser.parse_args();assert 10<=args.duration_seconds<=3600
  fixture=Fixture(args.diagnostic_plans);report={'status':'RED','phase':'bootstrap','operators':10,'duration_seconds':args.duration_seconds}
  try:
   fixture.start();report=scenario(fixture,args.duration_seconds)

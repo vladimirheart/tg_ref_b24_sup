@@ -110,6 +110,8 @@ public class BotAutoStartService {
             log.info("Bot auto-start completed. Started {} active bot(s).", started);
         } catch (Exception ex) {
             log.warn("Bot auto-start failed", ex);
+        } finally {
+            botProcessService.completeStartup();
         }
     }
 

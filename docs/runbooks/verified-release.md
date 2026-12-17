@@ -93,6 +93,52 @@ PostgreSQL стенда ограничен двумя CPU и 1024 МиБ пам�
 время отрисовки страницы и предельную пропускную способность будущей установки.
 Сравнивайте число реально выполненных операций и длительность вместе с p99.
 
+## Длительная проверка SDK
+
+Отдельный длительный прогон с тремя настоящими child JVM:
+
+```powershell
+python tools/audit-soak-390.py --duration-seconds 1800 --bot-jar-directory .release/verified/artifacts
+```
+
+Запускайте после полного выпуска, отдельно от сборки и других нагрузочных
+тестов, при достаточной свободной памяти. Здесь работают Telegram ×2 и MAX ×1
+с изолированными scoped credentials и локальным API-провайдером, который
+никогда не пересылает запросы в интернет. Проверяются ответы на опросник,
+регистрация с номером, RSS/private memory, heap/GC через `jstat`, интервалы
+задержек по пять минут, очереди JDBC и освобождение транзакций после нагрузки.
+Результат находится в `.release/load-<nonce>/audit-soak-390.json`.
+Короткий `--probe --duration-seconds 60` проверяет только стенд.
+
+Исторический объём сохраняется: 10 000 обращений и 30 000 сообщений.
+80 закрытых обращений выделяются в отдельный бизнес для регулярной CSV-выгрузки,
+чтобы длительный генератор обращений не пересёк продуктовый предел в 1000 строк.
+В основном бизнесе остаётся 9920 исторических обращений. Этот профиль отличается
+от короткого обязательного release gate; сравнивать их как одинаковую нагрузку
+нельзя. Пулы web 15, worker 6, child min 5/max 20 сохраняются.
+Heap стенда ограничен 384 МиБ для web/worker и 192 МиБ для каждого child;
+`ActiveProcessorCount=2` ограничивает внутренние JVM-эвристики, а не JDBC-пулы.
+Эти параметры не изменяют рабочую установку. Для защиты машины сценарий
+прекращает свою работу при доступной памяти ниже 384 МиБ.
+Настоящая сеть мессенджеров и отрисовка браузера этим прогоном не измеряются.
+
+На машине с ограниченной RAM контроллер можно разместить внутри Docker/WSL:
+
+```powershell
+docker build -f tools/audit-soak-390.Dockerfile -t iguana-audit390-tools:local .
+$soakNonce = [guid]::NewGuid().ToString('N')
+$soakRoot = (Get-Location).Path
+$soakController = "audit390-$soakNonce"
+docker run --rm --name $soakController --hostname $soakController --add-host "${soakController}:127.0.0.1" --network none --memory 3072m --memory-swap 3072m --cpus 3 --pids-limit 1024 --label "io.iguana.audit390-controller=$soakNonce" -e "AUDIT_SOAK_CONTROLLER_NONCE=$soakNonce" -v "${soakRoot}:/work" -v /var/run/docker.sock:/var/run/docker.sock -w /work iguana-audit390-tools:local python3 tools/audit-soak-390.py --duration-seconds 1800 --bot-jar-directory /work/.release/verified/artifacts
+```
+
+Это локальный инструмент администратора Docker. Он проверяет nonce/label
+собственного контроллера и режим `none`, затем запускает только свои сервисы
+в его loopback namespace. Внешней сети у этих процессов нет. Рабочие контейнеры
+не присоединяются к стенду. Измерение доступной памяти внутри контроллера
+относится к Linux VM; отдельно фиксируются его cgroup memory/oom и память JVM.
+На Windows дополнительно наблюдайте запас RAM самой Windows.
+
 ## CI и применение
 
 Workflow `.github/workflows/release-verify.yml` запускается для PR, push в main

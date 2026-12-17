@@ -97,6 +97,10 @@ app:
     recommended-artifact-directory: ${APP_BOT_RECOMMENDED_ARTIFACT_DIRECTORY:dist}
     startup-readiness-timeout: ${APP_BOT_STARTUP_READINESS_TIMEOUT:90s}
     startup-poll-interval: ${APP_BOT_STARTUP_POLL_INTERVAL:250ms}
+    recovery-enabled: ${APP_BOT_RECOVERY_ENABLED:true}
+    recovery-initial-backoff: ${APP_BOT_RECOVERY_INITIAL_BACKOFF:15s}
+    recovery-max-backoff: ${APP_BOT_RECOVERY_MAX_BACKOFF:5m}
+    recovery-interval-ms: ${APP_BOT_RECOVERY_INTERVAL_MS:10000}
     runner-api:
       base-url: ${APP_BOT_RUNNER_INTERNAL_API_BASE_URL:http://bot-runner:8080}
       request-timeout: ${APP_BOT_RUNNER_INTERNAL_API_REQUEST_TIMEOUT:110s}

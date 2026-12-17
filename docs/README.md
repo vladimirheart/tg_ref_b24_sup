@@ -85,6 +85,7 @@ README и текущие руководства описывают контра�
 | [Границы данных и автоответов AI](runbooks/ai-data-boundaries.md) | `runbooks/ai-data-boundaries.md` |
 | [Alertmanager -> Iguana incident delivery](runbooks/alertmanager-incident-delivery.md) | `runbooks/alertmanager-incident-delivery.md` |
 | [Автоматическая подготовка инфраструктуры ботов — 01-288](runbooks/automatic-bot-infrastructure.md) | `runbooks/automatic-bot-infrastructure.md` |
+| [Восстановление процесса бота](runbooks/bot-process-recovery.md) | `runbooks/bot-process-recovery.md` |
 | [Изоляция транспортных доступов child-ботов](runbooks/child-transport-isolation.md) | `runbooks/child-transport-isolation.md` |
 | [Доступ к инцидентам и системным уведомлениям](runbooks/common-system-access.md) | `runbooks/common-system-access.md` |
 | [Публичный Nginx и внутренний вход](runbooks/docker-production-edge-deploy.md) | `runbooks/docker-production-edge-deploy.md` |

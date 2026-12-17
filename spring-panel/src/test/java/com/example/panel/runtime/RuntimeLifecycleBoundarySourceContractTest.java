@@ -77,11 +77,19 @@ void migrationExitRunsOnlyAfterSpringApplicationReadyLifecycleReturns() throws I
             "service/BackendOpsCommandDispatcher.java",
             "service/BackendOpsCommandExecutionContext.java",
             "service/BotAutoStartService.java",
+            "service/BotProcessRecoveryService.java",
             "service/IikoApiMonitoringService.java",
             "service/IikoDepartmentLocationsSyncService.java",
             "service/RmsLicenseMonitoringService.java",
             "service/RuntimeCoordinationService.java"
         );
+    }
+
+    @Test
+    void botRecoveryExecutorIsBoundedAndOwnedByTheLocalRunner() throws IOException {
+        assertSource("service/BotProcessRecoveryService.java",
+            "@RuntimeWorkload(", "RuntimeRole.BOT_RUNNER", "RuntimeReplicaPolicy.PROCESS_LOCAL",
+            "Executors.newSingleThreadExecutor", "pending.compareAndSet(false, true)", "executor.shutdownNow()");
     }
 
     @Test

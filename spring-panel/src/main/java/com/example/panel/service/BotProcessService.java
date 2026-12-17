@@ -45,6 +45,8 @@ public class BotProcessService {
     private final BotRuntimeContractService botRuntimeContractService;
     private final ChildInfrastructureService childInfrastructureService;
     private final Map<Long, Process> processes = new ConcurrentHashMap<>();
+    private final Map<Long, Process> unreadyProcesses = new ConcurrentHashMap<>();
+    private final BotProcessLifecycle lifecycle;
     private final Map<Long, OffsetDateTime> startedAt = new ConcurrentHashMap<>();
     private static final Pattern PID_FILE_PATTERN = Pattern.compile("bot-(\\d+)\\.pid");
 
@@ -56,6 +58,8 @@ public class BotProcessService {
         this.botProcessProperties = botProcessProperties;
         this.botRuntimeContractService = botRuntimeContractService;
         this.childInfrastructureService = childInfrastructureService;
+        this.lifecycle = new BotProcessLifecycle(botProcessProperties.getRecoveryInitialBackoff(),
+            botProcessProperties.getRecoveryMaxBackoff());
     }
 
     static void applyBotProcessEnvironment(ProcessBuilder builder,
@@ -91,19 +95,36 @@ public class BotProcessService {
         if (channelId == null) {
             return BotProcessStatus.error("Канал не сохранён, сначала сохраните настройки.");
         }
+        return lifecycle.start(channelId, () -> startProcess(channel, false));
+    }
+
+    private BotProcessStatus startProcess(Channel channel, boolean recovery) {
+        Long channelId = channel.getId();
         BotCredential credential = resolveCredential(channel);
         if (credential == null || credential.token().isBlank()) {
-            stop(channelId);
+            if (!recovery) stop(channelId);
             return BotProcessStatus.error("Не найдены учётные данные бота для канала.");
         }
 
         try {
             // A failed preflight must not stop an already working process.
             childInfrastructureService.requireReady(channel);
-            stop(channelId);
+            if (recovery) {
+                if (isLocallyRunning(channelId)) return BotProcessStatus.running(startedAt.get(channelId));
+                stopUnreadyProcess(channelId);
+                if (hasUnreadyProcess(channelId))
+                    return BotProcessStatus.error("Предыдущий процесс ещё не завершён; повторный запуск отложен.");
+                Path pidFile = resolvePidFile(resolveBotWorkingDir(), channelId);
+                // A background retry must never signal an unrelated or adopted PID.
+                if (resolveProcessHandleFromPidFile(pidFile, channelId, true) != null)
+                    return BotProcessStatus.error("PID канала занят неподтверждённым процессом; запуск отложен.");
+            } else {
+                BotProcessStatus stopped = stopProcessForChannel(channelId);
+                if (!"stopped".equals(stopped.message())) return stopped;
+            }
             String botModule = botRuntimeContractService.resolveBotModule(channel);
             Path botWorkingDir = resolveBotWorkingDir();
-            releaseReservedServerPortIfOccupied(channel);
+            if (!recovery) releaseReservedServerPortIfOccupied(channel);
             Files.createDirectories(resolveMavenRepoDir(botWorkingDir));
             BotRuntimeContractService.BotLaunchPlan launchPlan = resolveLaunchPlan(botWorkingDir, botModule);
             ProcessBuilder builder = new ProcessBuilder(launchPlan.command());
@@ -119,17 +140,20 @@ public class BotProcessService {
                 builder,
                 botRuntimeContractService.buildEnvironment(channel, credential, logFile)
             );
-            Process process = builder.start();
+            Process process = launchProcess(builder);
+            unreadyProcesses.put(channelId, process);
             OffsetDateTime now = OffsetDateTime.now();
             BotProcessStatus startupStatus =
                 awaitProcessReadiness(process, processOutputLogFile, processOutputStartOffset, channelId, now);
             if (!startupStatus.running()) {
                 if (process.isAlive()) {
-                    stopProcess(process.toHandle(), "startup-readiness-failure", channelId);
+                    stopOwnedProcess(process, "startup-readiness-failure", channelId);
                 }
+                if (!process.isAlive()) unreadyProcesses.remove(channelId, process);
                 return startupStatus;
             }
             processes.put(channelId, process);
+            unreadyProcesses.remove(channelId, process);
             startedAt.put(channelId, now);
             writePidFile(botWorkingDir, channelId, process.pid());
             saveSharedStatus(channelId, startupStatus);
@@ -142,13 +166,22 @@ public class BotProcessService {
     }
 
     public BotProcessStatus stop(Long channelId) {
+        if (channelId == null) return BotProcessStatus.stopped();
+        return lifecycle.stop(channelId, () -> stopProcessForChannel(channelId));
+    }
+
+    private BotProcessStatus stopProcessForChannel(Long channelId) {
         Process process = processes.remove(channelId);
         if (process != null) {
-            stopProcess(process.toHandle(), "in-memory", channelId);
+            stopOwnedProcess(process, "in-memory", channelId);
+            if (process.isAlive()) unreadyProcesses.put(channelId, process);
         }
+        stopUnreadyProcess(channelId);
         Path botWorkingDir = resolveBotWorkingDir();
         Path pidFile = resolvePidFile(botWorkingDir, channelId);
         stopProcessFromPidFile(pidFile, channelId);
+        if (hasUnreadyProcess(channelId) || resolveProcessHandleFromPidFile(pidFile, channelId, true) != null)
+            return BotProcessStatus.error("Не удалось подтвердить остановку процесса бота.");
         startedAt.remove(channelId);
         saveSharedStatus(channelId, BotProcessStatus.stopped());
         log.info("Stopped bot process for channel {}", channelId);
@@ -157,12 +190,13 @@ public class BotProcessService {
 
     public BotProcessStatus status(Long channelId) {
         Process process = processes.get(channelId);
-        if (process != null && process.isAlive()) {
+        if (process != null && process.isAlive() && process.toHandle().isAlive()) {
             return BotProcessStatus.running(startedAt.get(channelId));
         }
         if (process != null) {
-            processes.remove(channelId);
-            startedAt.remove(channelId);
+            OffsetDateTime previousStart = startedAt.get(channelId);
+            if (processes.remove(channelId, process) && previousStart != null)
+                startedAt.remove(channelId, previousStart);
         }
         Path botWorkingDir = resolveBotWorkingDir();
         Path pidFile = resolvePidFile(botWorkingDir, channelId);
@@ -186,18 +220,53 @@ public class BotProcessService {
     }
 
     public void stopAllForStartup() {
-        stopAllProcesses("panel startup");
+        lifecycle.beginStartup(() -> stopAllProcesses("panel startup"));
     }
+
+    void completeStartup() { lifecycle.completeStartup(); }
 
     @PreDestroy
     public void stopAll() {
-        stopAllProcesses("panel shutdown");
+        lifecycle.shutdown(() -> stopAllProcesses("panel shutdown"));
+    }
+
+    List<BotProcessLifecycle.Recovery> recoverableStarts(int limit) {
+        return lifecycle.due(this::isLocallyRunning, limit);
+    }
+
+    BotProcessStatus recover(Channel channel, BotProcessLifecycle.Recovery request) {
+        if (!Objects.equals(channel.getId(), request.channelId()))
+            throw new IllegalArgumentException("Recovery channel mismatch");
+        return lifecycle.recover(request, this::isLocallyRunning, () -> startProcess(channel, true));
+    }
+
+    void cancelRecovery(BotProcessLifecycle.Recovery request) { lifecycle.cancel(request); }
+
+    private boolean isLocallyRunning(long channelId) {
+        Process process = processes.get(channelId);
+        return process != null && process.isAlive() && process.toHandle().isAlive();
+    }
+
+    private boolean hasUnreadyProcess(long channelId) {
+        Process process = unreadyProcesses.get(channelId);
+        return process != null && process.isAlive() && process.toHandle().isAlive();
+    }
+
+    private void stopUnreadyProcess(long channelId) {
+        Process process = unreadyProcesses.get(channelId);
+        if (process == null) return;
+        if (process.isAlive()) stopOwnedProcess(process, "unready-owned-process", channelId);
+        if (!process.isAlive()) unreadyProcesses.remove(channelId, process);
     }
 
     private void stopAllProcesses(String reason) {
         log.info("Stopping all bot processes due to {}", reason);
-        processes.forEach((channelId, process) -> stopProcess(process.toHandle(), reason, channelId));
+        processes.forEach((channelId, process) -> {
+            stopOwnedProcess(process, reason, channelId);
+            if (process.isAlive()) unreadyProcesses.put(channelId, process);
+        });
         processes.clear();
+        List.copyOf(unreadyProcesses.keySet()).forEach(this::stopUnreadyProcess);
         startedAt.clear();
         try {
             Path runDir = resolveBotWorkingDir().resolve("../run").normalize();
@@ -710,16 +779,19 @@ public class BotProcessService {
             log.warn("PID file not found for channel {}", channelId);
             return;
         }
+        boolean stopped = true;
         try {
             ProcessHandle handle = resolveProcessHandleFromPidFile(pidFile, channelId, false);
             if (handle != null) {
+                stopped = false;
                 stopProcess(handle, "pid-file", channelId);
+                stopped = !handle.isAlive();
             }
         } catch (Exception ex) {
             log.warn("Failed to stop process from pid file {} for channel {}", pidFile, channelId, ex);
         } finally {
             try {
-                Files.deleteIfExists(pidFile);
+                if (stopped) Files.deleteIfExists(pidFile);
             } catch (Exception ex) {
                 log.warn("Failed to delete pid file {} for channel {}", pidFile, channelId, ex);
             }
@@ -780,9 +852,21 @@ public class BotProcessService {
         }
     }
 
+    private void stopOwnedProcess(Process process, String source, Long channelId) {
+        stopProcess(process.toHandle(), source, channelId);
+        try {
+            // Handle.onExit may complete before the Process object's exit state is reaped.
+            process.waitFor(1, TimeUnit.SECONDS);
+        } catch (InterruptedException stopped) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
     BotRuntimeContractService.BotLaunchPlan resolveLaunchPlan(Path botWorkingDir, String botModule) {
         return botRuntimeContractService.resolveLaunchPlan(botWorkingDir, botModule);
     }
+
+    Process launchProcess(ProcessBuilder builder) throws IOException { return builder.start(); }
 
     Path resolveExecutableJar(Path botWorkingDir, String botModule) {
         return botRuntimeContractService.resolveExecutableJar(botWorkingDir, botModule);

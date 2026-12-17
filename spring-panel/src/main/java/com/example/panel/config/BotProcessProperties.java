@@ -16,6 +16,9 @@ public class BotProcessProperties {
     private String preferredProductionLauncher = "jar";
     private String recommendedArtifactDirectory = "dist";
     private boolean autoStartEnabled = true;
+    private boolean recoveryEnabled = true;
+    private Duration recoveryInitialBackoff = Duration.ofSeconds(15);
+    private Duration recoveryMaxBackoff = Duration.ofMinutes(5);
     private Duration startupReadinessTimeout = Duration.ofSeconds(45);
     private Duration startupPollInterval = Duration.ofMillis(250);
 
@@ -101,6 +104,13 @@ public class BotProcessProperties {
         }
         return (int) candidate;
     }
+
+    public boolean isRecoveryEnabled() { return recoveryEnabled; }
+    public void setRecoveryEnabled(boolean recoveryEnabled) { this.recoveryEnabled = recoveryEnabled; }
+    public Duration getRecoveryInitialBackoff() { return recoveryInitialBackoff; }
+    public void setRecoveryInitialBackoff(Duration value) { recoveryInitialBackoff = value; }
+    public Duration getRecoveryMaxBackoff() { return recoveryMaxBackoff; }
+    public void setRecoveryMaxBackoff(Duration value) { recoveryMaxBackoff = value; }
 
     public LaunchMode resolveLaunchMode() {
         String normalized = launchMode == null ? "" : launchMode.trim().toLowerCase();

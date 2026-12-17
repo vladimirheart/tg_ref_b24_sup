@@ -267,7 +267,8 @@ class BotProcessServiceTest {
         BotRuntimeContractService.BotLaunchPlan plan = service.resolveLaunchPlan(botWorkingDir, "bot-telegram");
 
         assertThat(plan.description()).isEqualTo("maven:spring-boot-run:bot-telegram");
-        assertThat(plan.command().get(0)).endsWith("mvnw.cmd");
+        assertThat(plan.command().get(0)).isEqualTo(
+            java.io.File.separatorChar == '\\' ? "mvnw.cmd" : "./mvnw");
         assertThat(plan.command()).contains("spring-boot:run");
     }
 
@@ -487,7 +488,8 @@ class BotProcessServiceTest {
                     System.out.println("Started ProbeApplication in 0.321 seconds");
                     System.out.flush();
                     Thread.sleep(25);
-                    System.exit(1);
+                    // Model a crash, without waiting for orderly JVM shutdown hooks.
+                    Runtime.getRuntime().halt(1);
                 }
                 default -> throw new IllegalArgumentException("Unknown mode: " + mode);
             }

@@ -33,6 +33,7 @@ def main():
  final=OUT;OUT=ROOT/'.release'/('verified-build-'+uuid.uuid4().hex)
  commit=capture('git','rev-parse','HEAD');stamp=capture('git','show','-s','--format=%cI','HEAD');timestamp='-Dproject.build.outputTimestamp='+stamp
  run([sys.executable,'-m','unittest','discover','-s','tools','-p','test_verified_release.py'])
+ run([sys.executable,'-m','unittest','discover','-s','tools','-p','test_audit_soak.py'])
  before={n:sha(ROOT/n) for n in inputs()}
  # Packaging runs tests; Docker never repeats an unchecked compilation with another toolchain.
  maven('spring-panel',['clean','verify',timestamp],args.maven_repository)

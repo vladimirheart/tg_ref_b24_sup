@@ -18,6 +18,9 @@ project в `java-bot`, Maven Wrapper закреплён на 3.9.16.
 Ручной `java -jar` не является готовым production-сценарием: child требует
 каноническую identity канала, внутренний API и scoped transport credentials.
 Не запускайте второй consumer того же канала одновременно с supervisor.
+Неудачный запрошенный запуск восстанавливается с ограниченной частотой;
+ручной «Стоп» отменяет повторы до нового старта.
+[Поведение и диагностика восстановления](runbooks/bot-process-recovery.md).
 
 Артефакты полного Docker image размещаются как `dist/bot-telegram-runtime.jar`,
 `dist/bot-vk-runtime.jar`, `dist/bot-max-runtime.jar` под `java-bot` в image.

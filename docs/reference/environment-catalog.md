@@ -62,6 +62,10 @@
 | `APP_BOT_PLATFORM` | см. источник | [java-bot/bot-core/src/main/resources/application-shared.yml](../../java-bot/bot-core/src/main/resources/application-shared.yml) |
 | `APP_BOT_PREFERRED_PRODUCTION_LAUNCHER` | см. источник | [spring-panel/src/main/resources/application.yml](../../spring-panel/src/main/resources/application.yml) |
 | `APP_BOT_RECOMMENDED_ARTIFACT_DIRECTORY` | см. источник | [spring-panel/src/main/resources/application.yml](../../spring-panel/src/main/resources/application.yml) |
+| `APP_BOT_RECOVERY_ENABLED` | см. источник | [spring-panel/src/main/resources/application.yml](../../spring-panel/src/main/resources/application.yml) |
+| `APP_BOT_RECOVERY_INITIAL_BACKOFF` | см. источник | [spring-panel/src/main/resources/application.yml](../../spring-panel/src/main/resources/application.yml) |
+| `APP_BOT_RECOVERY_INTERVAL_MS` | см. источник | [spring-panel/src/main/resources/application.yml](../../spring-panel/src/main/resources/application.yml) |
+| `APP_BOT_RECOVERY_MAX_BACKOFF` | см. источник | [spring-panel/src/main/resources/application.yml](../../spring-panel/src/main/resources/application.yml) |
 | `APP_BOT_RUNNER_INTERNAL_API_BASE_URL` | см. источник | [docker-compose.production-contour.yml](../../docker-compose.production-contour.yml), [spring-panel/src/main/resources/application.yml](../../spring-panel/src/main/resources/application.yml) |
 | `APP_BOT_RUNNER_INTERNAL_API_REQUEST_TIMEOUT` | см. источник | [docker-compose.production-contour.yml](../../docker-compose.production-contour.yml), [spring-panel/src/main/resources/application.yml](../../spring-panel/src/main/resources/application.yml) |
 | `APP_BOT_STARTUP_POLL_INTERVAL` | см. источник | [spring-panel/src/main/resources/application.yml](../../spring-panel/src/main/resources/application.yml) |
