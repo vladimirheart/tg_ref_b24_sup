@@ -9,6 +9,7 @@ node_modules/
 .vscode/
 object_passport_uploads/
 attachments/
+/ai-context/
 /logs/
 /spring-panel/logs/
 /java-bot/target/
