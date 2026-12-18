@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 
 import com.example.panel.config.PanelIntegrationTransportMode;
 import com.example.panel.entity.Channel;
+import com.example.panel.entity.ChatHistory;
 import com.example.panel.entity.Ticket;
 import com.example.panel.entity.TicketActive;
 import com.example.panel.entity.TicketId;
@@ -59,6 +60,11 @@ class DialogAutoCloseSchedulerServiceTest {
         ticket.setClosedCount(0);
         ticket.setWorkTimeTotalSec(15L);
         when(ticketRepository.findUniqueByLegacyTicketId("T-900")).thenReturn(Optional.of(ticket));
+        ChatHistory reply = new ChatHistory();
+        reply.setUserId(900L); reply.setChannel(channel); reply.setSender("operator");
+        reply.setMessage("Ответ сотрудника"); reply.setTimestamp(active.getLastSeen());
+        when(chatHistoryRepository.findTopByTicketIdAndSenderInOrderByIdDesc(eq("T-900"), any()))
+            .thenReturn(Optional.of(reply));
 
         TicketSpan span = new TicketSpan();
         span.setTicketId("T-900");

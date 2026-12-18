@@ -224,6 +224,7 @@ class DialogAutoCloseTransactionPostgresTest {
             ReflectionTestUtils.setField(followUp,"ticketAccess",access);
             ReflectionTestUtils.setField(followUp,"followUpQueue",new DialogAutoCloseFollowUpQueueService(jdbc,new ObjectMapper(),manager));
             jdbc.update("INSERT INTO ticket_active(ticket_id,user_identity,last_seen) VALUES(?,'42',CURRENT_TIMESTAMP-INTERVAL '48 hours')",raw);
+            jdbc.update("INSERT INTO chat_history(user_id,sender,message,timestamp,ticket_id,message_type,channel_id,ticket_owner_user_id) VALUES(42,'operator','Answered',CURRENT_TIMESTAMP-INTERVAL '48 hours',?,'operator_message',?,42)",raw,channelId);
             var scheduler=new DialogAutoCloseSchedulerService(repositories.getRepository(TicketActiveRepository.class),
                 repositories.getRepository(TicketRepository.class),repositories.getRepository(TicketSpanRepository.class),
                 repositories.getRepository(ChatHistoryRepository.class),mock(SharedConfigService.class),
@@ -235,7 +236,7 @@ class DialogAutoCloseTransactionPostgresTest {
             });
             assertThat(observer.queryForObject("SELECT status FROM tickets WHERE ticket_id=?",String.class,raw)).isEqualTo("pending");
             assertThat(observer.queryForObject("SELECT count(*) FROM ticket_active WHERE ticket_id=?",Long.class,raw)).isEqualTo(1);
-            assertThat(observer.queryForObject("SELECT count(*) FROM chat_history WHERE ticket_id=?",Long.class,raw)).isZero();
+            assertThat(observer.queryForObject("SELECT count(*) FROM chat_history WHERE ticket_id=?",Long.class,raw)).isEqualTo(1);
             assertThat(observer.queryForObject("SELECT count(*) FROM pending_feedback_requests WHERE ticket_id=?",Long.class,raw)).isZero();
             assertThat(observer.queryForObject("SELECT count(*) FROM dialog_auto_close_follow_up_queue WHERE ticket_public_id=?",Long.class,publicId)).isZero();
             new TransactionTemplate(manager).executeWithoutResult(status -> assertThat(scheduler.runAutoCloseSweep(Map.of()).closedTickets()).isEqualTo(1));

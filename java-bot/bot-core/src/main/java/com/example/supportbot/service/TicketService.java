@@ -26,6 +26,7 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
@@ -46,6 +47,7 @@ public class TicketService {
     private static final Duration CLIENT_TICKET_NUMBER_POLL_INTERVAL = Duration.ofMillis(150);
     private static final String AUTO_CLOSE_RESOLVED_BY = "auto_close";
     private static final List<String> ACTIVITY_SENDERS = Arrays.asList("client", "operator", "support", "admin", "ai_agent");
+    private static final List<String> STAFF_REPLY_SENDERS = List.of("operator", "support", "admin");
 
     private final TicketRepository ticketRepository;
     private final TicketMessageRepository messageRepository;
@@ -636,7 +638,7 @@ public class TicketService {
             }
 
             OffsetDateTime threshold = now.minus(policy.inactivityLimit());
-            OffsetDateTime lastActivity = resolveLastActivityAt(active);
+            OffsetDateTime lastActivity = resolveLastActivityAt(active, ticket);
             if (lastActivity == null) {
                 log.debug("Skipping auto-close for ticket {} because last activity is unknown (threshold={}, source={}, templateId={})",
                         active.getTicketId(), threshold, policy.source(), policy.templateId());
@@ -830,20 +832,25 @@ public class TicketService {
         return "resolved".equals(normalized) || "closed".equals(normalized);
     }
 
-    private OffsetDateTime resolveLastActivityAt(TicketActive active) {
-        OffsetDateTime latest = active != null ? active.getLastSeen() : null;
-        String ticketId = active != null ? active.getTicketId() : null;
-        if (!StringUtils.hasText(ticketId)) {
-            return latest;
-        }
-        OffsetDateTime historyActivity = chatHistoryRepository
-                .findTopByTicketIdAndSenderInOrderByIdDesc(ticketId, ACTIVITY_SENDERS)
-                .map(history -> parseTimestamp(history.getTimestamp()))
+    private OffsetDateTime resolveLastActivityAt(TicketActive active, Ticket ticket) {
+        var lastMessage = chatHistoryRepository
+                .findTopByTicketIdAndSenderInOrderByIdDesc(ticket.getTicketId(), ACTIVITY_SENDERS)
                 .orElse(null);
-        if (historyActivity != null && (latest == null || historyActivity.isAfter(latest))) {
-            return historyActivity;
+        // Match the panel rule: only a staff reply can start the client-wait timeout.
+        if (lastMessage == null || !STAFF_REPLY_SENDERS.contains(lastMessage.getSender())
+                || lastMessage.getDeletedAt() != null
+                || !Objects.equals(ticket.getUserId(), lastMessage.getUserId())
+                || ticket.getChannel() == null || lastMessage.getChannel() == null
+                || !Objects.equals(ticket.getChannel().getId(), lastMessage.getChannel().getId())
+                || (!StringUtils.hasText(lastMessage.getMessage()) && !StringUtils.hasText(lastMessage.getAttachment()))) {
+            return null;
         }
-        return latest;
+        OffsetDateTime repliedAt = parseTimestamp(lastMessage.getTimestamp());
+        if (repliedAt == null || (ticket.getLastReopenAt() != null && repliedAt.isBefore(ticket.getLastReopenAt()))) {
+            return null;
+        }
+        OffsetDateTime lastSeen = active.getLastSeen();
+        return lastSeen != null && lastSeen.isAfter(repliedAt) ? lastSeen : repliedAt;
     }
 
     private OffsetDateTime parseTimestamp(String raw) {

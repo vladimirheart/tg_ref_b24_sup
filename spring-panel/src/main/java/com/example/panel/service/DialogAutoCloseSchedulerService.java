@@ -44,6 +44,7 @@ public class DialogAutoCloseSchedulerService {
     private static final String AUTO_CLOSE_SOURCE = "inactivity";
     private static final String AUTO_CLOSE_TEXT = "Диалог автоматически закрыт из-за отсутствия активности.";
     private static final List<String> ACTIVITY_SENDERS = Arrays.asList("client", "operator", "support", "admin", "ai_agent");
+    private static final List<String> STAFF_REPLY_SENDERS = List.of("operator", "support", "admin");
 
     private final TicketActiveRepository ticketActiveRepository;
     private final TicketRepository ticketRepository;
@@ -117,7 +118,7 @@ public class DialogAutoCloseSchedulerService {
                 ticketActiveRepository.deleteById(active.getTicketId());
                 continue;
             }
-            OffsetDateTime lastActivity = resolveLastActivityAt(active);
+            OffsetDateTime lastActivity = resolveLastActivityAt(active, ticket);
             if (lastActivity == null || !lastActivity.isBefore(now.minus(selection.duration()))) {
                 continue;
             }
@@ -207,20 +208,30 @@ public class DialogAutoCloseSchedulerService {
         );
     }
 
-    private OffsetDateTime resolveLastActivityAt(TicketActive active) {
-        OffsetDateTime latest = active != null ? active.getLastSeen() : null;
-        String ticketId = active != null ? active.getTicketId() : null;
-        if (!StringUtils.hasText(ticketId)) {
-            return latest;
-        }
-        OffsetDateTime historyActivity = chatHistoryRepository
-            .findTopByTicketIdAndSenderInOrderByIdDesc(ticketId, ACTIVITY_SENDERS)
-            .map(ChatHistory::getTimestamp)
+    private OffsetDateTime resolveLastActivityAt(TicketActive active, Ticket ticket) {
+        ChatHistory lastMessage = chatHistoryRepository
+            .findTopByTicketIdAndSenderInOrderByIdDesc(ticket.getTicketId(), ACTIVITY_SENDERS)
             .orElse(null);
-        if (historyActivity != null && (latest == null || historyActivity.isAfter(latest))) {
-            return historyActivity;
+        // Inactivity alone is not evidence that support answered the client.
+        // Keep unknown, unanswered and reopened conversations for human handling.
+        if (lastMessage == null || !STAFF_REPLY_SENDERS.contains(lastMessage.getSender())
+            || lastMessage.getDeletedAt() != null || lastMessage.getTimestamp() == null
+            || !Objects.equals(ticket.getUserId(), lastMessage.getUserId())
+            || ticket.getChannel() == null || lastMessage.getChannel() == null
+            || !Objects.equals(ticket.getChannel().getId(), lastMessage.getChannel().getId())
+            || (lastMessage.getTicketOwnerUserId() != null
+                && !Objects.equals(ticket.getUserId(), lastMessage.getTicketOwnerUserId()))
+            || (lastMessage.getTicketPublicId() != null
+                && !Objects.equals(ticket.getTicketPublicId(), lastMessage.getTicketPublicId()))
+            || (!StringUtils.hasText(lastMessage.getMessage()) && !StringUtils.hasText(lastMessage.getAttachment()))) {
+            return null;
         }
-        return latest;
+        OffsetDateTime repliedAt = lastMessage.getTimestamp();
+        if (ticket.getLastReopenAt() != null && repliedAt.isBefore(ticket.getLastReopenAt())) {
+            return null;
+        }
+        OffsetDateTime lastSeen = active.getLastSeen();
+        return lastSeen != null && lastSeen.isAfter(repliedAt) ? lastSeen : repliedAt;
     }
 
     private boolean isResolvedStatus(String status) {
