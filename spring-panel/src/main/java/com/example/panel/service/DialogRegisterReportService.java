@@ -58,11 +58,11 @@ public class DialogRegisterReportService {
                 .addValue("from", Timestamp.from(from.atStartOfDay(ZONE).toInstant()))
                 .addValue("until", Timestamp.from(through.plusDays(1).atStartOfDay(ZONE).toInstant()))
                 .addValue("status", request.status()).addValue("limit", preview ? 20 : MAX_ROWS + 1);
-        // Numbering precedes report filters, as in the dialog list. Ambiguous legacy identities are excluded.
+        // Rank thin global keys before filters; enrich only the selected business/date slice.
+        // PRIMARY KEY(user_id,ticket_id) makes a second owner equivalent to an ambiguous raw ID.
         String sql = """
                 WITH roots AS (
-                    SELECT t.*, root.client_name, root.username, root.business, root.city, root.location_name,
-                           root.problem, root.created_date, assigned.responsible,
+                    SELECT t.user_id,t.ticket_id,
                            COALESCE(root.created_at,t.created_at) AS opened_at,
                            CASE WHEN root.created_date ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' THEN replace(root.created_date,'-','')
                                 WHEN root.created_date ~ '^[0-9]{2}[.][0-9]{2}[.][0-9]{4}$' THEN
@@ -72,13 +72,23 @@ public class DialogRegisterReportService {
                       FROM tickets t
                       LEFT JOIN messages root ON root.group_msg_id=t.group_msg_id AND root.user_id=t.user_id
                            AND root.ticket_id=t.ticket_id AND (root.channel_id IS NULL OR root.channel_id=t.channel_id)
-                      LEFT JOIN ticket_responsibles assigned ON assigned.ticket_id=t.ticket_id
                      WHERE t.is_general=FALSE
-                       AND 1=(SELECT count(*) FROM tickets duplicate WHERE duplicate.ticket_id=t.ticket_id)
-                ), numbered AS (
+                       AND NOT EXISTS (SELECT 1 FROM tickets duplicate WHERE duplicate.ticket_id=t.ticket_id
+                                        AND duplicate.user_id IS DISTINCT FROM t.user_id)
+                ), numbered AS MATERIALIZED (
                     SELECT r.*, row_number() OVER (PARTITION BY number_day
                         ORDER BY date_trunc('second',opened_at AT TIME ZONE 'UTC'),ticket_id COLLATE "C") AS sequence
                       FROM roots r
+                ), selected AS (
+                    SELECT t.user_id,t.ticket_id,t.business_id,t.channel_id,t.status,t.resolved_by,t.resolved_at,
+                           t.business_categories,root.client_name,root.username,root.city,root.location_name,
+                           root.problem,assigned.responsible,n.opened_at,n.number_day,n.sequence
+                      FROM numbered n JOIN tickets t ON t.user_id=n.user_id AND t.ticket_id=n.ticket_id
+                      LEFT JOIN messages root ON root.group_msg_id=t.group_msg_id AND root.user_id=t.user_id
+                           AND root.ticket_id=t.ticket_id AND (root.channel_id IS NULL OR root.channel_id=t.channel_id)
+                      LEFT JOIN ticket_responsibles assigned ON assigned.ticket_id=t.ticket_id
+                     WHERE t.business_id IN (:businesses) AND n.opened_at>=:from AND n.opened_at<:until
+                       AND (CAST(:status AS text) IS NULL OR t.status=CAST(:status AS text))
                 )
                 SELECT n.number_day||'-'||lpad(n.sequence::text,greatest(3,length(n.sequence::text)),'0') AS number,
                        b.display_name AS business_name, c.channel_name, n.city, n.location_name,
@@ -87,15 +97,13 @@ public class DialogRegisterReportService {
                        n.opened_at, CASE WHEN n.status IN ('closed','resolved') THEN n.resolved_at END AS resolved_at,
                        (SELECT string_agg(value,', ' ORDER BY value) FROM jsonb_array_elements_text(n.business_categories)) AS categories,
                        left(n.problem,10000) AS problem, count(*) OVER () AS total
-                  FROM numbered n
+                  FROM selected n
                   JOIN businesses b ON b.id=n.business_id AND b.status='active'
                   LEFT JOIN channels c ON c.id=n.channel_id
                   LEFT JOIN client_statuses cs ON cs.user_id=n.user_id
                   LEFT JOIN users employee ON lower(employee.username)=lower(COALESCE(NULLIF(trim(n.responsible),''),n.resolved_by))
                        AND 1=(SELECT count(*) FROM users du WHERE lower(du.username)=lower(employee.username))
-                 WHERE n.business_id IN (:businesses) AND n.opened_at>=:from AND n.opened_at<:until
-                   AND (CAST(:status AS text) IS NULL OR n.status=CAST(:status AS text))
-                   AND EXISTS (SELECT 1 FROM users reader WHERE reader.id=:actor AND reader.username=:username
+                 WHERE EXISTS (SELECT 1 FROM users reader WHERE reader.id=:actor AND reader.username=:username
                        AND reader.enabled=TRUE AND reader.is_blocked=FALSE
                        AND 1=(SELECT count(*) FROM users du WHERE lower(du.username)=lower(reader.username)))
                    AND (EXISTS (SELECT 1 FROM business_memberships m WHERE m.user_id=:actor

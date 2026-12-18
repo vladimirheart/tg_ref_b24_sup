@@ -9,6 +9,7 @@ final class TelegramEndpointOptions extends DefaultBotOptions {
     private final String primary;
     private final String fallback;
     private final Clock clock;
+    private final TelegramResponseStatus responseStatus=new TelegramResponseStatus(super.getHttpContext());
     private boolean usingFallback;
     private boolean pollingConfirmed;
     private long probeAfter;
@@ -20,6 +21,7 @@ final class TelegramEndpointOptions extends DefaultBotOptions {
         this.primary = primary;
         this.fallback = fallback;
         this.clock = clock;
+        setHttpContext(responseStatus);
         super.setBaseUrl(primary);
     }
     @Override public synchronized String getBaseUrl() {
@@ -45,23 +47,24 @@ final class TelegramEndpointOptions extends DefaultBotOptions {
     @FunctionalInterface interface ApiCall<T> { T run() throws org.telegram.telegrambots.meta.exceptions.TelegramApiException; }
     <T> T execute(boolean readOnly, ApiCall<T> call) throws org.telegram.telegrambots.meta.exceptions.TelegramApiException {
         String base = getBaseUrl();
-        try { return call.run(); }
+        try { return responseStatus.invoke(call); }
         catch (org.telegram.telegrambots.meta.exceptions.TelegramApiException failure) {
-            if (transientFailure(failure) && failed(base) && readOnly) return call.run();
+            if (transientFailure(failure) && failed(base) && readOnly) return responseStatus.invoke(call);
             throw failure;
         }
     }
     static boolean transientFailure(org.telegram.telegrambots.meta.exceptions.TelegramApiException ex) {
         if (ex instanceof org.telegram.telegrambots.meta.exceptions.TelegramApiRequestException request
-                && request.getErrorCode() != null) return request.getErrorCode() >= 500;
+                && request.getErrorCode() != null && request.getErrorCode() > 0) return request.getErrorCode() >= 500;
         for (Throwable cause = ex; cause != null; cause = cause.getCause())
             if (cause instanceof java.io.IOException) return true;
         return false;
     }
     static String describe(org.telegram.telegrambots.meta.exceptions.TelegramApiException ex) {
         if (ex instanceof org.telegram.telegrambots.meta.exceptions.TelegramApiRequestException request
-                && request.getErrorCode() != null) return "Telegram API HTTP " + request.getErrorCode();
+                && request.getErrorCode() != null && request.getErrorCode() > 0) return "Telegram API HTTP " + request.getErrorCode();
         for (Throwable cause = ex; cause != null; cause = cause.getCause()) {
+            if (cause instanceof com.fasterxml.jackson.core.JsonProcessingException) return "Telegram API/прокси вернул некорректный ответ вместо JSON";
             if (cause instanceof javax.net.ssl.SSLException) return "ошибка TLS соединения с Telegram API/прокси";
             if (cause instanceof java.net.SocketTimeoutException) return "истекло время ожидания Telegram API/прокси";
             if (cause instanceof java.net.ConnectException) return "Telegram API/прокси отклонил соединение";

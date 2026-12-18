@@ -1472,7 +1472,7 @@ public class SupportBot extends TelegramLongPollingBot {
                     .replyMarkup(new ReplyKeyboardRemove(true))
                     .build();
             try {
-                execute(prompt);
+                TelegramPromptDelivery.send(getOptions(), () -> execute(prompt));
             } catch (TelegramApiException e) {
                 log.error("Failed to send reuse prompt", e);
             }
@@ -1492,7 +1492,7 @@ public class SupportBot extends TelegramLongPollingBot {
                 .replyMarkup(new ReplyKeyboardRemove(true));
         SendMessage prompt = promptBuilder.build();
         try {
-            execute(prompt);
+            TelegramPromptDelivery.send(getOptions(), () -> execute(prompt));
         } catch (TelegramApiException e) {
             log.error("Failed to send conversation prompt", e);
         }

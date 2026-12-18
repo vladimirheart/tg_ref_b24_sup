@@ -76,6 +76,22 @@ class DialogRegisterReportPostgresTest {
         String csv=new String(bytes,StandardCharsets.UTF_8);
         assertThat(csv).startsWith("\uFEFFНомер обращения;").contains("\"'=HYPERLINK(\"\"bad\"\")\"").doesNotContain("REPORT-00001");
     }
+    @Test void collisionsAndGeneralRootsAreExcludedBeforeGlobalNumbersAndBusinessFilter() {
+        seed(5);
+        jdbc.update("""
+                INSERT INTO tickets(user_id,ticket_id,business_id,channel_id,is_general,general_selection_source,status,created_at)
+                VALUES (900001,'REPORT-00002',NULL,NULL,true,'USER_SELECTION','open',CURRENT_TIMESTAMP),
+                       (900002,'REPORT-00004',?,NULL,false,NULL,'open',CURRENT_TIMESTAMP),
+                       (900003,'GENERAL-ONLY',NULL,NULL,true,'USER_SELECTION','open',CURRENT_TIMESTAMP)
+                """,foreignBusiness);
+        jdbc.update("UPDATE tickets SET business_id=? WHERE ticket_id='REPORT-00003'",foreignBusiness);
+        var result=reports.load(actor,new DialogRegisterReportService.Request(7,business,null),false);
+        String day=LocalDate.now(DialogRegisterReportService.ZONE).minusDays(1)
+                .format(java.time.format.DateTimeFormatter.BASIC_ISO_DATE);
+        assertThat(result.total()).isEqualTo(2);
+        assertThat(result.rows()).extracting(DialogRegisterReportService.Row::number).containsExactly(day+"-003",day+"-001");
+    }
+
     @Test void previewIsBoundedAndOversizeExportIsRejectedInsteadOfTruncated() {
         seed(1001);
         var preview=reports.load(actor,new DialogRegisterReportService.Request(7,null,null),true);

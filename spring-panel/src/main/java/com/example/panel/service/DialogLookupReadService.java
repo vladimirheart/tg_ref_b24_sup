@@ -251,6 +251,16 @@ public class DialogLookupReadService {
                     requestedUnread = "AND ch.ticket_id IN (" + assigned + ")";
                 }
             }
+            // Key selection needs only the most recent timestamp unless a filter classifies the sender.
+            // Details and the existing-transaction path still read the exact last row, including tie breakers.
+            boolean timestampOnly = selectedRows != null && (selection.navigationTicketId != null
+                    || !selection.myPreview && selection.query.search().isEmpty()
+                    && selection.query.status().isEmpty() && !"new".equals(selection.query.view()));
+            String recentHistory = timestampOnly
+                    ? "SELECT ch.ticket_id,NULL::text AS sender,MAX(ch.timestamp) AS timestamp FROM chat_history ch "
+                        + requestedHistory + " GROUP BY ch.ticket_id"
+                    : "SELECT DISTINCT ON (ticket_id) ticket_id,sender,timestamp FROM chat_history ch "
+                        + requestedHistory + " ORDER BY ticket_id," + latestHistoryOrder;
             // Ranking scans shared message keys once; details limit all history to selected IDs.
             String historyCtes = requested + """
                     latest_message_ids AS MATERIALIZED (
@@ -258,9 +268,7 @@ public class DialogLookupReadService {
                           FROM messages m2 %s
                          ORDER BY m2.ticket_id, %s
                     ), recent_history AS MATERIALIZED (
-                        SELECT DISTINCT ON (ticket_id) ticket_id, sender, timestamp
-                          FROM chat_history ch %s
-                         ORDER BY ticket_id, %s
+                        %s
                     ), operator_boundary AS (
                         SELECT ticket_id, MAX(timestamp) AS last_operator_reply FROM chat_history
                          WHERE lower(sender) IN ('operator', 'support', 'admin', 'system', 'ai_agent') %s
@@ -274,7 +282,7 @@ public class DialogLookupReadService {
                                 OR ch.timestamp > COALESCE(reads.last_read_at, boundary.last_operator_reply)) %s
                          GROUP BY ch.ticket_id
                     )
-                    """.formatted(requestedMessages, latestMessageSnapshotOrder, requestedHistory, latestHistoryOrder,
+                    """.formatted(requestedMessages, latestMessageSnapshotOrder, recentHistory,
                             requestedBoundary, requestedUnread);
             boolean needsUnread = selectedRows == null || selection.myPreview;
             String unreadJoin = needsUnread ? "LEFT JOIN unread_history unread ON unread.ticket_id = t.ticket_id" : "";
@@ -798,8 +806,9 @@ public class DialogLookupReadService {
                                FROM messages WHERE created_at IS NOT NULL GROUP BY ticket_id) message_dates
                     ON message_dates.ticket_id = t.ticket_id
                  WHERE %2$s = ? AND t.is_general = FALSE
-                   AND (SELECT COUNT(*) FROM tickets legacy_ticket
-                         WHERE legacy_ticket.ticket_id = t.ticket_id) = 1
+                   AND NOT EXISTS (SELECT 1 FROM tickets legacy_ticket
+                         WHERE legacy_ticket.ticket_id = t.ticket_id
+                           AND legacy_ticket.user_id IS DISTINCT FROM t.user_id)
                    AND (
                         %1$s < ?
                         OR (%1$s = ? AND t.ticket_id <= ?)

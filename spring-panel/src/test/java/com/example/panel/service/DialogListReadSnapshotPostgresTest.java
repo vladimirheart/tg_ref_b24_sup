@@ -213,6 +213,40 @@ class DialogListReadSnapshotPostgresTest {
         assertThat(preview.counts()).containsEntry("new", 1L).containsEntry("unanswered", 1L).containsEntry("in_work", 0L);
     }
 
+    @Test void timestampOnlySelectionKeepsSenderSensitiveViewsAndTimestampTies() {
+        jdbc.update("""
+                INSERT INTO tickets(user_id,ticket_id,status,channel_id,created_at)
+                SELECT 100000+n,'snapshot-'||n,CASE WHEN n=3 THEN ' ReSoLvEd ' ELSE 'open' END,1,CURRENT_TIMESTAMP
+                  FROM generate_series(2,7)n
+                """);
+        jdbc.update("""
+                INSERT INTO messages(group_msg_id,user_id,ticket_id,channel_id,problem,created_at,created_date)
+                SELECT n,100000+n,'snapshot-'||n,1,'fixture '||n,CURRENT_TIMESTAMP,'2026-12-15'
+                  FROM generate_series(2,7)n
+                """);
+        jdbc.update("""
+                INSERT INTO chat_history(ticket_id,sender,message,timestamp,tg_message_id)
+                VALUES ('snapshot-1','operator','tie',CURRENT_TIMESTAMP,1),
+                       ('snapshot-1','user','tie',CURRENT_TIMESTAMP,2),
+                       ('snapshot-2','operator','null',NULL,3),
+                       ('snapshot-3','user','closed',CURRENT_TIMESTAMP,4),
+                       ('snapshot-4','operator-fixture','legacy',CURRENT_TIMESTAMP,5),
+                       ('snapshot-5','ai_agent','legacy AI',CURRENT_TIMESTAMP,6),
+                       ('snapshot-6','system','system',CURRENT_TIMESTAMP,7)
+                """);
+        jdbc.update("INSERT INTO ticket_responsibles(ticket_id,responsible) VALUES ('snapshot-1','operator'),('snapshot-5','other')");
+        var service=lookup(jdbc);
+        var existing=new TransactionTemplate(new DataSourceTransactionManager(jdbc.getDataSource()));
+        for(String view:List.of("all","active","new","unassigned","overdue","sla_critical","escalation_required"))
+            for(String sort:List.of("default","sla_priority"))
+                for(String status:List.of("","ожидает ответа оператора")) {
+                    var query=new DialogListQuery(1,20,"",status,view,null,sort,List.of("snapshot-6"));
+                    var single=existing.execute(ignored->service.loadDialogsPage("operator",query,policy));
+                    assertThat(service.loadDialogsPage("operator",query,policy))
+                            .as("view=%s sort=%s status=%s",view,sort,status).usingRecursiveComparison().isEqualTo(single);
+                }
+    }
+
     @Test void avatarStorageResolutionStartsAfterTheReadTransactionAndJdbcResultHaveClosed() {
         jdbc.update("""
                 INSERT INTO users(username,password,photo)
