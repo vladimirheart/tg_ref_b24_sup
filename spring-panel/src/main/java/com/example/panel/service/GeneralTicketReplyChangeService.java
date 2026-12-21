@@ -62,10 +62,17 @@ public class GeneralTicketReplyChangeService {
     private final DialogReplyTransportService transport;
     private final UiEventOutboxAppendService ids;
     private final TransactionTemplate transaction;
+    private final OperatorReplySignatureService operatorSignatures;
 
     public GeneralTicketReplyChangeService(JdbcTemplate jdbc,MultibusinessFeatureFlags flags,
             DialogReplyTransportService transport,UiEventOutboxAppendService ids) {
+        this(jdbc,flags,transport,ids,null);
+    }
+    @org.springframework.beans.factory.annotation.Autowired
+    public GeneralTicketReplyChangeService(JdbcTemplate jdbc,MultibusinessFeatureFlags flags,
+            DialogReplyTransportService transport,UiEventOutboxAppendService ids,OperatorReplySignatureService operatorSignatures) {
         this.sql=new NamedParameterJdbcTemplate(jdbc);this.flags=flags;this.transport=transport;this.ids=ids;
+        this.operatorSignatures=operatorSignatures;
         this.transaction=new TransactionTemplate(new DataSourceTransactionManager(jdbc.getDataSource()));
         this.transaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
@@ -165,8 +172,11 @@ public class GeneralTicketReplyChangeService {
             var t=target.get();
             java.util.function.BooleanSupplier guard=()->capture(attempt.scope(),GeneralTicketActor.stored(attempt.actorId(),attempt.actor()),attempt.revision(),attempt.sourceKey())
                 .filter(attempt::matches).isPresent();
+            String outgoing="EDIT".equals(attempt.action())&&operatorSignatures!=null
+                ?operatorSignatures.signExisting(t.channel(),attempt.scope().ticketUserId(),attempt.scope().ticketId(),t.providerId(),attempt.message())
+                :attempt.message();
             var result="EDIT".equals(attempt.action())
-                ?transport.editTelegramMessageGuarded(t.channel(),attempt.scope().ticketUserId(),t.providerId(),attempt.message(),guard)
+                ?transport.editTelegramMessageGuarded(t.channel(),attempt.scope().ticketUserId(),t.providerId(),outgoing,guard)
                 :transport.deleteTelegramMessageGuarded(t.channel(),attempt.scope().ticketUserId(),t.providerId(),guard);
             if (result==null || !result.success()) {
                 finish(key,attempt,result!=null&&"scope_denied".equals(result.classification())?"CANCELLED":"UNKNOWN");return;

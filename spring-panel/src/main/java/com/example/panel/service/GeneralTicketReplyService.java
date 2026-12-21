@@ -32,10 +32,17 @@ public class GeneralTicketReplyService {
     private final DialogReplyTransportService transport;
     private final UiEventOutboxAppendService ids;
     private final TransactionTemplate transaction;
+    private final OperatorReplySignatureService operatorSignatures;
 
     public GeneralTicketReplyService(JdbcTemplate jdbc,MultibusinessFeatureFlags flags,
             DialogReplyTransportService transport,UiEventOutboxAppendService ids) {
+        this(jdbc,flags,transport,ids,null);
+    }
+    @org.springframework.beans.factory.annotation.Autowired
+    public GeneralTicketReplyService(JdbcTemplate jdbc,MultibusinessFeatureFlags flags,
+            DialogReplyTransportService transport,UiEventOutboxAppendService ids,OperatorReplySignatureService operatorSignatures) {
         this.sql=new NamedParameterJdbcTemplate(jdbc);this.flags=flags;this.transport=transport;this.ids=ids;
+        this.operatorSignatures=operatorSignatures;
         this.transaction=new TransactionTemplate(new DataSourceTransactionManager(jdbc.getDataSource()));
         this.transaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
@@ -115,7 +122,9 @@ public class GeneralTicketReplyService {
                 finish(key,attempt,"CANCELLED",null);return;
             }
             var destination=target.get();
-            var result=transport.sendTextGuarded(destination.channel(),attempt.scope().ticketUserId(),attempt.message(),null,
+            String outgoing=operatorSignatures==null?attempt.message()
+                :operatorSignatures.sign(destination.channel(),attempt.actorId(),attempt.actor(),attempt.message());
+            var result=transport.sendTextGuarded(destination.channel(),attempt.scope().ticketUserId(),outgoing,null,
                 ()->capture(attempt.scope(),GeneralTicketActor.stored(attempt.actorId(),attempt.actor()),attempt.revision()).filter(attempt::matches).isPresent());
             if (result==null || !result.success()) {
                 finish(key,attempt,result!=null && "scope_denied".equals(result.classification())?"CANCELLED":"UNKNOWN",null);return;

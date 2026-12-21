@@ -71,6 +71,18 @@ class GeneralTicketDocumentReplyPostgresTest {
     private String state(){return jdbc.queryForObject("SELECT state FROM general_ticket_document_replies WHERE request_key=?",String.class,key);}
     private long historyId(){return jdbc.queryForObject("SELECT chat_history_id FROM general_ticket_document_replies WHERE request_key=?",Long.class,key);}
     private int history(){return jdbc.queryForObject("SELECT COUNT(*) FROM chat_history WHERE ticket_public_id=?",Integer.class,scope.ticketPublicId());}
+    @Test void enabledSignatureDecoratesOnlyTheCaptionSentToTheProvider() {
+        jdbc.update("UPDATE channels SET delivery_settings='{\"operator_signature_enabled\":true}' WHERE id=?",channel);
+        jdbc.update("UPDATE users SET full_name='Анна Иванова' WHERE id=?",actorId);
+        var signatures=new OperatorReplySignatureService(new com.example.panel.repository.PanelUserRepository(jdbc),new com.fasterxml.jackson.databind.ObjectMapper(),jdbc);
+        documents=new GeneralTicketDocumentReplyService(jdbc,flags,transport,storage,new UiEventOutboxAppendService(jdbc,new LegacyTicketIdJdbcGuard(jdbc)),signatures);
+        destination=documents.destinationFingerprint(scope,auth(jdbc,actor),0).orElseThrow();
+        assertThat(submit()).isTrue();assertThat(state()).isEqualTo("SENT");assertThat(submit()).isTrue();
+        verify(transport,times(1)).sendTelegramDocumentGuarded(any(),eq(owner),any(),eq("Анна Иванова:\nПодпись"),any());
+        assertThat(jdbc.queryForObject("SELECT caption FROM general_ticket_document_replies WHERE request_key=?",String.class,key)).isEqualTo("Подпись");
+        assertThat(jdbc.queryForObject("SELECT message FROM chat_history WHERE ticket_public_id=?",String.class,scope.ticketPublicId())).isEqualTo("Подпись");
+    }
+
     @Test void durablePayloadAboveFormerTenMiBCapIsAcceptedWithoutSending() {
         byte[] large=new byte[11*1024*1024];large[large.length-1]=91;
         assertThat(documents.prepare(scope,auth(jdbc,actor),0,key,"",new MockMultipartFile("file","large.bin","application/octet-stream",large),destination)).isTrue();

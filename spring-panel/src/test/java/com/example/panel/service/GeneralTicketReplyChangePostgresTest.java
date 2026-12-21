@@ -58,6 +58,27 @@ class GeneralTicketReplyChangePostgresTest {
         historyId=jdbc.queryForObject("SELECT chat_history_id FROM general_ticket_text_replies WHERE request_key=?",Long.class,sourceKey);
         expected=changes.targets(scope,auth(jdbc,actor),0).get(0).fingerprint();clearInvocations(transport);
     }
+    @Test void signedEditKeepsTheOriginalEmployeeWhenAnotherOperatorEdits() {
+        jdbc.update("UPDATE channels SET delivery_settings='{\"operator_signature_enabled\":true}' WHERE id=?",channelId);
+        jdbc.update("UPDATE users SET full_name='Анна Иванова' WHERE id=?",accountId);
+        var signatures=new OperatorReplySignatureService(new com.example.panel.repository.PanelUserRepository(jdbc),new ObjectMapper(),jdbc);
+        replies=new GeneralTicketReplyService(jdbc,flags,transport,ids(),signatures);
+        changes=new GeneralTicketReplyChangeService(jdbc,flags,transport,ids(),signatures);
+        sourceKey=key();
+        when(transport.sendTextGuarded(any(),anyLong(),anyString(),isNull(),any())).thenReturn(DialogReplyTransportService.DialogReplyTransportResult.success(88L,1L));
+        assertThat(replies.submit(scope,auth(jdbc,actor),0,sourceKey,"Original",replies.destinationFingerprint(scope,auth(jdbc,actor),0).orElseThrow())).isTrue();
+        historyId=jdbc.queryForObject("SELECT chat_history_id FROM general_ticket_text_replies WHERE request_key=?",Long.class,sourceKey);
+        actor="editor-"+owner;
+        long editor=jdbc.queryForObject("INSERT INTO users(username,password,enabled,full_name) VALUES(?,'unused',TRUE,'Борис Редактор') RETURNING id",Long.class,actor);
+        access.grantRead(administrator(jdbc),editor);access.grantOperate(administrator(jdbc),editor);
+        expected=changes.targets(scope,auth(jdbc,actor),0).get(0).fingerprint();
+        clearInvocations(transport);
+        assertThat(submit("EDIT","Changed")).isTrue();assertThat(state()).isEqualTo("APPLIED");
+        assertThat(submit("EDIT","Changed")).isTrue();
+        verify(transport,times(1)).editTelegramMessageGuarded(any(),eq(owner),eq(88L),eq("Анна Иванова:\nChanged"),any());
+        assertThat(text()).isEqualTo("Changed");
+    }
+
     @AfterEach void restoreUniqueTestToken() {
         jdbc.update("UPDATE channels SET token=? WHERE id=?","fake-token-"+owner,channelId);
     }

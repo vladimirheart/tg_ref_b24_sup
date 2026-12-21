@@ -75,6 +75,28 @@ class ChannelApiControllerWebMvcTest {
     private com.example.panel.service.ChildInfrastructureService infrastructure;
 
     @Test
+    void operatorSignatureSettingRoundTripsWithoutChangingAnotherChannel() throws Exception {
+        Channel first = new Channel(); first.setId(701L); first.setChannelName("First"); first.setPlatform("telegram");
+        first.setDeliverySettings("{\"operator_signature_enabled\":false,\"unrelated_setting\":\"keep\"}");
+        Channel second = new Channel(); second.setId(702L); second.setChannelName("Second"); second.setPlatform("max");
+        second.setDeliverySettings("{\"operator_signature_enabled\":true}");
+        when(channelRepository.findById(701L)).thenReturn(Optional.of(first));
+        when(channelRepository.findAll()).thenReturn(List.of(first,second));
+        for (boolean enabled : new boolean[]{true,false}) {
+            mockMvc.perform(put("/api/channels/701").contentType("application/json")
+                    .content("{\"delivery_settings\":{\"operator_signature_enabled\":"+enabled+",\"unrelated_setting\":\"keep\"}}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.channel.delivery_settings.operator_signature_enabled").value(enabled));
+            assertEquals(enabled,new ObjectMapper().readTree(first.getDeliverySettings()).path("operator_signature_enabled").booleanValue());
+        }
+        mockMvc.perform(get("/api/channels")).andExpect(status().isOk())
+            .andExpect(jsonPath("$.channels[0].delivery_settings.operator_signature_enabled").value(false))
+            .andExpect(jsonPath("$.channels[0].delivery_settings.unrelated_setting").value("keep"))
+            .andExpect(jsonPath("$.channels[1].delivery_settings.operator_signature_enabled").value(true));
+        verify(channelRepository,org.mockito.Mockito.times(2)).save(first);
+        verify(channelRepository,never()).save(second);
+    }
+
+    @Test
     void createChannelAutomaticallyPreparesInfrastructure() throws Exception {
         when(channelRepository.save(any(Channel.class))).thenAnswer(invocation -> {
             Channel channel = invocation.getArgument(0);

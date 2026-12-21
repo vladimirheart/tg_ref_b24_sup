@@ -82,6 +82,29 @@ class GeneralTicketReplyPostgresTest {
         assertThat(replies.recent(scope,auth(jdbc,actor))).singleElement().extracting(GeneralTicketReplyService.Reply::message).isEqualTo(text);
         assertThat(submit("different")).isFalse();
     }
+    @ParameterizedTest @ValueSource(strings={"telegram","vk","max"})
+    void channelSignatureUsesTheBoundEmployeeButKeepsTheImmutableRawMessage(String platform) {
+        jdbc.update("UPDATE channels SET platform=?,delivery_settings='{\"operator_signature_enabled\":true}' WHERE id=?",platform,channelId);
+        jdbc.update("UPDATE users SET full_name='Анна Иванова' WHERE id=?",accountId);
+        var signatures=new OperatorReplySignatureService(new com.example.panel.repository.PanelUserRepository(jdbc),new com.fasterxml.jackson.databind.ObjectMapper(),jdbc);
+        replies=new GeneralTicketReplyService(jdbc,flags,transport,new UiEventOutboxAppendService(jdbc,new LegacyTicketIdJdbcGuard(jdbc)),signatures);
+        assertThat(submit("Ответ\nВторая строка")).isTrue();assertThat(state()).isEqualTo("SENT");
+        assertThat(submit("Ответ\nВторая строка")).isTrue();
+        verify(transport,times(1)).sendTextGuarded(any(),eq(owner),eq("Анна Иванова:\nОтвет\nВторая строка"),isNull(),any());
+        assertThat(jdbc.queryForObject("SELECT message FROM general_ticket_text_replies WHERE request_key=?",String.class,key)).isEqualTo("Ответ\nВторая строка");
+        assertThat(jdbc.queryForObject("SELECT message FROM chat_history WHERE ticket_public_id=?",String.class,scope.ticketPublicId())).isEqualTo("Ответ\nВторая строка");
+    }
+
+    @Test void enabledSignatureDoesNotPermitAReplacementAccountToDispatchAnOldReply() {
+        jdbc.update("UPDATE channels SET delivery_settings='{\"operator_signature_enabled\":true}' WHERE id=?",channelId);
+        var signatures=new OperatorReplySignatureService(new com.example.panel.repository.PanelUserRepository(jdbc),new com.fasterxml.jackson.databind.ObjectMapper(),jdbc);
+        replies=new GeneralTicketReplyService(jdbc,flags,transport,new UiEventOutboxAppendService(jdbc,new LegacyTicketIdJdbcGuard(jdbc)),signatures);
+        assertThat(replies.prepare(scope,auth(jdbc,actor),0,key,"Ответ",fingerprint())).isTrue();
+        jdbc.update("DELETE FROM users WHERE id=?",accountId);
+        jdbc.update("INSERT INTO users(username,password,full_name,enabled) VALUES(?,'fixture','Другой сотрудник',TRUE)",actor);
+        replies.dispatch(key);assertThat(state()).isEqualTo("CANCELLED");verifyNoInteractions(transport);
+    }
+
     @ParameterizedTest @ValueSource(strings={"read","operate","disabled","blocked","duplicate","missing-account","unresolved","business","generation","owner","collision","root","root-channel","channel","token","platform","null-platform","closed","resolved","revision","flag","principal"})
     void preparationRequiresLiveOwnerAccountBothGrantsAndKnownDestination(String mutation) {
         mutate(mutation);

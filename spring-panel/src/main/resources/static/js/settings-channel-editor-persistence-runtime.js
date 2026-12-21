@@ -11,6 +11,7 @@
       channelEditorRatingSelect: document.getElementById('channelEditorRatingTemplate'),
       channelEditorAutoSelect: document.getElementById('channelEditorAutoTemplate'),
       channelEditorAutoCloseFollowUpProjectInput: document.getElementById('channelEditorAutoCloseFollowUpProject'),
+      channelEditorOperatorSignatureInput: document.getElementById('channelEditorOperatorSignature'),
       channelEditorSupportChatInput: document.getElementById('channelEditorSupportChatId'),
       channelEditorBroadcastChannelInput: document.getElementById('channelEditorBroadcastChannelId'),
       channelEditorPanelNotifTargetModeInput: document.getElementById('channelEditorPanelNotifTargetMode'),
@@ -175,6 +176,8 @@
       const existingDeliverySettings = parseDeliverySettings(currentChannel?.delivery_settings);
       body.delivery_settings = {
         ...existingDeliverySettings,
+        operator_signature_enabled: elements.channelEditorOperatorSignatureInput?.checked
+          ?? (existingDeliverySettings.operator_signature_enabled === true),
         broadcast_channel_id: elements.channelEditorBroadcastChannelInput?.value?.trim() || null,
         schedule_to_group: elements.channelEditorScheduleToGroupInput?.checked ?? true,
         schedule_to_channel: elements.channelEditorScheduleToChannelInput?.checked ?? false,

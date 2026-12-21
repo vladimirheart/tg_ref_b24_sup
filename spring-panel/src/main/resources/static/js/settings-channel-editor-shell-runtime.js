@@ -13,6 +13,7 @@
       channelEditorRatingSelect: document.getElementById('channelEditorRatingTemplate'),
       channelEditorAutoSelect: document.getElementById('channelEditorAutoTemplate'),
       channelEditorAutoCloseFollowUpProjectInput: document.getElementById('channelEditorAutoCloseFollowUpProject'),
+      channelEditorOperatorSignatureInput: document.getElementById('channelEditorOperatorSignature'),
       channelEditorSupportChatInput: document.getElementById('channelEditorSupportChatId'),
       channelEditorBroadcastChannelInput: document.getElementById('channelEditorBroadcastChannelId'),
       channelEditorPanelNotifFirstResponseOverdueInput: document.getElementById('channelEditorPanelNotifFirstResponseOverdue'),
@@ -454,6 +455,9 @@
       const platformConfig = parsePlatformConfig(channel.platform_config);
       const supportChatValue = channel.support_chat_id ?? '';
       const deliverySettings = parseDeliverySettings(channel.delivery_settings);
+      if (elements.channelEditorOperatorSignatureInput) {
+        elements.channelEditorOperatorSignatureInput.checked = deliverySettings.operator_signature_enabled === true;
+      }
       const workingHours = normalizeChannelWorkingHours(deliverySettings.working_hours);
       if (elements.channelEditorAutoCloseFollowUpProjectInput) {
         const projectId = Number.parseInt(deliverySettings.auto_close_follow_up_project_id, 10);

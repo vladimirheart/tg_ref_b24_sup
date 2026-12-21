@@ -40,9 +40,16 @@ public class GeneralTicketDocumentReplyService {
     private final AttachmentObjectStorageService storage;
     private final UiEventOutboxAppendService ids;
     private final TransactionTemplate transaction;
+    private final OperatorReplySignatureService operatorSignatures;
     public GeneralTicketDocumentReplyService(JdbcTemplate jdbc,MultibusinessFeatureFlags flags,DialogReplyTransportService transport,
             AttachmentObjectStorageService storage,UiEventOutboxAppendService ids) {
+        this(jdbc,flags,transport,storage,ids,null);
+    }
+    @org.springframework.beans.factory.annotation.Autowired
+    public GeneralTicketDocumentReplyService(JdbcTemplate jdbc,MultibusinessFeatureFlags flags,DialogReplyTransportService transport,
+            AttachmentObjectStorageService storage,UiEventOutboxAppendService ids,OperatorReplySignatureService operatorSignatures) {
         this.sql=new NamedParameterJdbcTemplate(jdbc);this.flags=flags;this.transport=transport;this.storage=storage;this.ids=ids;
+        this.operatorSignatures=operatorSignatures;
         this.transaction=new TransactionTemplate(new DataSourceTransactionManager(jdbc.getDataSource()));
         transaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
@@ -118,7 +125,9 @@ public class GeneralTicketDocumentReplyService {
         try{transaction.executeWithoutResult(tx->{
             var target=capture(a.scope(),GeneralTicketActor.stored(a.actorId(),a.actor()),a.revision());
             if(target.isEmpty()||!a.matches(target.get())||!a.sha().equals(sha256(a.payload()))){finish(key,a,"CANCELLED",null,null);return;}
-            var result=transport.sendTelegramDocumentGuarded(target.get().channel(),a.scope().ticketUserId(),new FrozenFile(a.name(),a.payload()),a.caption(),
+            String outgoing=operatorSignatures==null?a.caption()
+                :operatorSignatures.sign(target.get().channel(),a.actorId(),a.actor(),a.caption());
+            var result=transport.sendTelegramDocumentGuarded(target.get().channel(),a.scope().ticketUserId(),new FrozenFile(a.name(),a.payload()),outgoing,
                 ()->capture(a.scope(),GeneralTicketActor.stored(a.actorId(),a.actor()),a.revision()).filter(a::matches).isPresent());
             if(result==null||!result.success()||result.telegramMessageId()==null||result.telegramMessageId()<=0){
                 finish(key,a,result!=null&&"scope_denied".equals(result.classification())?"CANCELLED":"UNKNOWN",null,null,

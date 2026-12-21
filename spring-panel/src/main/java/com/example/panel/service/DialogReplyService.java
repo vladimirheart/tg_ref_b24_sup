@@ -17,6 +17,7 @@ public class DialogReplyService {
     private final DialogResponsibilityService dialogResponsibilityService;
     private final ProviderDeliveryLedgerService providerDeliveryLedgerService;
     private final DialogLookupReadService dialogLookupReadService;
+    private final OperatorReplySignatureService operatorSignatures;
 
     public DialogReplyService(DialogReplyTargetService dialogReplyTargetService,
                               DialogReplyTransportService dialogReplyTransportService,
@@ -31,17 +32,28 @@ public class DialogReplyService {
         );
     }
 
-    @Autowired
     public DialogReplyService(DialogReplyTargetService dialogReplyTargetService,
                               DialogReplyTransportService dialogReplyTransportService,
                               DialogResponsibilityService dialogResponsibilityService,
                               ProviderDeliveryLedgerService providerDeliveryLedgerService,
                               DialogLookupReadService dialogLookupReadService) {
+        this(dialogReplyTargetService, dialogReplyTransportService, dialogResponsibilityService,
+            providerDeliveryLedgerService, dialogLookupReadService, null);
+    }
+
+    @Autowired
+    public DialogReplyService(DialogReplyTargetService dialogReplyTargetService,
+                              DialogReplyTransportService dialogReplyTransportService,
+                              DialogResponsibilityService dialogResponsibilityService,
+                              ProviderDeliveryLedgerService providerDeliveryLedgerService,
+                              DialogLookupReadService dialogLookupReadService,
+                              OperatorReplySignatureService operatorSignatures) {
         this.dialogReplyTargetService = dialogReplyTargetService;
         this.dialogReplyTransportService = dialogReplyTransportService;
         this.dialogResponsibilityService = dialogResponsibilityService;
         this.providerDeliveryLedgerService = providerDeliveryLedgerService;
         this.dialogLookupReadService = dialogLookupReadService;
+        this.operatorSignatures = operatorSignatures;
     }
 
     public DialogReplyResult sendReply(String ticketId, String message, Long replyToTelegramId, String operator) {
@@ -108,7 +120,8 @@ public class DialogReplyService {
         }
 
         DialogReplyTransportService.DialogReplyTransportResult transportResult =
-            dialogReplyTransportService.sendText(channel, target.userId(), message, replyToTelegramId);
+            dialogReplyTransportService.sendText(channel, target.userId(),
+                signOutgoing(channel, sender, operator, message), replyToTelegramId);
         providerDeliveryLedgerService.recordAttempt(
             channel,
             ticketId,
@@ -184,7 +197,9 @@ public class DialogReplyService {
             return DialogReplyResult.error("Канал Telegram не найден.");
         }
         DialogReplyTransportService.DialogReplyTransportResult transportResult =
-            dialogReplyTransportService.editTelegramMessage(channel, target.userId(), telegramMessageId, message);
+            dialogReplyTransportService.editTelegramMessage(channel, target.userId(), telegramMessageId,
+                operatorSignatures == null ? message
+                    : operatorSignatures.signExisting(channel, target.userId(), ticketId, telegramMessageId, message));
         providerDeliveryLedgerService.recordAttempt(
             channel,
             ticketId,
@@ -330,7 +345,8 @@ public class DialogReplyService {
         }
 
         DialogReplyTransportService.DialogReplyTransportResult transportResult =
-            dialogReplyTransportService.sendMedia(channel, target.userId(), file, caption, originalName, replyToTelegramId);
+            dialogReplyTransportService.sendMedia(channel, target.userId(), file,
+                signOutgoing(channel, "operator", operator, caption), originalName, replyToTelegramId);
         providerDeliveryLedgerService.recordAttempt(
             channel,
             ticketId,
@@ -360,6 +376,11 @@ public class DialogReplyService {
         dialogReplyTargetService.touchTicketActivity(ticketId, operator);
         String responsible = assignResponsibleIfMissing(ticketId, operator);
         return DialogMediaReplyResult.success(timestamp, transportResult.telegramMessageId(), storedName, messageType, caption, responsible);
+    }
+
+    private String signOutgoing(Channel channel, String sender, String operator, String message) {
+        if (operatorSignatures == null || !("operator".equals(sender) || "support".equals(sender) || "admin".equals(sender))) return message;
+        return operatorSignatures.sign(channel, operator, message);
     }
 
     /**

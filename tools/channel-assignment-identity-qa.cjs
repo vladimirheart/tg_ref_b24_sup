@@ -69,6 +69,7 @@ async function browserSuite(input) {
   await scenario('typed pool keeps distinct keys and case dedup', 'reader', 'operator_pool', 'typed');
   await scenario('legacy CSV and labels keep their normalization', 'reader', 'single_operator', 'legacy');
   await scenario('disabled mode keeps assignment disabled', 'reader', 'disabled', 'disabled');
+  await scenario('operator signature round trip and channel isolation', 'reader', 'disabled', 'signature');
   return cases;
 
   async function exercise(data) {
@@ -80,6 +81,7 @@ async function browserSuite(input) {
       qa.requests.push(url);
       check(url === '/api/channels/7' && ['POST', 'PUT'].includes(options?.method), 'Unexpected network request: ' + url);
       const body = JSON.parse(options.body); qa.writes.push(body); qa.channel.questions_cfg = body.questions_cfg;
+      qa.channel.delivery_settings = body.delivery_settings;
       return { ok: true, status: 200, json: async () => ({ success: true }) };
     };
     const noop = () => {}, stub = methods => new Proxy(methods, { get: (object, key) => key in object ? object[key] : noop });
@@ -117,7 +119,28 @@ async function browserSuite(input) {
     const selected = () => data.mode === 'operator_pool' ? Array.from(pool.selectedOptions, option => option.value) : single.value;
     const expected = () => data.mode === 'operator_pool' ? [data.target.toLowerCase()] : data.target.toLowerCase();
     const save = async () => { document.getElementById('channelEditorSaveBtn').click(); await new Promise(resolve => setTimeout(resolve, 0)); };
-    if (data.action === 'missing') {
+    if (data.action === 'signature') {
+      const signature = document.getElementById('channelEditorOperatorSignature');
+      check(signature instanceof HTMLInputElement && signature.type === 'checkbox', 'Signature uses a native checkbox');
+      equal(signature.checked, false, 'Missing option defaults off');
+      const label = document.querySelector('label[for="channelEditorOperatorSignature"]');
+      check(label?.textContent.includes('именем оператора'), 'Checkbox has a visible accessible label');
+      check(document.getElementById(signature.getAttribute('aria-describedby')), 'Help is programmatically associated');
+      const preview = signature.closest('section').querySelector('.settings-preview__message');
+      check(preview?.innerText.includes('Анна Иванова:\nЗдравствуйте!'), 'Preview keeps the colon and new line');
+      qa.channel.delivery_settings = { operator_signature_enabled: true, unrelated_setting: 'keep' }; render();
+      equal(signature.checked, true, 'Existing enabled value is restored');
+      label.click(); equal(signature.checked, false, 'Clicking the label disables the option');
+      await save(); equal(qa.writes.length, 1, 'One explicit save');
+      equal(qa.writes[0].delivery_settings.operator_signature_enabled, false, 'Disabled value is persisted');
+      equal(qa.writes[0].delivery_settings.unrelated_setting, 'keep', 'Unrelated settings are preserved');
+      signature.checked = true; render(); equal(signature.checked, false, 'Reload restores the saved off value');
+      signature.click(); await save();
+      equal(qa.writes[1].delivery_settings.operator_signature_enabled, true, 'Enabled value is persisted');
+      render(); equal(signature.checked, true, 'Reload restores the saved on value');
+      editor.populateChannelEditorShell({ ...qa.channel, id: 8, delivery_settings: {} });
+      equal(signature.checked, false, 'Another channel cannot inherit the prior checkbox state');
+    } else if (data.action === 'missing') {
       equal(selected(), data.mode === 'operator_pool' ? [] : '', 'Missing key cannot select the trimmed account');
       await save(); equal(qa.writes, [], 'Invalid assignment must not be sent'); check(qa.messages.some(message => message[1] === 'error'), 'Missing validation error');
     } else if (data.action === 'reset') {
