@@ -16,7 +16,6 @@ class DockerProductionStorageKnownLossCutoverGateSourceContractTest {
     void gateUsesExactReviewedManifestAndUtf8CanonicalStatsWithoutMutation() throws IOException {
         String ps = read("scripts/docker-production-storage-cutover-gate.ps1");
         String helper = read("scripts/internal/storage-cutover-object-stat.sh");
-        String manifest = read("ai-context/storage-known-unrecoverable-dialog-attachments.json");
         String attributes = read(".gitattributes");
 
         assertThat(ps)
@@ -54,11 +53,17 @@ class DockerProductionStorageKnownLossCutoverGateSourceContractTest {
             .doesNotContain("mc rm");
 
         assertThat(attributes).contains("scripts/internal/*.sh text eol=lf");
-        assertThat(manifest).contains("\"schema_version\": 1");
-        long manifestEntryCount = manifest.lines()
-            .filter(line -> line.contains("\"metadata_id\""))
-            .count();
-        assertThat(manifestEntryCount).isEqualTo(20L);
+        // Reviewed loss entries are installation data; enforce validation instead of one host's row count.
+        assertThat(ps)
+            .contains("Required cutover gate file is missing:")
+            .contains("Unable to parse known-unrecoverable manifest:")
+            .contains("Known-unrecoverable manifest contains no entries.")
+            .contains("Known-unrecoverable manifest contains an invalid entry.")
+            .contains("Duplicate metadata_id in known-unrecoverable manifest:")
+            .contains("Duplicate storage_key in known-unrecoverable manifest:")
+            .contains("if ($dbMissingRows.Count -ne $manifestEntries.Count)")
+            .contains("if ($dbRow.StorageKey -cne $manifestEntry.StorageKey)")
+            .contains("if ($knownMissing.Count -ne $manifestEntries.Count)");
     }
 
     private String read(String relativePath) throws IOException {

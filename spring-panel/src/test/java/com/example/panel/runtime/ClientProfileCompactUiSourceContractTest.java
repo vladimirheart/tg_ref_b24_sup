@@ -19,7 +19,6 @@ class ClientProfileCompactUiSourceContractTest {
         String profileModel = read("spring-panel/src/main/java/com/example/panel/model/clients/ClientProfile.java");
         String ticketModel = read("spring-panel/src/main/java/com/example/panel/model/clients/ClientProfileTicket.java");
         String clientsService = read("spring-panel/src/main/java/com/example/panel/service/ClientsService.java");
-        String taskList = read("ai-context/tasks/task-list.md");
 
         assertThat(template)
             .contains("client-profile-page-header-row")
@@ -57,7 +56,7 @@ class ClientProfileCompactUiSourceContractTest {
         assertThat(ticketModel).contains("String requestNumber,");
         assertThat(clientsService).contains("m.group_msg_id AS request_number").contains("rs.getString(\"request_number\")");
         assertThat(scss).contains("/* 01-256: compact client profile overview and dialog history preview */").contains(".client-profile-page-header-row").contains(".client-profile-primary-shell").contains(".client-ticket-summary").contains("#clientHistoryModal .client-profile-chat-history");
-        assertThat(taskList).contains("🟢 [01-255] Уплотнить идентификационную шапку диалога и вынести бизнес в центр").contains("🟢 [01-256] Уплотнить карточку клиента и улучшить список/историю обращений");
+        // Acceptance tracker status is machine-local metadata, not a product source contract.
     }
 
     private String read(String relativePath) throws IOException {

@@ -27,6 +27,7 @@ class ScopedAiAutoReplyPostgresTest {
     private ScopedAiAutoReplyService replies;
     private DialogReplyTransportService transport;
     private DialogAiAssistantConfigService config;
+    private UiEventOutboxAppendService publisher;
     private MultibusinessFeatureFlags flags;
     private UiEventTicketScope scope;
     private Authentication auth;
@@ -77,7 +78,9 @@ class ScopedAiAutoReplyPostgresTest {
             assertThat(((BooleanSupplier)call.getArgument(4)).getAsBoolean()).isTrue();
             return DialogReplyTransportService.DialogReplyTransportResult.success(77L,1L);
         });
-        replies=new ScopedAiAutoReplyService(jdbc,flags,config,transport,new UiEventOutboxAppendService(jdbc,new LegacyTicketIdJdbcGuard(jdbc)));
+        // Match Spring's singleton publisher; separate counters can collide in the same millisecond.
+        publisher=new UiEventOutboxAppendService(jdbc,new LegacyTicketIdJdbcGuard(jdbc));
+        replies=new ScopedAiAutoReplyService(jdbc,flags,config,transport,publisher);
     }
     @Test void sendsOnlyReviewedBodyOnceAndRecordsFrozenOwnerWithoutCopyingInputToAudit() {
         assertThat(replies.process(scope,event)).isTrue();assertThat(replies.process(scope,event)).isTrue();
@@ -212,7 +215,7 @@ class ScopedAiAutoReplyPostgresTest {
             assertThat(child.exitValue()).as(java.nio.file.Files.readString(output)).isZero();
         } finally {if(child.isAlive())child.destroyForcibly().waitFor(10,TimeUnit.SECONDS);}
         assertThat(state()).isEqualTo(point);
-        var restarted=new ScopedAiAutoReplyService(jdbc,flags,config,transport,new UiEventOutboxAppendService(jdbc,new LegacyTicketIdJdbcGuard(jdbc)));
+        var restarted=new ScopedAiAutoReplyService(jdbc,flags,config,transport,publisher);
         if(point.equals("QUEUED")) {
             assertThat(java.nio.file.Files.exists(marker)).isFalse();assertThat(restarted.recoverQueued(25)).isEqualTo(1);assertThat(state()).isEqualTo("SENT");
             verify(transport,times(1)).sendTextGuarded(any(),anyLong(),eq(ANSWER),isNull(),any());
@@ -318,7 +321,6 @@ class ScopedAiAutoReplyPostgresTest {
         assertThatThrownBy(()->jdbc.update("UPDATE ai_scoped_reply_rules SET active=TRUE,revision=revision+1 WHERE rule_key=?",ruleKey)).hasMessageContaining("immutable");
     }
     @Test void typedPublisherBindsNewHistoryAndRepeatedQuestionsUseDifferentChildren() {
-        var publisher=new UiEventOutboxAppendService(jdbc,new LegacyTicketIdJdbcGuard(jdbc));
         var context=new UiEventOutboxAppendService.TicketContext(scope.ticketId(),scope.ticketUserId(),channel,scope.ticketPublicId(),business,false);
         jdbc.update("DELETE FROM ui_event_outbox WHERE id=?",event);
         assertThat(publisher.publishClientMessage(context,input)).isTrue();
@@ -340,7 +342,6 @@ class ScopedAiAutoReplyPostgresTest {
     @ParameterizedTest @ValueSource(strings={"history-null","history-generation","history-channel","event-media","collision"})
     void typedPublisherCannotAttributeUnknownOrChangedHistory(String mutation) {
         if(mutation.equals("event-media"))jdbc.update("UPDATE chat_history SET attachment='private' WHERE id=?",input);else mutate(mutation);
-        var publisher=new UiEventOutboxAppendService(jdbc,new LegacyTicketIdJdbcGuard(jdbc));
         assertThat(publisher.publishClientMessage(new UiEventOutboxAppendService.TicketContext(scope.ticketId(),scope.ticketUserId(),channel,scope.ticketPublicId(),business,false),input)).isFalse();
     }
     @Test void queuedReplyDoesNotReviveAfterCloseAndReopen() {
@@ -369,7 +370,6 @@ class ScopedAiAutoReplyPostgresTest {
         assertThat(replies.process(scope,event)).isTrue();
         when(config.scopedAutoReplyLimits()).thenReturn(new DialogAiAssistantConfigService.ScopedAutoReplyLimits(limit.equals("count")?1:3,60,limit.equals("cooldown")?60:0));
         long next=jdbc.queryForObject("INSERT INTO chat_history(user_id,sender,message,timestamp,ticket_id,message_type,channel_id,ticket_owner_user_id,ticket_public_id) VALUES(?,'client',?,CURRENT_TIMESTAMP,?,'text',?,?,?) RETURNING id",Long.class,scope.ticketUserId(),QUESTION,scope.ticketId(),channel,scope.ticketUserId(),scope.ticketPublicId());
-        var publisher=new UiEventOutboxAppendService(jdbc,new LegacyTicketIdJdbcGuard(jdbc));
         assertThat(publisher.publishClientMessage(new UiEventOutboxAppendService.TicketContext(scope.ticketId(),scope.ticketUserId(),channel,scope.ticketPublicId(),business,false),next)).isTrue();
         long nextEvent=jdbc.queryForObject("SELECT id FROM ui_event_outbox WHERE incoming_history_id=?",Long.class,next);
         assertThat(replies.process(scope,nextEvent)).isFalse();verify(transport,times(1)).sendTextGuarded(any(),anyLong(),anyString(),isNull(),any());

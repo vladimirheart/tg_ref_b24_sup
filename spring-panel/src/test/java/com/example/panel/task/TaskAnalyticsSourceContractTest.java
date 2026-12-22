@@ -18,7 +18,6 @@ class TaskAnalyticsSourceContractTest {
         String runtime = read("src/main/resources/static/js/tasks-analytics.js");
         String viewRuntime = read("src/main/resources/static/js/tasks-board.js");
         String styles = read("src/main/resources/scss/app/_tasks.scss");
-        String taskDoc = read("../ai-context/tasks/task-details/01-274.md");
 
         assertThat(controller)
             .contains("@RequestMapping(\"/api/task-analytics\")")
@@ -79,10 +78,7 @@ class TaskAnalyticsSourceContractTest {
             .contains(".tasks-analytics-metric")
             .contains(".tasks-analytics-breakdown-row--hours");
 
-        assertThat(taskDoc)
-            .contains("01-274_PHASE_C_KANBAN_ACCEPTED_2026-09-25")
-            .contains("01-274_PHASE_D_ANALYTICS_R45_2026-09-25")
-            .contains("01-274_PHASE_D_ANALYTICS_R50_2026-09-25");
+        // Product code, templates and styles above remain the canonical portable contract.
     }
 
     private String read(String relative) throws IOException {

@@ -19,7 +19,6 @@ class ClientProfileStatsStatusOptionsSourceContractTest {
         String clientsService = read("spring-panel/src/main/java/com/example/panel/service/ClientsService.java");
         String controller = read("spring-panel/src/main/java/com/example/panel/controller/ClientsController.java");
         String scss = read("spring-panel/src/main/resources/scss/app/_unified-ui.scss");
-        String taskList = read("ai-context/tasks/task-list.md");
 
         assertThat(template)
             .contains("Затрачено времени")
@@ -50,8 +49,7 @@ class ClientProfileStatsStatusOptionsSourceContractTest {
         assertThat(scss)
             .contains("grid-template-columns: repeat(5, minmax(0, 1fr));");
 
-        assertThat(taskList)
-            .contains("🟢 [01-257] Добавить общее время в статистику клиента и восстановить варианты статуса");
+        // All product assertions above must also run in a clean clone without local task metadata.
     }
 
     private String read(String relativePath) throws IOException {
