@@ -1408,6 +1408,7 @@
     if (!bellDropdown) return;
     bellDropdown.hidden = false; notificationsOpen = true;
     if (bellBtn) bellBtn.setAttribute('aria-expanded', 'true');
+    positionNotificationsDropdown();
     if (notificationSnapshot && Date.now() - notificationSnapshot.at < 30000) {
       const page = notificationSnapshot.page;
       notificationItems = options.preserveLoaded ? mergeNotificationItems(page.items, notificationItems) : page.items;
@@ -1713,7 +1714,9 @@
     }
   });
   window.addEventListener('resize', requestNotificationsDropdownPosition);
-  window.addEventListener('scroll', requestNotificationsDropdownPosition, true);
+  window.addEventListener('scroll', (event) => {
+    if (event.target !== bellDropdown) requestNotificationsDropdownPosition();
+  }, true);
 
   const unblockBadge = document.querySelector('[data-unblock-count]');
 

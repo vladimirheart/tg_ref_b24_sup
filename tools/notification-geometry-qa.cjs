@@ -29,7 +29,7 @@ async function main() {
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
       return res.end(`<!doctype html><html lang="ru" data-theme="${url.searchParams.get('theme') || 'light'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">` +
         ['/vendor/bootstrap/5.3.3/bootstrap.min.css', '/vendor/bootstrap-icons/1.10.0/bootstrap-icons.css', '/css/style.css', '/css/app.css', '/css/sidebar.css'].map(href => `<link rel="stylesheet" href="${href}">`).join('') +
-        `</head><body class="with-sidebar">${fragment}<main class="main-content">Проверка оповещений</main><script src="/js/sidebar.js"></script></body></html>`);
+        `</head><body class="with-sidebar" data-ui-page="home">${fragment}<main class="main-content" style="min-height:240vh">Проверка оповещений</main><script src="/js/sidebar.js"></script></body></html>`);
     }
     const file = path.resolve(assets, '.' + url.pathname);
     if (!file.startsWith(assets + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {res.writeHead(404); return res.end();}
@@ -43,14 +43,24 @@ async function main() {
     for (const engine of expectRed ? ['edge'] : ['edge', 'chromium']) {
       const browser = await chromium.launch({headless: true, ...(engine === 'edge' ? {executablePath: 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'} : {})});
       try {
-        const cases = expectRed ? [[1440, 900, 'light', true]] : [[1440, 900, 'light', true], [1440, 900, 'dark', false], [320, 700, 'light', true], [390, 844, 'dark', true], [1280, 360, 'light', false], [2560, 1080, 'dark', true]];
-        for (const [width, height, theme, pinned] of cases) {
+        const viewports = [[1440, 900, 'light', true], [1440, 900, 'dark', false], [320, 700, 'light', true], [390, 844, 'dark', true], [1280, 360, 'light', false], [2560, 1080, 'dark', true]];
+        const cases = expectRed ? [[1440, 900, 'light', true, 'sse']] : viewports.flatMap(v => ['http', 'sse'].map(feed => [...v, feed]));
+        for (const [width, height, theme, pinned, feed] of cases) {
           const context = await browser.newContext({viewport: {width, height}}), page = await context.newPage();
           const errors = [], reads = [], lists = [];
           let unread = 10, active = 0, maxActive = 0;
           await context.addInitScript(pinned => {
             localStorage.setItem('sidebarPinned', pinned ? '1' : '0');
-            window.EventSource = class {static CLOSED = 2; readyState = 1; addEventListener() {} close() {this.readyState = 2;}};
+            const streams = [];
+            window.EventSource = class {
+              static CLOSED = 2;
+              readyState = 1;
+              constructor(url) {this.url = url; this.listeners = {}; streams.push(this);}
+              addEventListener(type, fn) {(this.listeners[type] ||= []).push(fn);}
+              close() {this.readyState = 2;}
+            };
+            window.emitFixtureEvent = (type, data) => streams.filter(s => s.url === '/api/events/stream' && s.readyState !== 2)
+              .forEach(s => (s.listeners[type] || []).forEach(fn => fn({data: JSON.stringify(data)})));
           }, pinned);
           page.on('pageerror', e => errors.push(e.message));
           await context.route('**/*', async route => {
@@ -71,18 +81,27 @@ async function main() {
           });
           await page.goto(`${origin}/?theme=${theme}`, {waitUntil: 'networkidle'});
           if (width < 992) await page.locator('#sidebarMobileToggle').click();
+          if (feed === 'sse') await page.evaluate(page => {
+            window.emitFixtureEvent('connected', {});
+            window.emitFixtureEvent('notifications_snapshot', {instance: 'fixture', sequence: 1, unread: 10, page});
+          }, {items: items(), nextCursor: 'page2', hasMore: true});
           await page.locator('#bellBtn').click();
-          await page.waitForFunction(() => document.querySelector('#notify-dropdown')?.textContent.includes('Загрузка'));
+          if (feed === 'http') await page.waitForFunction(() => document.querySelector('#notify-dropdown')?.textContent.includes('Загрузка'));
           const loading = await rect(page);
           await page.waitForFunction(() => document.querySelectorAll('#notify-dropdown .notif-item[data-id]').length === 10);
           const loaded = await rect(page);
+          await page.locator('#notify-dropdown').hover();
+          await page.mouse.wheel(0, 120);
+          await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+          const wheeled = await rect(page);
           if (expectRed) {
-            assert(Math.abs(loading.height - loaded.height) > 5, 'Baseline must reproduce a real geometry change');
-            reports.push({engine, width, theme, loading, loaded, baselineRed: true});
+            assert(Math.abs(loaded.y - wheeled.y) > 5, 'Baseline must reproduce the SSE/wheel position jump');
+            reports.push({engine, width, theme, feed, loaded, wheeled, baselineRed: true});
             await context.close(); continue;
           }
           stable(loading, loaded, 'delayed page');
-          assert.equal(lists.length, 1, 'No preload beyond the first ten notifications');
+          stable(loaded, wheeled, 'real wheel');
+          assert.equal(lists.length, feed === 'sse' ? 0 : 1, 'Use the pushed first ten without a duplicate GET');
           await page.waitForFunction(() => document.querySelector('#notify-dropdown .notif-item-read[data-id]'));
           assert(reads.length > 0, 'Use the actual two-second read timer');
           stable(loaded, await rect(page), 'automatic read');
@@ -90,6 +109,12 @@ async function main() {
           await page.waitForFunction(() => document.querySelectorAll('#notify-dropdown .notif-item[data-id]').length === 20);
           stable(loaded, await rect(page), 'scroll pagination');
           assert.equal(maxActive, 1); assert(lists.every(r => r.limit === '10'));
+          if (width >= 992) {
+            await page.mouse.move(width - 20, height / 2);
+            await page.mouse.wheel(0, 320);
+            await page.waitForFunction(() => scrollY > 0);
+            stable(loaded, await rect(page), 'page wheel');
+          }
           await page.keyboard.press('Escape');
           await page.waitForFunction(() => document.querySelector('#notify-dropdown').hidden && document.activeElement.id === 'bellBtn');
           await page.locator('#bellBtn').click();
@@ -97,9 +122,9 @@ async function main() {
           await page.waitForFunction(() => document.querySelector('#notify-dropdown .notif-item[data-id]'));
           stable(loaded, await rect(page), 'reloaded page');
           assert.deepEqual(errors, []);
-          await page.screenshot({path: path.join(out, `${engine}-${width}-${theme}.png`)});
-          reports.push({engine, width, height, theme, pinned, loading, loaded, reads: reads.length, pages: lists.length, errors});
-          console.log(`GREEN ${engine} ${width}x${height} ${theme}`);
+          await page.screenshot({path: path.join(out, `${engine}-${width}-${theme}-${feed}.png`)});
+          reports.push({engine, width, height, theme, pinned, feed, loading, loaded, wheeled, reads: reads.length, pages: lists.length, errors});
+          console.log(`GREEN ${engine} ${width}x${height} ${theme} ${feed}`);
           await context.close();
         }
       } finally {await browser.close();}
