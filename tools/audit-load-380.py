@@ -1,5 +1,5 @@
 """Isolated mixed HTTP/broker/storage acceptance. Endpoints/credentials are created here, never supplied by a caller."""
-import argparse,base64,concurrent.futures,datetime,hashlib,hmac,http.cookiejar,http.server,json,math,os,re,shutil,socket,ssl,subprocess,threading,time,urllib.error,urllib.parse,urllib.request,uuid
+import argparse,base64,concurrent.futures,datetime,hashlib,hmac,http.cookiejar,http.server,json,math,os,re,shutil,socket,ssl,subprocess,sys,threading,time,urllib.error,urllib.parse,urllib.request,uuid
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from http.cookiejar import CookieJar
@@ -148,6 +148,7 @@ class Fixture:
    self.wait(healthy,role,180);return base
  def start(self):
   jars=list((ROOT/'spring-panel/target').glob('panel-*.jar'));assert len(jars)==1,'Build the complete panel JAR first';self.jar=self.folder/'panel-candidate.jar';shutil.copy2(jars[0],self.jar);self.jar_sha256=hashlib.sha256(self.jar.read_bytes()).hexdigest()
+  images=json.loads(run([sys.executable,ROOT/'tools/audit-fixture-images.py']))
   run(['docker','network','create','--driver','bridge','--label',self.label+'='+self.nonce,self.network])
   pg_args=['postgres','-c','shared_preload_libraries=pg_stat_statements','-c','pg_stat_statements.track=all','-c','log_min_duration_statement=250','-c','log_lock_waits=on']
   if self.diagnostic_plans:pg_args+=['-c','session_preload_libraries=auto_explain','-c','auto_explain.log_min_duration=500','-c','auto_explain.log_analyze=on','-c','auto_explain.log_buffers=on','-c','auto_explain.log_timing=off','-c','auto_explain.log_format=json']
@@ -158,12 +159,12 @@ class Fixture:
   if self.container_network_id:cmd[-1:-1]=['-e','RABBITMQ_NODENAME=rabbit@localhost']
   identifier=run(cmd).decode().strip();self.containers['rabbit']={'name':name,'id':identifier,'image':'rabbitmq:3.13-management-alpine'}
   self.amqp=5672 if self.container_network_id else int(run(['docker','port',name,'5672']).decode().strip().split(':')[1]);self.rabbit_http=15672 if self.container_network_id else int(run(['docker','port',name,'15672']).decode().strip().split(':')[1])
-  self.s3=self.container('minio','minio/minio:RELEASE.2025-07-23T15-54-02Z',9000,args=['server','/data'],env={'MINIO_ROOT_USER':'audit380','MINIO_ROOT_PASSWORD':self.secret},memory='320m')
+  self.s3=self.container('minio',images['server'],9000,args=['server','/data'],env={'MINIO_ROOT_USER':'audit380','MINIO_ROOT_PASSWORD':self.secret},memory='320m')
   self.wait(lambda:self.sql('SELECT 1')=='1','postgres')
   self.sql('CREATE EXTENSION pg_stat_statements')
   self.wait(lambda:http('http://127.0.0.1:'+str(self.rabbit_http)+'/api/overview',headers={'Authorization':'Basic '+base64.b64encode(('audit380:'+self.secret).encode()).decode()})[0]==200,'rabbit')
   self.wait(lambda:http('http://127.0.0.1:'+str(self.s3)+'/minio/health/live')[0]==200,'minio')
-  run(['docker','run','--rm','--label',self.label+'='+self.nonce,'--network',self.network_mode(),'--entrypoint','sh','minio/mc:RELEASE.2025-07-21T05-28-08Z','-c','mc alias set local http://'+('127.0.0.1' if self.container_network_id else self.containers['minio']['name'])+':9000 audit380 '+self.secret+' && mc mb --ignore-existing local/audit380'])
+  run(['docker','run','--rm','--label',self.label+'='+self.nonce,'--network',self.network_mode(),'--entrypoint','sh',images['client'],'-c','mc alias set local http://'+('127.0.0.1' if self.container_network_id else self.containers['minio']['name'])+':9000 audit380 '+self.secret+' && mc mb --ignore-existing local/audit380'])
   self.provider=self.create_provider()
   shared=self.folder/'shared';shared.mkdir();(shared/'settings.json').write_text(json.dumps({'bot_settings':{'active_template_id':'fixture-global','question_templates':[{'id':'fixture-global','name':'Legacy','question_flow':[{'id':'global','type':'text','order':1,'text':'Global fixture'}]},{'id':'fixture-business','name':'Business fixture','question_flow':[{'id':'free','type':'text','order':1,'text':'Fixture question'}]}]}}));(shared/'bot_credentials.json').write_text('[]')
   # Resolve supervisor paths inside this nonce, including shutdown PID-file cleanup.
