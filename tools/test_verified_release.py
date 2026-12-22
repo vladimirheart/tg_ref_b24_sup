@@ -39,6 +39,12 @@ class ProofGuardTest(unittest.TestCase):
  def test_failed_report_rejected_even_with_matching_hash(self):
   p=self.root/'reports/0.xml';p.write_text(p.read_text().replace('errors="0"','errors="1"'));self.seal();self.assertNotEqual(self.verify(),0)
  def test_source_drift_rejected(self):(self.root/'source/a.java').write_text('changed');self.assertNotEqual(self.verify(),0)
+ def test_omitted_hidden_source_is_rejected(self):
+  hidden=self.root/'source/.github/workflows/fixture.yml';hidden.parent.mkdir(parents=True)
+  hidden.write_text('name: reviewed fixture',encoding='utf-8');self.seal()
+  self.assertEqual(self.verify(),0)
+  hidden.unlink()
+  self.assertNotEqual(self.verify(),0)
  def test_unlisted_input_rejected(self):(self.root/'source/extra.java').write_text('unexpected');self.assertNotEqual(self.verify(),0)
  def test_missing_full_load_gate_rejected(self):
   p=self.root/'manifest.properties';p.write_text(p.read_text().replace('gate.mixed-load=true','gate.mixed-load=false'));self.assertNotEqual(self.verify(),0)
