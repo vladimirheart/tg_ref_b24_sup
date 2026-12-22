@@ -4,8 +4,11 @@
   left: 16px;
   right: auto;
   width: min(360px, calc(100vw - 32px));
+  height: 50vh;
   max-height: 50vh;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
   padding: 10px;
   border-radius: 22px;
   border: 1px solid color-mix(in srgb, var(--color-border) 12%, transparent);

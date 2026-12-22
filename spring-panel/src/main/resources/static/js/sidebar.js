@@ -716,7 +716,7 @@
       Math.min(triggerRect.right - preferredWidth, viewportWidth - preferredWidth - margin)
     );
     const top = Math.min(triggerRect.bottom + 10, Math.max(margin, viewportHeight - 220));
-    const maxHeight = Math.max(180, viewportHeight - top - margin);
+    const maxHeight = Math.max(0, viewportHeight - top - margin);
     bellDropdown.style.left = `${Math.round(left)}px`;
     bellDropdown.style.top = `${Math.round(top)}px`;
     bellDropdown.style.width = `${Math.round(preferredWidth)}px`;

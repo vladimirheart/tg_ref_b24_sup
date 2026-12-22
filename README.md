@@ -29,6 +29,7 @@ README актуализирован по исходникам **18 декабр�
 | --- | --- |
 | Понять устройство системы | [Обзор проекта](docs/CURRENT_PROJECT_DOCUMENTATION.md) |
 | Работать в панели | [Руководство оператора](docs/operator-guide.md) |
+| Управлять сотрудниками, ботами и настройками панели | [Руководство администратора панели](docs/panel-administration.md) |
 | Настроить права | [Модель доступа](docs/access-control.md) |
 | Подготовить окружение | [Руководство по установке](docs/IGUANA_PROJECT_GUIDE.md) |
 | Запустить контейнеры | [Docker-контур](docs/docker-production-contour.md) |

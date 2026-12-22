@@ -10,6 +10,11 @@ README и текущие руководства описывают контра�
 или [установки](IGUANA_PROJECT_GUIDE.md). Для рабочего обновления используйте
 [порядок выпуска](runbooks/production-launch-checklist.md).
 
+Пользовательские руководства проверены отдельно на **22.12.2026**:
+[работа с панелью](operator-guide.md) и
+[управление панелью](panel-administration.md). В них есть карта разделов,
+пошаговые действия, права, каналы, AI, отчёты и разбор ошибок.
+
 Отдельный срез от 10.12.2026: [анализ архитектуры и функционала](audits/project-architecture-functionality-2026-12-10.md).
 [Подготовленные исправления и проверка](audits/audit-remediation-2026-12-10.md).
 [Продолжение аудита: боты, фоновые задания и проверяемый выпуск](audits/audit-followup-2026-12-14.md).
@@ -38,6 +43,7 @@ README и текущие руководства описывают контра�
 | [Обновление существующей установки: Java 25 / Spring Boot 4.2](java25-upgrade.md) | `java25-upgrade.md` |
 | [Настройка MAX-канала](max_bot_setup.md) | `max_bot_setup.md` |
 | [Работа оператора в панели](operator-guide.md) | `operator-guide.md` |
+| [Управление панелью: сотрудники, каналы и автоматизация](panel-administration.md) | `panel-administration.md` |
 | [Изменения текущей линии Iguana](release-notes.md) | `release-notes.md` |
 | [Настройка VK-канала](vk_bot_setup.md) | `vk_bot_setup.md` |
 | [Задержки Telegram и доставка оценки](runbooks/telegram-delivery-recovery.md) | `runbooks/telegram-delivery-recovery.md` |
