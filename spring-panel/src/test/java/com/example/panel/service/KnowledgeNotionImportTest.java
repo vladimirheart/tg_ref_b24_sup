@@ -223,4 +223,32 @@ class KnowledgeNotionImportTest {
         assertThatThrownBy(service::importArticles).isInstanceOf(IllegalStateException.class).hasMessageContaining("HTTP 400");
         verify(articles,never()).save(any());
     }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(booleans={true,false})
+    void unavailableAuthorIsExcludedWithoutAbortingKnownAuthors(boolean peopleProperty) throws Exception {
+        var missing=json.createObjectNode().put("id","unknown-a");
+        if(peopleProperty) missing.putObject("properties").putObject("Автор").put("type","people")
+                .putArray("people").addObject().put("id","unavailable-user");
+        else missing.putObject("created_by").put("id","unavailable-user");
+        var second=missing.deepCopy().put("id","unknown-b");
+        var known=json.readTree("{\"id\":\"known\",\"properties\":{\"Автор\":{\"type\":\"rich_text\",\"rich_text\":[{\"plain_text\":\"Egor\"}]}}}");
+        when(catalog.discover("test-token",SOURCE)).thenReturn(List.of(missing,second,known));
+        when(api.get("test-token","/users/unavailable-user")).thenThrow(new NotionApiClient.ApiException(404,"object_not_found"));
+        var result=service.importArticles();
+        assertThat(result.totalPages()).isEqualTo(3);
+        assertThat(result.created()).isEqualTo(1);
+        verify(api,times(1)).get("test-token","/users/unavailable-user");
+        verify(api,never()).get("test-token","/pages/unknown-a/markdown");
+        verify(api,never()).get("test-token","/pages/unknown-b/markdown");
+        verify(api).get("test-token","/pages/known/markdown");
+    }
+
+    @Test void missingUserReadCapabilityStillAbortsImport() throws Exception {
+        var page=json.readTree("{\"id\":\"article\",\"created_by\":{\"id\":\"user\"}}");
+        when(catalog.discover("test-token",SOURCE)).thenReturn(List.of(page));
+        when(api.get("test-token","/users/user")).thenThrow(new NotionApiClient.ApiException(403,"restricted_resource"));
+        assertThatThrownBy(service::importArticles).hasMessageContaining("HTTP 403");
+        verify(articles,never()).save(any());
+    }
 }

@@ -58,13 +58,21 @@ public class NotionCatalogService {
         ArrayDeque<BlockWalk> blocks = new ArrayDeque<>();
         Set<BlockWalk> visited = new LinkedHashSet<>();
         blocks.add(new BlockWalk(pageId, true));
+        String currentId = pageId;
+        try {
         while (!blocks.isEmpty()) {
             BlockWalk walk = blocks.removeFirst();
             if (!visited.add(walk)) continue;
+            currentId = walk.id();
             for (JsonNode block : api.list(token, "/blocks/" + walk.id() + "/children", null).path("results")) {
                 String blockId = block.path("id").asText();
                 switch (block.path("type").asText()) {
-                    case "child_page" -> { if (walk.discoverPages()) queue.add(api.get(token, "/pages/" + blockId)); }
+                    case "child_page" -> {
+                        if (walk.discoverPages()) {
+                            currentId = blockId;
+                            queue.add(api.get(token, "/pages/" + blockId));
+                        }
+                    }
                     // Embedded databases can be tasks or service records; article catalogs must be selected explicitly.
                     // Unsupported blocks cannot be enumerated through the block API, even with has_children=true.
                     case "child_database", "unsupported" -> { }
@@ -77,6 +85,10 @@ public class NotionCatalogService {
                     }
                 }
             }
+        }
+        } catch (NotionApiClient.ApiException ex) {
+            throw new IllegalStateException("Не удалось прочитать объект Notion " + currentId
+                    + " в статье " + pageId + ": " + ex.getMessage(), ex);
         }
     }
 

@@ -449,7 +449,7 @@ public class KnowledgeBaseNotionService {
                 if ("people".equals(type)) for (JsonNode person : author.path("people")) {
                     String id = person.path("id").asText("");
                     if (!id.isBlank() && !person.hasNonNull("name")) {
-                        JsonNode user = users.computeIfAbsent(id, key -> notionApi.get(config.token(), "/users/" + key));
+                        JsonNode user = users.computeIfAbsent(id, key -> resolveAuthorUser(config.token(), key));
                         ((com.fasterxml.jackson.databind.node.ObjectNode)person).setAll((com.fasterxml.jackson.databind.node.ObjectNode)user);
                     }
                 }
@@ -461,7 +461,7 @@ public class KnowledgeBaseNotionService {
                 JsonNode creator = page.path("created_by");
                 String userId = creator.path("id").asText("");
                 if (!userId.isBlank() && !creator.hasNonNull("name"))
-                    creator = users.computeIfAbsent(userId, id -> notionApi.get(config.token(), "/users/" + id));
+                    creator = users.computeIfAbsent(userId, id -> resolveAuthorUser(config.token(), id));
                 var synthetic = objectMapper.createObjectNode().put("type", "created_by");
                 synthetic.set("created_by", creator);
                 ((com.fasterxml.jackson.databind.node.ObjectNode) page).withObject("/properties").set(config.authorProperty(), synthetic);
@@ -470,6 +470,17 @@ public class KnowledgeBaseNotionService {
             if (matchesAuthors(author, authorFilter, config.token(), relationDisplayCache)) matchedPages.add(page);
         }
         return new QueryResult("selected_catalogs", totalPages.size(), matchedPages);
+    }
+
+    private JsonNode resolveAuthorUser(String token, String userId) {
+        try {
+            return notionApi.get(token, "/users/" + userId);
+        } catch (NotionApiClient.ApiException ex) {
+            if (ex.status() != 404) throw ex;
+            // An unresolvable identity cannot match the configured author filter.
+            log.warn("Пользователь Notion {} недоступен (404); страницы без другого определённого автора исключаются из импорта.", userId);
+            return objectMapper.createObjectNode().put("id", userId);
+        }
     }
 
 
