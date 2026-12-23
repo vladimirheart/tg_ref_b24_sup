@@ -2,6 +2,8 @@ package com.example.panel.service;
 
 import com.example.panel.entity.KnowledgeArticle;
 import com.example.panel.repository.KnowledgeArticleRepository;
+import com.example.panel.repository.KnowledgeArticleFileRepository;
+import com.example.panel.storage.AttachmentService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.List;
 import java.util.Map;
@@ -144,5 +146,29 @@ class KnowledgeNotionImportTest {
         var saved=org.mockito.ArgumentCaptor.forClass(KnowledgeArticle.class);
         verify(articles).save(saved.capture());
         assertThat(saved.getValue().getAuthor()).isEqualTo("Egor");
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings={"child_database","child_page"})
+    void attachmentCollectionDoesNotCrossArticleOrDatabaseBoundaries(String type) throws Exception {
+        var files=mock(KnowledgeArticleFileRepository.class);
+        var importer=new KnowledgeBaseNotionService(shared,articles,files,mock(AttachmentService.class),json,tokens,catalog,api,jdbc,null);
+        var page=json.readTree("{\"id\":\"article\",\"properties\":{\"Автор\":{\"type\":\"rich_text\",\"rich_text\":[{\"plain_text\":\"Egor\"}]}}}");
+        when(catalog.discover("test-token",SOURCE)).thenReturn(List.of(page));
+        when(api.list("test-token","/blocks/article/children",null)).thenReturn(json.readTree("{\"results\":[{\"id\":\"excluded\",\"type\":\""+type+"\",\"has_children\":true}]}"));
+        when(api.list("test-token","/blocks/excluded/children",null)).thenReturn(json.readTree("{\"results\":[]}"));
+        assertThat(importer.importArticles().created()).isEqualTo(1);
+        verify(api,never()).list("test-token","/blocks/excluded/children",null);
+    }
+
+    @Test void attachmentCollectionStillReadsNestedBlocksOfTheSelectedArticle() throws Exception {
+        var files=mock(KnowledgeArticleFileRepository.class);
+        var importer=new KnowledgeBaseNotionService(shared,articles,files,mock(AttachmentService.class),json,tokens,catalog,api,jdbc,null);
+        var page=json.readTree("{\"id\":\"article\",\"properties\":{\"Автор\":{\"type\":\"rich_text\",\"rich_text\":[{\"plain_text\":\"Egor\"}]}}}");
+        when(catalog.discover("test-token",SOURCE)).thenReturn(List.of(page));
+        when(api.list("test-token","/blocks/article/children",null)).thenReturn(json.readTree("{\"results\":[{\"id\":\"nested\",\"type\":\"toggle\",\"has_children\":true}]}"));
+        when(api.list("test-token","/blocks/nested/children",null)).thenReturn(json.readTree("{\"results\":[]}"));
+        assertThat(importer.importArticles().created()).isEqualTo(1);
+        verify(api).list("test-token","/blocks/nested/children",null);
     }
 }
