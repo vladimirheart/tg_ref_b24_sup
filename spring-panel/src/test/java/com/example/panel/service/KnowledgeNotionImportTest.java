@@ -14,6 +14,7 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 class KnowledgeNotionImportTest {
+    static final String SOURCE="4c3bfdf0-7d81-47d5-b9ce-695e154a33f6";
     final ObjectMapper json=new ObjectMapper();
     final SharedConfigService shared=mock(SharedConfigService.class);
     final KnowledgeArticleRepository articles=mock(KnowledgeArticleRepository.class);
@@ -24,7 +25,7 @@ class KnowledgeNotionImportTest {
     final KnowledgeBaseNotionService service=new KnowledgeBaseNotionService(shared,articles,null,null,json,tokens,catalog,api,jdbc,null);
 
     @BeforeEach void setup() throws Exception {
-        when(shared.loadSettings()).thenReturn(Map.of("knowledge_base_config",Map.of("enabled",true,"authors",List.of("Egor"))));
+        when(shared.loadSettings()).thenReturn(Map.of("knowledge_base_config",Map.of("enabled",true,"source_url",SOURCE,"authors",List.of("Egor"))));
         when(tokens.load()).thenReturn("test-token");
         when(jdbc.queryForList("SELECT id FROM knowledge_sections WHERE code = 'general'",Long.class)).thenReturn(List.of(7L));
         when(articles.findFirstByExternalSourceAndExternalId(anyString(),anyString())).thenReturn(Optional.empty());
@@ -42,7 +43,7 @@ class KnowledgeNotionImportTest {
         var excluded=json.readTree("""
                 {"id":"other","properties":{"Автор":{"type":"rich_text","rich_text":[{"plain_text":"Another author"}]}}}
                 """);
-        when(catalog.discover("test-token",null)).thenReturn(List.of(a,b,excluded));
+        when(catalog.discover("test-token",SOURCE)).thenReturn(List.of(a,b,excluded));
         var result=service.importArticles();
         assertThat(result.totalPages()).isEqualTo(3);
         assertThat(result.created()).isEqualTo(2);
@@ -51,14 +52,14 @@ class KnowledgeNotionImportTest {
     }
 
     @Test void doesNotOverwriteStoredArticleWithTruncatedContent() throws Exception {
-        when(catalog.discover("test-token",null)).thenReturn(List.of(json.readTree("{\"id\":\"a\",\"properties\":{\"Автор\":{\"type\":\"rich_text\",\"rich_text\":[{\"plain_text\":\"Egor\"}]}}}")));
+        when(catalog.discover("test-token",SOURCE)).thenReturn(List.of(json.readTree("{\"id\":\"a\",\"properties\":{\"Автор\":{\"type\":\"rich_text\",\"rich_text\":[{\"plain_text\":\"Egor\"}]}}}")));
         when(api.get("test-token","/pages/a/markdown")).thenReturn(json.readTree("{\"markdown\":\"partial\",\"truncated\":true}"));
         assertThatThrownBy(service::importArticles).hasMessageContaining("неполный текст");
         verify(articles,never()).save(any());
     }
 
     @Test void restoresTruncatedSubtreeAtItsOriginalPosition() throws Exception {
-        when(catalog.discover("test-token",null)).thenReturn(List.of(json.readTree("{\"id\":\"a\",\"properties\":{\"Автор\":{\"type\":\"rich_text\",\"rich_text\":[{\"plain_text\":\"Egor\"}]}}}")));
+        when(catalog.discover("test-token",SOURCE)).thenReturn(List.of(json.readTree("{\"id\":\"a\",\"properties\":{\"Автор\":{\"type\":\"rich_text\",\"rich_text\":[{\"plain_text\":\"Egor\"}]}}}")));
         when(api.get("test-token","/pages/a/markdown")).thenReturn(json.readTree("{\"markdown\":\"Before <unknown url=\\\"https://www.notion.so/block-id\\\"/> After\",\"truncated\":true,\"unknown_block_ids\":[\"block-id\"]}"));
         when(api.get("test-token","/pages/block-id/markdown")).thenReturn(json.readTree("{\"markdown\":\"Complete\",\"truncated\":false}"));
         service.importArticles();
@@ -72,10 +73,76 @@ class KnowledgeNotionImportTest {
         var author=page.putObject("properties").putObject("Автор").put("id","people-property").put("type","people");
         var people=author.putArray("people");
         for(int i=0;i<25;i++)people.addObject().put("id","user-"+i).put("name","Other "+i);
-        when(catalog.discover("test-token",null)).thenReturn(List.of(page));
+        when(catalog.discover("test-token",SOURCE)).thenReturn(List.of(page));
         when(api.list("test-token","/pages/a/properties/people-property",null))
                 .thenReturn(json.readTree("{\"results\":[{\"type\":\"people\",\"people\":{\"id\":\"target\",\"name\":\"Egor\"}}]}"));
         assertThat(service.importArticles().created()).isEqualTo(1);
         verify(api).list("test-token","/pages/a/properties/people-property",null);
+    }
+
+    @Test void doesNotTreatDatabaseRecordCreatorAsArticleAuthor() throws Exception {
+        when(shared.loadSettings()).thenReturn(Map.of("knowledge_base_config",Map.of(
+                "enabled",true,"source_url",SOURCE,"authors",List.of("Egor"),"author_property","Кто делал")));
+        var databaseRow=json.readTree("""
+                {"id":"task","parent":{"type":"data_source_id","data_source_id":"tasks"},
+                 "created_by":{"id":"user","name":"Egor"},"properties":{}}
+                """);
+        var legacyRow=json.readTree("""
+                {"id":"service-record","parent":{"type":"database_id","database_id":"legacy"},
+                 "created_by":{"id":"user","name":"Egor"},"properties":{}}
+                """);
+        var standalone=json.readTree("""
+                {"id":"article","parent":{"type":"page_id","page_id":"catalog"},
+                 "created_by":{"id":"user","name":"Egor"},"properties":{}}
+                """);
+        when(catalog.discover("test-token",SOURCE)).thenReturn(List.of(databaseRow,legacyRow,standalone));
+        var result=service.importArticles();
+        assertThat(result.created()).isEqualTo(1);
+        verify(api,never()).get("test-token","/pages/task/markdown");
+        verify(api,never()).get("test-token","/pages/service-record/markdown");
+        verify(api).get("test-token","/pages/article/markdown");
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings={"book","link","screencast"})
+    void importsAllKnowledgeMaterialTypesBySelectedAuthors(String type) {
+        var page=json.createObjectNode().put("id","material");
+        var properties=page.putObject("properties");
+        properties.putObject("Автор").put("type","rich_text").putArray("rich_text").addObject().put("plain_text","Egor");
+        properties.putObject("Type").put("type","multi_select").putArray("multi_select").addObject().put("name",type);
+        when(catalog.discover("test-token",SOURCE)).thenReturn(List.of(page));
+        assertThat(service.importArticles().created()).isEqualTo(1);
+    }
+
+    @Test void repeatedImportUpdatesSameArticleAndKeepsItsSection() throws Exception {
+        var page=json.readTree("{\"id\":\"existing\",\"properties\":{\"Автор\":{\"type\":\"rich_text\",\"rich_text\":[{\"plain_text\":\"Egor\"}]}}}");
+        when(catalog.discover("test-token",SOURCE)).thenReturn(List.of(page));
+        var existing=new KnowledgeArticle();existing.setId(42L);existing.setSectionId(99L);
+        when(articles.findFirstByExternalSourceAndExternalId("notion","existing")).thenReturn(Optional.of(existing));
+        doAnswer(invocation->invocation.getArgument(0)).when(articles).save(any());
+        for(int i=0;i<2;i++){
+            var result=service.importArticles();
+            assertThat(result.created()).isZero();assertThat(result.updated()).isEqualTo(1);
+        }
+        assertThat(existing.getSectionId()).isEqualTo(99L);
+        verify(articles,times(2)).save(same(existing));
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings={"people","relation"})
+    void usesActualAuthorPropertyForDatabaseRecords(String type) throws Exception {
+        when(shared.loadSettings()).thenReturn(Map.of("knowledge_base_config",Map.of(
+                "enabled",true,"source_url",SOURCE,"authors",List.of("Egor"),"author_property","Кто делал")));
+        var page=json.createObjectNode().put("id","article");
+        page.putObject("parent").put("type","data_source_id").put("data_source_id","knowledge");
+        page.putObject("created_by").put("id","someone-else").put("name","Different creator");
+        var author=page.putObject("properties").putObject("Кто делал").put("type",type).putArray(type).addObject().put("id","person");
+        if(type.equals("people"))author.put("name","Egor");
+        else when(api.get("test-token","/pages/person")).thenReturn(json.readTree("{\"properties\":{\"Name\":{\"type\":\"title\",\"title\":[{\"plain_text\":\"Egor\"}]}}}"));
+        when(catalog.discover("test-token",SOURCE)).thenReturn(List.of(page));
+        assertThat(service.importArticles().created()).isEqualTo(1);
+        var saved=org.mockito.ArgumentCaptor.forClass(KnowledgeArticle.class);
+        verify(articles).save(saved.capture());
+        assertThat(saved.getValue().getAuthor()).isEqualTo("Egor");
     }
 }

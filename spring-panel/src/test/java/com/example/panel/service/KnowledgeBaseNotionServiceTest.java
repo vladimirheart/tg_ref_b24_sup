@@ -25,9 +25,9 @@ class KnowledgeBaseNotionServiceTest {
     );
 
     @Test
-    void acceptsWorkspaceUrlForGlobalDiscovery() {
-        assertDoesNotThrow(() -> service.validateSourceReferenceFormat("https://www.notion.so/blinberry-group"));
-        assertDoesNotThrow(() -> service.validateSourceReferenceFormat(""));
+    void rejectsWorkspaceUrlAndEmptyScopeInsteadOfGlobalDiscovery() {
+        assertThrows(IllegalStateException.class, () -> service.validateSourceReferenceFormat("https://www.notion.so/blinberry-group"));
+        assertThrows(IllegalStateException.class, () -> service.validateSourceReferenceFormat(""));
     }
 
     @Test

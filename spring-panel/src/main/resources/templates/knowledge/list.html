@@ -89,7 +89,7 @@
             <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
                 <div class="kb-notion-heading">
                     <h2 class="h5 mb-0">Интеграция Notion</h2>
-                    <p class="text-muted mb-0" data-content-disclosure-help data-disclosure-label="Об интеграции Notion">Все доступные каталоги и вложенные страницы. Импортируются статьи выбранных авторов.</p>
+                    <p class="text-muted mb-0" data-content-disclosure-help data-disclosure-label="Об интеграции Notion">Материалы выбранных авторов из указанных баз знаний и вложенных страниц. Соседние базы задач не обходятся.</p>
                 </div>
                 <div class="kb-notion-header-actions" aria-label="Действия интеграции Notion">
                     <span class="badge text-bg-light border kb-notion-token-badge" th:text="${notionHasToken} ? 'Токен сохранён' : 'Токен не сохранён'"></span>
@@ -128,8 +128,8 @@
                 </div>
                 <div class="kb-notion-status-card">
                     <div class="kb-notion-status-label">Источник</div>
-                    <div class="kb-notion-status-value" th:text="'Все доступные каталоги'"></div>
-                    <div class="kb-notion-status-meta" tabindex="0" th:title="${#strings.isEmpty(notionConfig.sourceUrl)} ? 'Обход доступных интеграции страниц и источников данных.' : notionConfig.sourceUrl" th:text="${#strings.isEmpty(notionConfig.sourceUrl)} ? 'Обход доступных интеграции страниц и источников данных.' : notionConfig.sourceUrl"></div>
+                    <div class="kb-notion-status-value">Выбранные базы знаний</div>
+                    <div class="kb-notion-status-meta" tabindex="0" th:title="${#strings.isEmpty(notionConfig.sourceUrl)} ? 'Укажите каталоги статей во вкладке «Подключение».' : notionConfig.sourceUrl" th:text="${#strings.isEmpty(notionConfig.sourceUrl)} ? 'Каталоги статей не выбраны' : notionConfig.sourceUrl"></div>
                 </div>
                 <div class="kb-notion-status-card">
                     <div class="kb-notion-status-label">Фильтр авторов</div>
@@ -196,7 +196,7 @@
                 <div class="mb-3">
                     <div>
                         <h5 class="modal-title">Настройки интеграции Notion</h5>
-                        <div class="small text-muted">Подключение ко всем доступным интеграции каталогам Notion.</div>
+                        <div class="small text-muted">Выберите исходные базы знаний. Задачи и служебные базы добавлять не нужно.</div>
                     </div>
 
                 </div>
@@ -210,8 +210,8 @@
                             </div>
                         </div>
                         <div class="col-12 col-xl-7">
-                            <label class="form-label">Корневые страницы и базы (необязательно)</label>
-                            <textarea class="form-control" name="sourceUrl" rows="3" th:text="${notionConfig.sourceUrl}" placeholder="URL или UUID, по одному на строку"></textarea><div class="form-text">Обходим все доступные каталоги. Указанные корни дополнительно обходятся напрямую, независимо от поискового индекса Notion.</div>
+                            <label class="form-label" for="notionSourceUrl">Каталоги статей</label>
+                            <textarea class="form-control" id="notionSourceUrl" name="sourceUrl" rows="3" th:text="${notionConfig.sourceUrl}" placeholder="URL или UUID базы знаний, по одному на строку" aria-describedby="notionSourceHelp"></textarea><div class="form-text" id="notionSourceHelp">Только указанные каталоги и вложенные страницы. Каждый каталог со статьями добавьте отдельно, включая вложенные базы. Адрес или ID рабочего пространства не подходит.</div>
                         </div>
                         <div class="col-12 col-xl-5">
                             <label class="form-label">Integration token</label>
@@ -275,7 +275,7 @@
 
 </section>
                 <section class="tab-pane fade" id="notionImport" role="tabpanel" aria-labelledby="notionImportTab">
-                    <form th:if="${notionImportPreview == null}" th:action="@{/knowledge-base/notion/import/preview}" method="post"><input type="hidden" name="_csrf" th:value="${_csrf.token}"><p class="small text-muted mb-3">Получить статьи выбранных авторов из всех доступных каталогов и вложенных страниц Notion.</p><button class="btn btn-primary" type="submit">Найти статьи для импорта</button></form>
+                    <form th:if="${notionImportPreview == null}" th:action="@{/knowledge-base/notion/import/preview}" method="post"><input type="hidden" name="_csrf" th:value="${_csrf.token}"><p class="small text-muted mb-3">Получить материалы выбранных авторов из указанных баз знаний и вложенных страниц Notion.</p><button class="btn btn-primary" type="submit">Найти статьи для импорта</button></form>
             <div class="card mt-4 kb-notion-preview" th:if="${notionImportPreview != null}">
                 <div class="card-body">
                     <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-3">
@@ -285,10 +285,10 @@
                                 Найдено <span class="fw-semibold" th:text="${notionImportPreview.matchedPages}"></span>
                                 статей по текущему фильтру авторов из
                                 <span class="fw-semibold" th:text="${notionImportPreview.totalPages}"></span>
-                                страниц во всех доступных каталогах.
+                                страниц в выбранных базах знаний.
                             </p>
                         </div>
-                        <span class="badge text-bg-light border" th:text="'Режим: ' + ${notionImportPreview.mode}"></span>
+                        <span class="badge text-bg-light border">Выбранные базы знаний</span>
                     </div>
 
                     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">

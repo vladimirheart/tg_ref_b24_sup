@@ -11,7 +11,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 import org.springframework.stereotype.Service;
 
-/** Search discovers seeds; source queries and block traversal enumerate their full catalog trees. */
+/** Only explicitly selected knowledge catalogs and their child pages belong to the import scope. */
 @Service
 public class NotionCatalogService {
     private static final Pattern ID = Pattern.compile("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|[0-9a-fA-F]{32}");
@@ -21,9 +21,18 @@ public class NotionCatalogService {
     public List<JsonNode> discover(String token, String roots) {
         Map<String, JsonNode> pages = new LinkedHashMap<>();
         ArrayDeque<JsonNode> queue = new ArrayDeque<>();
-        // No title query: every indexed page and data source is a seed, including other authors' catalogs.
-        api.list(token, "/search", Map.of()).path("results").forEach(queue::add);
-        for (String id : rootIds(roots)) queue.add(resolveRoot(token, id));
+        List<String> rootIds = rootIds(roots);
+        if (rootIds.isEmpty()) throw new IllegalStateException("Укажите хотя бы один каталог статей Notion, а не адрес рабочего пространства.");
+        // Validate every root before enumeration. A workspace ID must fail without a workspace-wide crawl.
+        for (String id : rootIds) {
+            JsonNode root = resolveRoot(token, id);
+            queue.add(root);
+            // A selected source identifies its catalog, including sibling sources absent from the index.
+            if ("data_source".equals(root.path("object").asText())) {
+                String databaseId = root.path("parent").path("database_id").asText("");
+                if (!databaseId.isBlank()) queue.add(reference("database", databaseId, root));
+            }
+        }
         Set<String> visited = new LinkedHashSet<>();
         while (!queue.isEmpty()) {
             JsonNode item = queue.removeFirst();
@@ -32,21 +41,13 @@ public class NotionCatalogService {
             if (id.isBlank() || item.path("in_trash").asBoolean() || item.path("archived").asBoolean()
                     || !visited.add(type + ":" + id)) continue;
             if ("database".equals(type)) {
-                JsonNode database = api.get(token, "/databases/" + id);
+                JsonNode database = item.has("data_sources") ? item : api.get(token, "/databases/" + id);
                 for (JsonNode source : database.path("data_sources"))
                     queue.add(api.get(token, "/data_sources/" + source.path("id").asText()));
             } else if ("data_source".equals(type)) {
-                JsonNode source = item.has("parent") ? item : api.get(token, "/data_sources/" + id);
-                String databaseId = source.path("parent").path("database_id").asText("");
-                if (!databaseId.isBlank()) queue.add(reference("database", databaseId, source));
                 api.list(token, "/data_sources/" + id + "/query", Map.of()).path("results").forEach(queue::add);
             } else if ("page".equals(type)) {
                 pages.putIfAbsent(id, item);
-                // Parent databases can expose sibling sources absent from the search index.
-                JsonNode parent = item.path("parent");
-                String databaseId = parent.path("database_id").asText("");
-                if (!databaseId.isBlank()) queue.add(reference("database", databaseId, item));
-                else if (parent.hasNonNull("data_source_id")) queue.add(reference("data_source", parent.path("data_source_id").asText(), item));
                 traverseBlocks(token, id, queue);
             }
         }
@@ -64,7 +65,8 @@ public class NotionCatalogService {
                 String blockId = block.path("id").asText();
                 switch (block.path("type").asText()) {
                     case "child_page" -> queue.add(api.get(token, "/pages/" + blockId));
-                    case "child_database" -> queue.add(reference("database", blockId, block));
+                    // Embedded databases can be tasks or service records; article catalogs must be selected explicitly.
+                    case "child_database" -> { }
                     default -> { if (block.path("has_children").asBoolean()) blocks.add(blockId); }
                 }
             }
@@ -76,7 +78,7 @@ public class NotionCatalogService {
             try { return api.get(token, "/" + kind + "/" + id); }
             catch (NotionApiClient.ApiException ex) { if (ex.status() != 404 && ex.status() != 400) throw ex; }
         }
-        throw new IllegalStateException("Корневой каталог Notion недоступен. Добавьте интеграцию к исходной странице или базе.");
+        throw new IllegalStateException("Корневой каталог Notion недоступен. Укажите страницу или базу статей, а не ID рабочего пространства, и добавьте к ней интеграцию.");
     }
 
     private JsonNode reference(String type, String id, JsonNode template) {
@@ -96,7 +98,7 @@ public class NotionCatalogService {
             if (matcher.find()) {
                 String raw = matcher.group().replace("-", "").toLowerCase(java.util.Locale.ROOT);
                 ids.add(raw.substring(0,8)+"-"+raw.substring(8,12)+"-"+raw.substring(12,16)+"-"+raw.substring(16,20)+"-"+raw.substring(20));
-            } else if (!path.isBlank() && !line.trim().matches("https://(?:www\\.)?notion\\.so/[^/?#]*")) {
+            } else if (!path.isBlank()) {
                 throw new IllegalStateException("Укажите URL или UUID корневой страницы/базы, по одному на строку.");
             }
         }

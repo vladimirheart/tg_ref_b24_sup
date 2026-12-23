@@ -126,7 +126,7 @@ public class KnowledgeBaseNotionService {
     public void saveConfig(KnowledgeBaseNotionConfigForm form) {
         NotionConfig current = loadConfig(false);
         NotionConfig merged = mergeConfig(current, form);
-        validateSourceReferenceFormat(merged.sourceUrl());
+        if (merged.enabled() || StringUtils.hasText(merged.sourceUrl())) validateSourceReferenceFormat(merged.sourceUrl());
         if (normalizeAuthors(form.getAuthors()).isEmpty()) throw new IllegalStateException("Укажите хотя бы одного автора для импорта.");
         requireImportSection(merged.sectionId());
         Map<String, Object> settings = new LinkedHashMap<>(sharedConfigService.loadSettings());
@@ -454,7 +454,10 @@ public class KnowledgeBaseNotionService {
                     }
                 }
             }
-            if (author == null || author.isMissingNode() || author.isNull()) {
+            JsonNode parent = page.path("parent");
+            boolean databaseRecord = parent.hasNonNull("data_source_id") || parent.hasNonNull("database_id")
+                    || Set.of("data_source_id", "database_id").contains(parent.path("type").asText(""));
+            if ((author == null || author.isMissingNode() || author.isNull()) && !databaseRecord) {
                 JsonNode creator = page.path("created_by");
                 String userId = creator.path("id").asText("");
                 if (!userId.isBlank() && !creator.hasNonNull("name"))
@@ -466,7 +469,7 @@ public class KnowledgeBaseNotionService {
             }
             if (matchesAuthors(author, authorFilter, config.token(), relationDisplayCache)) matchedPages.add(page);
         }
-        return new QueryResult("all_accessible", totalPages.size(), matchedPages);
+        return new QueryResult("selected_catalogs", totalPages.size(), matchedPages);
     }
 
 
@@ -1219,7 +1222,8 @@ public class KnowledgeBaseNotionService {
     }
 
     void validateSourceReferenceFormat(String rawSource) {
-        NotionCatalogService.rootIds(rawSource);
+        if (NotionCatalogService.rootIds(rawSource).isEmpty())
+            throw new IllegalStateException("Укажите хотя бы один каталог статей Notion: URL или UUID страницы/базы, по одному на строку.");
     }
 
     String decorateNotionApiMessage(String sourceIdOrUrl, String message) {
