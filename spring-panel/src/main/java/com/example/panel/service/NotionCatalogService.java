@@ -55,22 +55,43 @@ public class NotionCatalogService {
     }
 
     private void traverseBlocks(String token, String pageId, ArrayDeque<JsonNode> queue) {
-        ArrayDeque<String> blocks = new ArrayDeque<>();
-        Set<String> visited = new LinkedHashSet<>();
-        blocks.add(pageId);
+        ArrayDeque<BlockWalk> blocks = new ArrayDeque<>();
+        Set<BlockWalk> visited = new LinkedHashSet<>();
+        blocks.add(new BlockWalk(pageId, true));
         while (!blocks.isEmpty()) {
-            String id = blocks.removeFirst();
-            if (!visited.add(id)) continue;
-            for (JsonNode block : api.list(token, "/blocks/" + id + "/children", null).path("results")) {
+            BlockWalk walk = blocks.removeFirst();
+            if (!visited.add(walk)) continue;
+            for (JsonNode block : api.list(token, "/blocks/" + walk.id() + "/children", null).path("results")) {
                 String blockId = block.path("id").asText();
                 switch (block.path("type").asText()) {
-                    case "child_page" -> queue.add(api.get(token, "/pages/" + blockId));
+                    case "child_page" -> { if (walk.discoverPages()) queue.add(api.get(token, "/pages/" + blockId)); }
                     // Embedded databases can be tasks or service records; article catalogs must be selected explicitly.
-                    case "child_database" -> { }
-                    default -> { if (block.path("has_children").asBoolean()) blocks.add(blockId); }
+                    // Unsupported blocks cannot be enumerated through the block API, even with has_children=true.
+                    case "child_database", "unsupported" -> { }
+                    default -> {
+                        boolean copy = isSyncedCopy(block);
+                        if (copy || block.path("has_children").asBoolean()) {
+                            // Synchronized content belongs to this article, but its source page is not a selected catalog.
+                            blocks.add(new BlockWalk(childContentId(block), walk.discoverPages() && !copy));
+                        }
+                    }
                 }
             }
         }
+    }
+
+    private record BlockWalk(String id, boolean discoverPages) { }
+
+    static boolean isSyncedCopy(JsonNode block) {
+        return "synced_block".equals(block.path("type").asText())
+                && block.path("synced_block").hasNonNull("synced_from");
+    }
+
+    static String childContentId(JsonNode block) {
+        if (!isSyncedCopy(block)) return block.path("id").asText();
+        String original = block.path("synced_block").path("synced_from").path("block_id").asText("");
+        if (original.isBlank()) throw new IllegalStateException("Notion не указал оригинал синхронизированного блока " + block.path("id").asText() + ".");
+        return original;
     }
 
     private JsonNode resolveRoot(String token, String id) {
@@ -78,7 +99,7 @@ public class NotionCatalogService {
             try { return api.get(token, "/" + kind + "/" + id); }
             catch (NotionApiClient.ApiException ex) { if (ex.status() != 404 && ex.status() != 400) throw ex; }
         }
-        throw new IllegalStateException("Корневой каталог Notion недоступен. Укажите страницу или базу статей, а не ID рабочего пространства, и добавьте к ней интеграцию.");
+        throw new IllegalStateException("Корневой каталог Notion " + id + " недоступен. Укажите страницу или базу статей, а не ID рабочего пространства, и добавьте к ней интеграцию.");
     }
 
     private JsonNode reference(String type, String id, JsonNode template) {

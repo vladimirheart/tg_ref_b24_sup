@@ -91,7 +91,7 @@ class NotionCatalogServiceTest {
         when(api.list(anyString(),anyString(),any())).thenReturn(node("{\"results\":[]}"));
         when(api.get(anyString(),anyString())).thenThrow(new NotionApiClient.ApiException(404,"object_not_found"));
         assertThatThrownBy(()->new NotionCatalogService(api).discover("token",ROOT))
-                .isInstanceOf(IllegalStateException.class).hasMessageContaining("каталог");
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("каталог").hasMessageContaining(ROOT);
         verify(api,never()).list(anyString(),anyString(),any());
     }
 
@@ -110,5 +110,60 @@ class NotionCatalogServiceTest {
                 .extracting(p->p.path("id").asText()).containsExactly("article");
         verify(api,times(1)).list("token","/data_sources/"+ROOT+"/query",Map.of());
         verify(api,never()).list(eq("token"),eq("/search"),any());
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(booleans={true,false})
+    void syncedCopyReadsOriginalAndDoesNotDiscoverForeignPages(boolean hasChildren) throws Exception {
+        var api=mock(NotionApiClient.class);
+        when(api.list(anyString(),anyString(),any())).thenReturn(node("{\"results\":[]}"));
+        when(api.get("token","/pages/"+ROOT)).thenReturn(node("{\"object\":\"page\",\"id\":\""+ROOT+"\"}"));
+        when(api.list("token","/blocks/"+ROOT+"/children",null)).thenReturn(node("{\"results\":[{\"id\":\"copy\",\"type\":\"synced_block\",\"has_children\":"+hasChildren+",\"synced_block\":{\"synced_from\":{\"block_id\":\"original\"}}},{\"id\":\"own-page\",\"type\":\"child_page\"}]}"));
+        when(api.list("token","/blocks/copy/children",null)).thenThrow(new NotionApiClient.ApiException(404,"object_not_found"));
+        when(api.list("token","/blocks/original/children",null)).thenReturn(node("""
+                {"results":[{"id":"foreign-page","type":"child_page"},
+                  {"id":"nested","type":"toggle","has_children":true},
+                  {"id":"cycle","type":"synced_block","has_children":true,"synced_block":{"synced_from":{"block_id":"original"}}}]}
+                """));
+        when(api.list("token","/blocks/nested/children",null)).thenReturn(node("{\"results\":[{\"id\":\"another-foreign-page\",\"type\":\"child_page\"}]}"));
+        when(api.get("token","/pages/own-page")).thenReturn(node("{\"object\":\"page\",\"id\":\"own-page\"}"));
+        assertThat(new NotionCatalogService(api).discover("token",ROOT))
+                .extracting(p->p.path("id").asText()).containsExactly(ROOT,"own-page");
+        verify(api,never()).list("token","/blocks/copy/children",null);
+        verify(api,times(1)).list("token","/blocks/original/children",null);
+        verify(api,never()).get("token","/pages/foreign-page");
+        verify(api,never()).get("token","/pages/another-foreign-page");
+    }
+
+    @Test
+    void syncedOriginalInSelectedPageStillDiscoversItsChildrenAfterCopy() throws Exception {
+        var api=mock(NotionApiClient.class);
+        when(api.list(anyString(),anyString(),any())).thenReturn(node("{\"results\":[]}"));
+        when(api.get("token","/pages/"+ROOT)).thenReturn(node("{\"object\":\"page\",\"id\":\""+ROOT+"\"}"));
+        when(api.list("token","/blocks/"+ROOT+"/children",null)).thenReturn(node("""
+                {"results":[{"id":"copy","type":"synced_block","has_children":true,"synced_block":{"synced_from":{"block_id":"original"}}},
+                  {"id":"original","type":"synced_block","has_children":true,"synced_block":{"synced_from":null}}]}
+                """));
+        when(api.list("token","/blocks/original/children",null)).thenReturn(node("{\"results\":[{\"id\":\"own-page\",\"type\":\"child_page\"}]}"));
+        when(api.get("token","/pages/own-page")).thenReturn(node("{\"object\":\"page\",\"id\":\"own-page\"}"));
+        assertThat(new NotionCatalogService(api).discover("token",ROOT))
+                .extracting(p->p.path("id").asText()).containsExactly(ROOT,"own-page");
+        verify(api,times(1)).get("token","/pages/own-page");
+    }
+
+    @Test
+    void unsupportedBlockDoesNotHideSupportedSiblingPages() throws Exception {
+        var api=mock(NotionApiClient.class);
+        when(api.list(anyString(),anyString(),any())).thenReturn(node("{\"results\":[]}"));
+        when(api.get("token","/pages/"+ROOT)).thenReturn(node("{\"object\":\"page\",\"id\":\""+ROOT+"\"}"));
+        when(api.list("token","/blocks/"+ROOT+"/children",null)).thenReturn(node("""
+                {"results":[{"id":"ai","type":"unsupported","unsupported":{"block_type":"ai_block"},"has_children":true},
+                  {"id":"own-page","type":"child_page"}]}
+                """));
+        when(api.list("token","/blocks/ai/children",null)).thenThrow(new NotionApiClient.ApiException(400,"validation_error"));
+        when(api.get("token","/pages/own-page")).thenReturn(node("{\"object\":\"page\",\"id\":\"own-page\"}"));
+        assertThat(new NotionCatalogService(api).discover("token",ROOT))
+                .extracting(p->p.path("id").asText()).containsExactly(ROOT,"own-page");
+        verify(api,never()).list("token","/blocks/ai/children",null);
     }
 }

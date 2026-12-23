@@ -171,4 +171,56 @@ class KnowledgeNotionImportTest {
         assertThat(importer.importArticles().created()).isEqualTo(1);
         verify(api).list("test-token","/blocks/nested/children",null);
     }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(booleans={true,false})
+    void attachmentCollectionReadsSyncedOriginalWithoutCrossingChildPages(boolean hasChildren) throws Exception {
+        var files=mock(KnowledgeArticleFileRepository.class);
+        var importer=new KnowledgeBaseNotionService(shared,articles,files,mock(AttachmentService.class),json,tokens,catalog,api,jdbc,null);
+        var page=json.readTree("{\"id\":\"article\",\"properties\":{\"Автор\":{\"type\":\"rich_text\",\"rich_text\":[{\"plain_text\":\"Egor\"}]}}}");
+        when(catalog.discover("test-token",SOURCE)).thenReturn(List.of(page));
+        when(api.list("test-token","/blocks/article/children",null)).thenReturn(json.readTree("{\"results\":[{\"id\":\"copy\",\"type\":\"synced_block\",\"has_children\":"+hasChildren+",\"synced_block\":{\"synced_from\":{\"block_id\":\"original\"}}}]}"));
+        when(api.list("test-token","/blocks/copy/children",null)).thenThrow(new NotionApiClient.ApiException(404,"object_not_found"));
+        when(api.list("test-token","/blocks/original/children",null)).thenReturn(json.readTree("""
+                {"results":[{"id":"foreign-page","type":"child_page","has_children":true},
+                  {"id":"tasks","type":"child_database","has_children":true},
+                  {"id":"nested","type":"toggle","has_children":true},
+                  {"id":"cycle","type":"synced_block","has_children":true,"synced_block":{"synced_from":{"block_id":"original"}}}]}
+                """));
+        when(api.list("test-token","/blocks/nested/children",null)).thenReturn(json.readTree("{\"results\":[]}"));
+        assertThat(importer.importArticles().created()).isEqualTo(1);
+        verify(api,never()).list("test-token","/blocks/copy/children",null);
+        verify(api,times(1)).list("test-token","/blocks/original/children",null);
+        verify(api).list("test-token","/blocks/nested/children",null);
+        verify(api,never()).list("test-token","/blocks/foreign-page/children",null);
+        verify(api,never()).list("test-token","/blocks/tasks/children",null);
+    }
+
+    @Test void importsFullMarkdownWithoutEnumeratingUnsupportedBlockChildren() throws Exception {
+        var files=mock(KnowledgeArticleFileRepository.class);
+        var importer=new KnowledgeBaseNotionService(shared,articles,files,mock(AttachmentService.class),json,tokens,catalog,api,jdbc,null);
+        var page=json.readTree("{\"id\":\"article\",\"properties\":{\"Автор\":{\"type\":\"rich_text\",\"rich_text\":[{\"plain_text\":\"Egor\"}]}}}");
+        when(catalog.discover("test-token",SOURCE)).thenReturn(List.of(page));
+        when(api.list("test-token","/blocks/article/children",null)).thenReturn(json.readTree("""
+                {"results":[{"id":"ai","type":"unsupported","unsupported":{"block_type":"ai_block"},"has_children":true},
+                  {"id":"nested","type":"toggle","has_children":true}]}
+                """));
+        when(api.list("test-token","/blocks/ai/children",null)).thenThrow(new NotionApiClient.ApiException(400,"validation_error"));
+        when(api.list("test-token","/blocks/nested/children",null)).thenReturn(json.readTree("{\"results\":[]}"));
+        assertThat(importer.importArticles().created()).isEqualTo(1);
+        var saved=org.mockito.ArgumentCaptor.forClass(KnowledgeArticle.class);
+        verify(articles).save(saved.capture());
+        assertThat(saved.getValue().getContent()).isEqualTo("Article content");
+        verify(api,never()).list("test-token","/blocks/ai/children",null);
+        verify(api).list("test-token","/blocks/nested/children",null);
+    }
+
+    @Test void unknownUnsupportedMarkdownStillFailsBeforeSaving() throws Exception {
+        var page=json.readTree("{\"id\":\"article\",\"properties\":{\"Автор\":{\"type\":\"rich_text\",\"rich_text\":[{\"plain_text\":\"Egor\"}]}}}");
+        when(catalog.discover("test-token",SOURCE)).thenReturn(List.of(page));
+        when(api.get("test-token","/pages/article/markdown")).thenReturn(json.readTree("{\"markdown\":\"Partial <unknown url=\\\"https://www.notion.so/ai\\\"/>\",\"truncated\":false,\"unknown_block_ids\":[\"ai\"]}"));
+        when(api.get("test-token","/pages/ai/markdown")).thenThrow(new NotionApiClient.ApiException(400,"validation_error"));
+        assertThatThrownBy(service::importArticles).isInstanceOf(IllegalStateException.class).hasMessageContaining("HTTP 400");
+        verify(articles,never()).save(any());
+    }
 }

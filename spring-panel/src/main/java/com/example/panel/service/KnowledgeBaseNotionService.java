@@ -794,10 +794,11 @@ public class KnowledgeBaseNotionService {
         }
         for (JsonNode block : collectResults(result.body())) {
             // Child articles own their files; excluded databases must not be read through attachment traversal.
-            if (Set.of("child_database", "child_page").contains(block.path("type").asText(""))) continue;
+            // Text completeness, including unsupported blocks, is checked by fetchPageMarkdown before saving.
+            if (Set.of("child_database", "child_page", "unsupported").contains(block.path("type").asText(""))) continue;
             collectAttachmentFromBlock(block, attachments);
-            if (block.path("has_children").asBoolean(false)) {
-                collectBlockAttachments(token, block.path("id").asText(null), visitedBlockIds, attachments);
+            if (NotionCatalogService.isSyncedCopy(block) || block.path("has_children").asBoolean(false)) {
+                collectBlockAttachments(token, NotionCatalogService.childContentId(block), visitedBlockIds, attachments);
             }
         }
     }
