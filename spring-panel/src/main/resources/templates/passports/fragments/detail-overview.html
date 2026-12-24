@@ -11,6 +11,16 @@
                         <div class="passport-property-grid" id="passportCoreProperties"></div>
                     </section>
 
+                    <section class="passport-compact-section" id="passportNotes" aria-labelledby="passportNotesTitle">
+                        <div class="passport-section-heading">
+                            <h2 id="passportNotesTitle">Заметки</h2>
+                            <button class="btn btn-sm btn-outline-secondary ui-icon-button" type="button" data-note-create hidden aria-label="Добавить заметку" data-ui-tooltip="Добавить заметку"><i class="bi bi-plus-lg" aria-hidden="true"></i></button>
+                        </div>
+                        <p class="small text-muted" data-note-status role="status" aria-live="polite"></p>
+                        <div class="passport-notes-list" data-note-list></div>
+                        <button class="btn btn-sm btn-outline-secondary" type="button" data-note-more hidden>Показать предыдущие</button>
+                    </section>
+
                     <section class="passport-compact-section">
                         <div class="passport-section-heading">
                             <div>

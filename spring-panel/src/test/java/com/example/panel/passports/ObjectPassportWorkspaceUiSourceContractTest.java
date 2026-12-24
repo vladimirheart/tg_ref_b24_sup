@@ -62,11 +62,11 @@ class ObjectPassportWorkspaceUiSourceContractTest {
         assertTrue(equipmentRuntime.contains("expandedEquipmentTypeKeys"));
         assertTrue(equipmentRuntime.contains("const expandForSearch = Boolean(query)"));
         assertTrue(!equipmentRuntime.contains("media.photos.find"));
-        assertTrue(html.contains("/js/passport-detail-editor-runtime.js?v=20261209-settings-359"));
+        assertTrue(html.contains("/js/passport-detail-editor-runtime.js?v=20261224-passport-402"));
         assertTrue(html.contains("/js/passport-detail-header-runtime.js?v=20261006-legacy-editor-removal-r1"));
-        assertTrue(html.contains("/js/passport-detail-page-runtime.js?v=20261120-equipment-preview-r1"));
+        assertTrue(html.contains("/js/passport-detail-page-runtime.js?v=20261224-passport-402"));
         assertTrue(html.contains("data-passport-tab=\"documents\""));
-        assertTrue(html.contains("/js/passport-documents-runtime.js?v=20261125-employee-preview-r1"));
+        assertTrue(html.contains("/js/passport-documents-runtime.js?v=20261224-passport-402"));
         assertTrue(html.contains("PassportDetailPageRuntime"));
         assertTrue(pageRuntime.contains("PassportDetailEditorRuntime"));
         assertTrue(coreRuntime.contains("findCatalogItem"));

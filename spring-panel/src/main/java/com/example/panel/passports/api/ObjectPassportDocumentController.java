@@ -35,6 +35,11 @@ public class ObjectPassportDocumentController {
         return documents.list(passportId, archived, q, before, actor);
     }
 
+    @GetMapping("/notes")
+    public Map<String, Object> notes(@PathVariable long passportId, @RequestParam(required = false) UUID before, Authentication actor) {
+        return documents.listNotes(passportId, before, actor);
+    }
+
     @PostMapping(consumes = "multipart/form-data")
     @PreAuthorize(EDIT)
     public Map<String, Object> create(@PathVariable long passportId, @RequestParam String metadata,

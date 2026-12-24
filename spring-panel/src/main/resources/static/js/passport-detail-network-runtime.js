@@ -36,10 +36,8 @@
 
         const params = text(passport.network_connection_params);
         const details = document.getElementById('passportNetworkTechnicalDetails');
-        if (params) {
-            details.classList.remove('d-none');
-            document.getElementById('passportNetworkParams').textContent = params;
-        }
+        details.classList.toggle('d-none', !params);
+        document.getElementById('passportNetworkParams').textContent = params;
 
         const files = Array.isArray(passport.network_files) ? passport.network_files : [];
         const fileSection = document.getElementById('passportNetworkFilesSection');

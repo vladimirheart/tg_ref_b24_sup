@@ -49,6 +49,16 @@ public class ObjectPassportDocumentService {
                 "can_edit", PanelAccessPolicy.has(actor, "EDIT_PASSPORT_DOCUMENTS"), "max_file_size", ObjectPassportDocumentStorage.MAX_BYTES);
     }
 
+    public Map<String, Object> listNotes(long passportId, UUID before, Authentication actor) {
+        repository.requirePassport(passportId, false);
+        var found = repository.listNotes(passportId, before, 6);
+        boolean more = found.size() > 5;
+        var visible = found.subList(0, Math.min(found.size(), 5));
+        return Map.of("success", true, "items", visible.stream().map(item -> payload(item, false)).toList(),
+                "has_more", more, "next_cursor", more ? visible.getLast().id().toString() : "",
+                "can_edit", PanelAccessPolicy.has(actor, "EDIT_PASSPORT_DOCUMENTS"));
+    }
+
     public Map<String, Object> history(long passportId, UUID id, Integer before) {
         repository.current(passportId, id, false);
         if (before != null && before < 1) throw bad("Некорректная версия");

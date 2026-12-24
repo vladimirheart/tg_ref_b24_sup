@@ -22,6 +22,7 @@
     const equipmentConfigurationEditorRuntime = options.equipmentConfigurationEditorRuntime || window.EquipmentConfigurationEditorRuntime || null;
     let editEquipmentDraft = [];
     let editScheduleDraft = [];
+    let editReturnFocus = null;
 
     function resolvePassport() {
       const value = getPassport();
@@ -60,12 +61,14 @@
             { key: 'network_tunnel', label: 'Туннель' },
             { key: 'it_iiko_server', label: 'Сервер iiko' },
             { key: 'it_connection_type', label: 'Тип удалённого доступа' },
-            { key: 'it_connection_id', label: 'ID подключения' },
+            { key: 'it_connection_id', label: 'ID подключения' }
+        ],
+        provider: [
             { key: 'network_provider', label: 'Провайдер' },
             { key: 'network_contract_number', label: 'Номер договора' },
             { key: 'network_restaurant_id', label: 'ID ресторана' },
             { key: 'network_legal_entity', label: 'ЮЛ провайдера' },
-            { key: 'network_support_phone', label: 'Телефон ТП', type: 'tel' },
+            { key: 'network_support_phone', label: 'Телефон поддержки провайдера', type: 'tel' },
             { key: 'network_speed', label: 'Скорость' },
             { key: 'network_connection_params', label: 'Параметры подключения', textarea: true, span: 2 }
         ]
@@ -122,7 +125,8 @@
             main: 'passportEditMainFields',
             contacts: 'passportEditContactFields',
             lifecycle: 'passportEditLifecycleFields',
-            network: 'passportEditNetworkFields'
+            network: 'passportEditNetworkFields',
+            provider: 'passportEditProviderFields'
         };
         Object.entries(targets).forEach(([group, targetId]) => {
             const target = document.getElementById(targetId);
@@ -404,12 +408,15 @@
     function setEditorTab(name) {
         document.querySelectorAll('[data-passport-edit-tab]').forEach((button) => button.classList.toggle('is-active', button.dataset.passportEditTab === name));
         document.querySelectorAll('[data-passport-edit-panel]').forEach((panel) => panel.classList.toggle('is-active', panel.dataset.passportEditPanel === name));
+        const title = document.getElementById('passportEditTitle');
+        if (title) title.textContent = createMode ? 'Создать объект' : name === 'provider' ? 'Интернет-провайдер' : 'Изменить объект';
     }
 
     function openEditor(tab = 'main') {
         const passport = resolvePassport();
         const layer = document.getElementById('passportEditLayer');
         if (!layer) return;
+        editReturnFocus = document.activeElement;
         editEquipmentDraft = deepClone(Array.isArray(passport.equipment) ? passport.equipment : []) || [];
         editScheduleDraft = normalizedScheduleDraft();
         renderEditorScalarFields();
@@ -428,7 +435,10 @@
         layer.hidden = false;
         layer.setAttribute('aria-hidden', 'false');
         document.body.classList.add('passport-edit-open');
-        window.requestAnimationFrame(() => layer.querySelector('[data-passport-edit-panel].is-active input, [data-passport-edit-panel].is-active select, [data-passport-edit-panel].is-active textarea')?.focus({ preventScroll: true }));
+        window.requestAnimationFrame(() => {
+            layer.querySelector('[data-passport-edit-tab].is-active')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+            layer.querySelector('[data-passport-edit-panel].is-active input, [data-passport-edit-panel].is-active select, [data-passport-edit-panel].is-active textarea')?.focus({ preventScroll: true });
+        });
     }
 
     function closeEditor() {
@@ -441,6 +451,7 @@
         layer.hidden = true;
         layer.setAttribute('aria-hidden', 'true');
         document.body.classList.remove('passport-edit-open');
+        if (editReturnFocus?.isConnected) editReturnFocus.focus({ preventScroll: true });
     }
 
     function collectEditorPayload() {
@@ -561,6 +572,9 @@
 
     function bindEvents() {
         document.getElementById('passportEditLink')?.addEventListener('click', () => openEditor('main'));
+        document.querySelectorAll('[data-passport-edit-section]').forEach((button) => {
+            button.addEventListener('click', () => openEditor(button.dataset.passportEditSection));
+        });
         document.getElementById('passportEquipmentEditLink')?.addEventListener('click', () => openEditor('equipment'));
         document.getElementById('passportPhotosEditLink')?.addEventListener('click', () => openEditor('photos'));
         document.getElementById('passportEditSave')?.addEventListener('click', saveEditor);

@@ -35,7 +35,14 @@ class ObjectPassportDocumentControllerTest {
     @MockitoBean ObjectPassportDocumentService documents;
     @MockitoBean(name = "usersJdbcTemplate") JdbcTemplate users;
 
-    @ParameterizedTest @ValueSource(strings = {"", "/" + "df01765d-81f7-4d64-9e6b-fb48dcb80b5d/revisions", "/" + "df01765d-81f7-4d64-9e6b-fb48dcb80b5d/revisions/1", "/" + "df01765d-81f7-4d64-9e6b-fb48dcb80b5d/revisions/1/file"})
+    @Test void overviewNotesHaveAReadEndpointWithoutDocumentEditPermission() throws Exception {
+        when(documents.listNotes(eq(17L), isNull(), any()))
+                .thenReturn(Map.of("success", true, "items", List.of(), "can_edit", false));
+        mvc.perform(get(BASE + "/notes").with(user("reader").authorities(() -> "PAGE_OBJECT_PASSPORTS")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.can_edit").value(false));
+    }
+
+    @ParameterizedTest @ValueSource(strings = {"", "/notes", "/" + "df01765d-81f7-4d64-9e6b-fb48dcb80b5d/revisions", "/" + "df01765d-81f7-4d64-9e6b-fb48dcb80b5d/revisions/1", "/" + "df01765d-81f7-4d64-9e6b-fb48dcb80b5d/revisions/1/file"})
     void pagePermissionProtectsListingHistoryAndFiles(String suffix) throws Exception {
         mvc.perform(get(BASE + suffix).with(user("operator").authorities(() -> "PAGE_SETTINGS")))
                 .andExpect(status().isForbidden());

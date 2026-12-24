@@ -1,6 +1,9 @@
 .passport-documents-filters { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; margin: 1.25rem 0 .75rem; }
 .passport-documents-filters .form-check { white-space: nowrap; }
 .passport-documents-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 1rem; }
+.passport-notes-list { display: grid; gap: .75rem; margin-bottom: .75rem; }
+.passport-note { min-width: 0; padding: .875rem; border: 1px solid var(--bs-border-color, #dce1e7); border-radius: .65rem; overflow-wrap: anywhere; }
+.passport-note__text { white-space: pre-wrap; margin: .5rem 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; }
 .passport-document-card { min-width: 0; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--bs-border-color, #dce1e7); border-radius: .75rem; background: var(--bs-body-bg, #fff); }
 .passport-document-card.is-archived { opacity: .75; }
 .passport-document-card__preview { border: 0; border-bottom: 1px solid var(--bs-border-color, #dce1e7); background: var(--bs-tertiary-bg, #f5f7fa); min-height: 145px; display: grid; place-items: center; color: var(--bs-secondary-color, #64748b); padding: .75rem; }

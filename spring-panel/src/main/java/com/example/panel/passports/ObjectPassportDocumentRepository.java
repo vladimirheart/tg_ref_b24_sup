@@ -46,9 +46,18 @@ public class ObjectPassportDocumentRepository {
     }
 
     public List<ObjectPassportDocument> list(long passportId, boolean archived, String query, UUID before, int limit) {
+        return list(passportId, archived, query, before, limit, null);
+    }
+
+    public List<ObjectPassportDocument> listNotes(long passportId, UUID before, int limit) {
+        return list(passportId, false, "", before, limit, "Заметка");
+    }
+
+    private List<ObjectPassportDocument> list(long passportId, boolean archived, String query, UUID before, int limit, String category) {
         return jdbc.query(SELECT + FILTER + " AND r.revision=d.current_revision "
+                + "AND (?::text IS NULL OR r.category=?) "
                 + "AND (?::uuid IS NULL OR (d.created_at,d.id)<(SELECT created_at,id FROM object_passport_documents WHERE id=? AND passport_id=?)) "
-                + "ORDER BY d.created_at DESC,d.id DESC LIMIT ?", mapper, passportId, archived, query, before, before, passportId, limit);
+                + "ORDER BY d.created_at DESC,d.id DESC LIMIT ?", mapper, passportId, archived, query, category, category, before, before, passportId, limit);
     }
 
     public long count(long passportId, boolean archived, String query) {

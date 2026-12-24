@@ -15,6 +15,8 @@
     const base = `/api/object_passports/${encodeURIComponent(passportId)}/documents`;
     let items = [], cursor = '', loaded = false, canEdit = false, generation = 0, editing = null, saving = false;
     let selectedUrl = '', viewing = null, historyCursor = 0, viewerGeneration = 0;
+    const notes = document.getElementById('passportNotes');
+    let noteItems = [], noteCursor = '', notesLoaded = false, notesLoading = false, noteGeneration = 0;
     const actions = { create: 'Создание', edit: 'Изменение', archive: 'В архив', unarchive: 'Возврат из архива' };
     const node = (tag, className, text) => {
       const element = document.createElement(tag);
@@ -28,11 +30,14 @@
     const date = value => value ? new Date(value).toLocaleString('ru-RU') : '';
     const bytes = size => size < 1024 * 1024 ? `${Math.ceil(size / 1024)} КБ` : `${(size / 1024 / 1024).toFixed(1)} МБ`;
     const url = item => `${base}/${encodeURIComponent(item.id)}/revisions/${item.revision}`;
-    const meta = item => {
+    const meta = (item, version = true) => {
       const content = document.createDocumentFragment();
-      content.append([`Версия ${item.revision}`, actions[item.action] || ''].filter(Boolean).join(' · '));
-      if (item.actor) content.append(' · ', window.EmployeeProfiles?.node(item.actor, { compact: true, optional: true }) || document.createTextNode(item.actor));
-      if (item.changed_at) content.append(' · ' + date(item.changed_at));
+      if (version) content.append([`Версия ${item.revision}`, actions[item.action] || ''].filter(Boolean).join(' · '));
+      if (item.actor) {
+        if (content.childNodes.length) content.append(' · ');
+        content.append(window.EmployeeProfiles?.node(item.actor, { compact: true, optional: true }) || document.createTextNode(item.actor));
+      }
+      if (item.changed_at) content.append((content.childNodes.length ? ' · ' : '') + date(item.changed_at));
       return content;
     };
 
@@ -49,6 +54,52 @@
         throw new Error(message);
       }
       return payload;
+    }
+
+    function renderNotes() {
+      const target = notes?.querySelector('[data-note-list]');
+      if (!target) return;
+      target.replaceChildren();
+      for (const item of noteItems) {
+        const card = node('article', 'passport-note'); card.dataset.documentId = item.id;
+        const header = node('div', 'd-flex align-items-start justify-content-between gap-2');
+        header.append(node('h3', 'h6 mb-0', item.title));
+        const controls = node('div', 'd-flex gap-1 flex-shrink-0');
+        for (const [action, icon, label] of [['view', 'clock-history', 'Открыть заметку и историю'],
+          ...(canEdit ? [['edit', 'pencil', 'Изменить заметку'], ['archive', 'archive', 'Убрать заметку в архив']] : [])]) {
+          const control = button('', action, 'btn btn-sm btn-outline-secondary ui-icon-button');
+          control.setAttribute('aria-label', label); control.dataset.uiTooltip = label;
+          const glyph = node('i', 'bi bi-' + icon); glyph.setAttribute('aria-hidden', 'true'); control.append(glyph); controls.append(control);
+        }
+        header.append(controls); card.append(header, node('p', 'passport-note__text', item.description));
+        const metadata = node('p', 'small text-muted mb-0'); metadata.append(meta(item, false)); card.append(metadata);
+        if (item.file) {
+          const attachment = node('a', 'small', item.file.name); attachment.href = url(item) + '/file'; card.append(attachment);
+        }
+        target.append(card);
+      }
+    }
+
+    async function loadNotes(reset = false) {
+      if (!notes || (!reset && (notesLoading || notesLoaded))) return;
+      notesLoading = true;
+      const token = ++noteGeneration, message = notes.querySelector('[data-note-status]');
+      const next = notes.querySelector('[data-note-more]'); next.disabled = true;
+      message.textContent = 'Загружаем заметки…';
+      try {
+        const result = await request(base + '/notes' + (!reset && noteCursor ? '?before=' + encodeURIComponent(noteCursor) : ''));
+        if (token !== noteGeneration) return;
+        noteItems = reset ? result.items : [...noteItems, ...result.items]; noteCursor = result.next_cursor || '';
+        notesLoaded = true; canEdit = result.can_edit === true;
+        notes.querySelector('[data-note-create]').hidden = !canEdit; next.hidden = !result.has_more;
+        message.textContent = noteItems.length ? '' : 'Заметок пока нет.'; renderNotes();
+      } catch (ex) {
+        if (token === noteGeneration) { message.textContent = ex.message; next.hidden = false; }
+      } finally { if (token === noteGeneration) { notesLoading = false; next.disabled = false; } }
+    }
+
+    async function refreshLists() {
+      await Promise.all([loaded ? load(true) : Promise.resolve(), notesLoaded ? loadNotes(true) : Promise.resolve()]);
     }
 
     function render() {
@@ -120,11 +171,16 @@
       }
       area.append(node('p', 'small text-muted', file.name + ' · ' + bytes(file.size)));
     }
-    function openEditor(item = null) {
+    function openEditor(item = null, note = false) {
       if (!canEdit) return;
       editing = item; form.reset(); extra.replaceChildren(); error.textContent = ''; clearLocalPreview();
       document.getElementById('passportDocumentEditorTitle').textContent = item ? 'Изменить запись' : 'Новая запись';
       for (const key of ['title', 'category', 'event_date', 'description']) form.elements[key].value = item?.[key] || '';
+      if (note) {
+        document.getElementById('passportDocumentEditorTitle').textContent = item ? 'Изменить заметку' : 'Новая заметка';
+        form.elements.category.value = 'Заметка';
+      }
+      form.elements.category.closest('.passport-document-form-row').hidden = note;
       for (const [key, value] of Object.entries(item?.fields || {})) addField(key, value);
       form.querySelector('[data-document-current-file]').textContent = item?.file
         ? `Сейчас: ${item.file.name}. Выберите файл для замены или оставьте поле пустым, чтобы сохранить текущий.` : '';
@@ -156,7 +212,7 @@
       saving = true; form.querySelector('fieldset').disabled = true; form.querySelector('[data-document-save]').disabled = true;
       try {
         await request(editing ? `${base}/${encodeURIComponent(editing.id)}/revisions` : base, { method: 'POST', body: payload });
-        editor.close(); await load(true);
+        editor.close(); await refreshLists();
       } catch (ex) { error.textContent = ex.message; }
       finally { saving = false; form.querySelector('fieldset').disabled = false; form.querySelector('[data-document-save]').disabled = false; }
     });
@@ -219,25 +275,29 @@
     viewer.querySelector('[data-document-viewer-close]').addEventListener('click', () => viewer.close());
     viewer.addEventListener('close', () => { viewerGeneration++; viewer.querySelector('[data-document-preview]').replaceChildren(); });
 
-    list.addEventListener('click', async event => {
+    async function onAction(event, source, message) {
       const control = event.target.closest('[data-action]'), card = event.target.closest('[data-document-id]');
-      const item = items.find(entry => entry.id === card?.dataset.documentId);
+      const item = source.find(entry => entry.id === card?.dataset.documentId);
       if (!item || !control) return;
       if (control.dataset.action === 'view') openViewer(item);
-      if (control.dataset.action === 'edit') openEditor(item);
+      if (control.dataset.action === 'edit') openEditor(item, event.currentTarget === notes);
       if (control.dataset.action === 'archive' && canEdit) {
         control.disabled = true;
         try {
           await request(`${base}/${encodeURIComponent(item.id)}/archive`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ base_revision: item.revision, archived: !item.archived }) }); await load(true);
-        } catch (ex) { status.textContent = ex.message; control.disabled = false; }
+            body: JSON.stringify({ base_revision: item.revision, archived: !item.archived }) }); await refreshLists();
+        } catch (ex) { message.textContent = ex.message; control.disabled = false; }
       }
-    });
+    }
+    list.addEventListener('click', event => onAction(event, items, status));
+    notes?.addEventListener('click', event => onAction(event, noteItems, notes.querySelector('[data-note-status]')));
+    notes?.querySelector('[data-note-create]').addEventListener('click', () => openEditor(null, true));
+    notes?.querySelector('[data-note-more]').addEventListener('click', () => { notesLoaded = false; loadNotes(); });
     create.addEventListener('click', () => openEditor());
     search.addEventListener('submit', event => { event.preventDefault(); load(true); });
     search.elements.archived.addEventListener('change', () => load(true));
     more.addEventListener('click', () => { loaded = false; load(); });
-    return Object.freeze({ load });
+    return Object.freeze({ load, loadNotes });
   }
   window.PassportDocumentsRuntime = Object.freeze({ mount });
 }());

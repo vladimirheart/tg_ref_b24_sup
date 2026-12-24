@@ -145,6 +145,36 @@ class ObjectPassportDocumentPersistenceTest {
         assertThat(repository.current(1, id, false).revision()).isEqualTo(2);
         assertThat(repository.history(1, id, Integer.MAX_VALUE, 30)).hasSize(2);
     }
+    @Test @SuppressWarnings("unchecked") void overviewNotesAreBoundedScopedAndKeepHistoryAcrossPassportUpdates() throws Exception {
+        UUID archived = null;
+        for (int i = 0; i < 8; i++) {
+            UUID created = id(service.create(1, new Input(0, "Заметка " + i, "Заметка", null,
+                    "Первая строка\nВторая строка <script>текст</script>", Map.of()), null, "Автор заметки"));
+            if (i == 0) archived = created;
+        }
+        service.archive(1, archived, 1, true, "Администратор");
+        service.create(1, input(0, "Заметка внутри обычного документа"), null, "Инженер");
+        service.create(2, new Input(0, "Чужая заметка", "Заметка", null, "Другой объект", Map.of()), null, "Другой автор");
+        jdbc.update("UPDATE object_passports SET details=? WHERE id=1", "{\"department\":\"Обновлено NetBox\"}");
+        var actor = new UsernamePasswordAuthenticationToken("reader", "", AuthorityUtils.createAuthorityList("PAGE_OBJECT_PASSPORTS", "DENY_EDIT_PASSPORT_DOCUMENTS"));
+        var first = service.listNotes(1, null, actor);
+        var rows = (List<Map<String,Object>>) first.get("items");
+        assertThat(rows).hasSize(5).allSatisfy(row -> {
+            assertThat(row).containsEntry("category", "Заметка").containsEntry("actor", "Автор заметки");
+            assertThat(row.get("description").toString()).contains("\n", "<script>");
+        });
+        assertThat(first).containsEntry("has_more", true).containsEntry("can_edit", false);
+        var second = service.listNotes(1, UUID.fromString(first.get("next_cursor").toString()), actor);
+        var tail = (List<Map<String,Object>>) second.get("items");
+        assertThat(tail).hasSize(2); assertThat(second).containsEntry("has_more", false);
+        assertThat(tail.stream().map(row -> row.get("id"))).doesNotContainAnyElementsOf(rows.stream().map(row -> row.get("id")).toList());
+        var selected = rows.getFirst(); UUID selectedId = UUID.fromString(selected.get("id").toString());
+        service.revise(1, selectedId, new Input(1, "Исправленная заметка", "Заметка", null, "Исправлено", Map.of()), null, "Редактор");
+        assertThat(repository.version(1, selectedId, 1).description()).contains("Первая строка");
+        assertThat(repository.current(1, selectedId, false).actor()).isEqualTo("Редактор");
+        assertThat((List<?>) service.listNotes(2, null, actor).get("items")).hasSize(1);
+    }
+
     private int editOutcome(UUID id, String title) throws Exception {
         try { service.revise(1, id, input(1, title), null, "Автор"); return 200; }
         catch (ResponseStatusException ex) { return ex.getStatusCode().value(); }

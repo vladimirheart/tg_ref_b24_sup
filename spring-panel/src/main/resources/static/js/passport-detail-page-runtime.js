@@ -254,6 +254,7 @@
         updateCounts();
         loading.classList.add('d-none');
         workspace.classList.remove('d-none');
+        documentsRuntime?.loadNotes();
         if (initialEditMode) openEditor('main');
     }
 

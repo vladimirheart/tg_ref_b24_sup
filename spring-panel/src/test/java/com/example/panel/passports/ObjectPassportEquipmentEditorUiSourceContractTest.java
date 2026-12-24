@@ -35,7 +35,7 @@ class ObjectPassportEquipmentEditorUiSourceContractTest {
                 .contains("passport-edit-equipment-card__visual-placeholder");
         assertThat(html)
                 .contains("app.css(v='20261211-verified-381')")
-                .contains("/js/passport-detail-editor-runtime.js?v=20261209-settings-359");
+                .contains("/js/passport-detail-editor-runtime.js?v=20261224-passport-402");
         assertThat(scss)
                 .contains("01-272 S7 corrective: compact equipment editor")
                 .contains("passport-edit-equipment-card__summary")
