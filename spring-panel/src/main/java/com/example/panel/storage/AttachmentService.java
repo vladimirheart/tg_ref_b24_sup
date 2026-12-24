@@ -138,6 +138,18 @@ public class AttachmentService {
         return storeKnowledgeBaseFileInternal(preferredStoredName, originalName, mimeType, inputStream, false);
     }
 
+    public AttachmentUploadMetadata storeImportedKnowledgeBaseFileFromPath(String preferredStoredName,
+                                                                           String originalName,
+                                                                           String mimeType,
+                                                                           Path source) throws IOException {
+        String safeName = StringUtils.cleanPath(StringUtils.hasText(originalName) ? originalName : "file.bin");
+        String storedName = StringUtils.hasText(preferredStoredName)
+                ? StringUtils.cleanPath(preferredStoredName) : UUID.randomUUID() + "_" + safeName;
+        try (var binary = objectStorageService.storeKnowledgeBaseFileFromPath(storedName, mimeType, source)) {
+            return new AttachmentUploadMetadata(safeName, storedName, binary.contentType(), binary.size(), OffsetDateTime.now());
+        }
+    }
+
     public void deleteKnowledgeBaseFile(String storedName) throws IOException {
         deleteKnowledgeBaseFileInternal(storedName);
     }

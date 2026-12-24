@@ -141,4 +141,54 @@ class AttachmentObjectStorageServiceLegacyFallbackTest {
         field.setAccessible(true);
         field.set(service, s3Client);
     }
+
+    @Test
+    void fileBackedKnowledgeUploadPreservesLargeFileAndContent() throws Exception {
+        Path source=tempDir.resolve("book.pdf");
+        byte[] chunk=new byte[64*1024];java.util.Arrays.fill(chunk,(byte)3);
+        var expected=java.security.MessageDigest.getInstance("SHA-256");
+        try(var output=Files.newOutputStream(source)) {
+            for(int i=0;i<416;i++){output.write(chunk);expected.update(chunk);}
+        }
+        long size=26L*1024*1024;
+        try(var stored=service.storeKnowledgeBaseFileFromPath("book.pdf","application/pdf",source)) {
+            assertThat(stored.size()).isEqualTo(size);
+        }
+        var request=ArgumentCaptor.forClass(PutObjectRequest.class);
+        var body=ArgumentCaptor.forClass(RequestBody.class);
+        verify(s3Client).putObject(request.capture(),body.capture());
+        assertThat(request.getValue().key()).isEqualTo("iguana/knowledge_base/book.pdf");
+        assertThat(body.getValue().contentLength()).isEqualTo(size);
+        var actual=java.security.MessageDigest.getInstance("SHA-256");
+        try(var input=body.getValue().contentStreamProvider().newStream();
+            var output=new java.security.DigestOutputStream(java.io.OutputStream.nullOutputStream(),actual)) {
+            assertThat(input.transferTo(output)).isEqualTo(size);
+        }
+        assertThat(actual.digest()).containsExactly(expected.digest());
+        assertThat(Files.size(source)).isEqualTo(size);
+    }
+
+    @Test
+    void fileBackedLocalUploadReplacesOnlyCompletedFileAndCleansStaging() throws Exception {
+        var properties=new ObjectStorageProperties();properties.setMode("local_fs");
+        Path knowledge=tempDir.resolve("local-knowledge");
+        var local=new AttachmentObjectStorageService(properties,tempDir.resolve("local-files").toString(),knowledge.toString(),
+                tempDir.resolve("local-passports").toString(),tempDir.resolve("local-avatars").toString());
+        Path source=tempDir.resolve("source.pdf");Files.writeString(source,"new content");
+        Path target=knowledge.resolve("book.pdf");Files.writeString(target,"old content");
+        try(var stored=local.storeKnowledgeBaseFileFromPath("book.pdf","application/pdf",source)) {
+            assertThat(new String(stored.inputStream().readAllBytes(),StandardCharsets.UTF_8)).isEqualTo("new content");
+        }
+        assertThat(Files.readString(target)).isEqualTo("new content");
+        assertThat(Files.readString(source)).isEqualTo("new content");
+        try(var files=Files.list(knowledge)){assertThat(files).containsExactly(target);}
+    }
+
+    @Test
+    void fileBackedUploadRejectsTraversalBeforeStorageRequest() throws Exception {
+        Path source=tempDir.resolve("source.pdf");Files.writeString(source,"payload");
+        assertThatThrownBy(()->service.storeKnowledgeBaseFileFromPath("../escape.pdf","application/pdf",source))
+                .isInstanceOf(IllegalArgumentException.class);
+        verify(s3Client,never()).putObject(any(PutObjectRequest.class),any(RequestBody.class));
+    }
 }

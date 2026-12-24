@@ -251,4 +251,30 @@ class KnowledgeNotionImportTest {
         assertThatThrownBy(service::importArticles).hasMessageContaining("HTTP 403");
         verify(articles,never()).save(any());
     }
+
+    @Test void deduplicatesRotatingSignedAttachmentUrls(@org.junit.jupiter.api.io.TempDir java.nio.file.Path temp) throws Exception {
+        String base="https://files.notion.so/book.pdf?X-Amz-Signature=";
+        var page=json.readTree("{\"id\":\"article\",\"properties\":{\"Автор\":{\"type\":\"rich_text\",\"rich_text\":[{\"plain_text\":\"Egor\"}]}}}");
+        page.withObject("/properties").putObject("Files").put("type","files").putArray("files").addObject()
+                .put("name","Book.pdf").put("type","file").putObject("file").put("url",base+"property");
+        when(catalog.discover("test-token",SOURCE)).thenReturn(List.of(page));
+        when(api.get("test-token","/pages/article/markdown")).thenReturn(json.createObjectNode()
+                .put("markdown","[book]("+base+"markdown)").put("truncated",false));
+        when(api.list("test-token","/blocks/article/children",null)).thenReturn(json.readTree(
+                "{\"results\":[{\"id\":\"file\",\"type\":\"pdf\",\"pdf\":{\"type\":\"file\",\"file\":{\"url\":\""+base+"block\"}}}]}"));
+        var downloader=mock(NotionAttachmentDownloader.class);
+        when(downloader.download(anyString())).thenAnswer(inv->{
+            var file=java.nio.file.Files.createTempFile(temp,"download-",".pdf");java.nio.file.Files.writeString(file,"pdf");
+            return new NotionAttachmentDownloader.Download(java.net.http.HttpHeaders.of(Map.of(),(k,v)->true),java.nio.file.Files.newInputStream(file),file);
+        });
+        var files=mock(KnowledgeArticleFileRepository.class);var media=mock(AttachmentService.class);
+        when(media.storeImportedKnowledgeBaseFileFromPath(anyString(),anyString(),anyString(),any(java.nio.file.Path.class)))
+                .thenAnswer(inv->new AttachmentService.AttachmentUploadMetadata(inv.getArgument(1),inv.getArgument(0),inv.getArgument(2),3L,java.time.OffsetDateTime.now()));
+        var importer=new KnowledgeBaseNotionService(shared,articles,files,media,json,tokens,catalog,api,jdbc,downloader);
+        assertThat(importer.importArticles().created()).isEqualTo(1);
+        verify(downloader,times(1)).download(base+"markdown");
+        verify(files,times(1)).save(any());
+        var saved=org.mockito.ArgumentCaptor.forClass(com.example.panel.entity.KnowledgeArticleFile.class);
+        verify(files).save(saved.capture());assertThat(saved.getValue().getOriginalName()).isEqualTo("Book.pdf");
+    }
 }

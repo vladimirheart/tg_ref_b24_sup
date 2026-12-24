@@ -1,6 +1,5 @@
 package com.example.panel.service;
 
-import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.InetAddress;
@@ -10,23 +9,37 @@ import java.net.http.HttpHeaders;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Locale;
 import org.springframework.stereotype.Service;
 
-/** No credentials, private-network requests, automatic redirects or unbounded attachment bodies. */
+/** Credential-free trusted downloads, staged on disk before replacing an attachment. */
 @Service
 public class NotionAttachmentDownloader {
-    static final long MAX_BYTES = 25L * 1024 * 1024;
-    private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15))
-            .followRedirects(HttpClient.Redirect.NEVER).build();
-    public record Download(HttpHeaders headers, InputStream body) implements AutoCloseable {
-        @Override public void close() throws IOException { body.close(); }
+    private final HttpClient http;
+    private final java.nio.file.Path temporaryDirectory;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public NotionAttachmentDownloader() {
+        this(HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15))
+                .followRedirects(HttpClient.Redirect.NEVER).build(), null);
+    }
+
+    NotionAttachmentDownloader(HttpClient http, java.nio.file.Path temporaryDirectory) {
+        this.http = http;
+        this.temporaryDirectory = temporaryDirectory;
+    }
+    public record Download(HttpHeaders headers, InputStream body, Path file) implements AutoCloseable {
+        @Override public void close() throws IOException {
+            try { body.close(); } finally { Files.deleteIfExists(file); }
+        }
     }
 
     public Download download(String raw) throws IOException, InterruptedException {
         URI uri = URI.create(raw);
         for (int redirect = 0; redirect <= 5; redirect++) {
-            validate(uri);
+            validateTarget(uri);
             com.example.panel.service.RuntimeLeaseGuard.check();
             HttpResponse<InputStream> response = http.send(HttpRequest.newBuilder(uri).GET()
                     .timeout(Duration.ofSeconds(45)).build(), HttpResponse.BodyHandlers.ofInputStream());
@@ -41,17 +54,12 @@ public class NotionAttachmentDownloader {
                 response.body().close();
                 throw new IOException("Не удалось загрузить вложение Notion: HTTP " + status);
             }
-            if (response.headers().firstValueAsLong("Content-Length").orElse(0) > MAX_BYTES) {
-                response.body().close();
-                throw new IOException("Вложение Notion превышает 25 МиБ.");
-            }
-            // Finish the bounded download before replacing an existing stored attachment.
-            try (InputStream body = limited(response.body(), MAX_BYTES)) {
-                return new Download(response.headers(), new java.io.ByteArrayInputStream(body.readAllBytes()));
-            }
+            return stage(response.headers(), response.body());
         }
         throw new IOException("Слишком много перенаправлений вложения Notion.");
     }
+
+    void validateTarget(URI uri) throws IOException { validate(uri); }
 
     static void validate(URI uri) throws IOException {
         String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase(Locale.ROOT);
@@ -73,19 +81,31 @@ public class NotionAttachmentDownloader {
         }
     }
 
-    static InputStream limited(InputStream input, long maximum) {
-        return new FilterInputStream(input) {
-            private long count;
-            @Override public int read() throws IOException {
-                int value = super.read();
-                if (value >= 0 && ++count > maximum) throw new IOException("Вложение Notion превышает лимит размера.");
-                return value;
+    private Download stage(HttpHeaders headers, InputStream input) throws IOException {
+        Path staged = null;
+        try {
+            try (InputStream source = input) {
+                staged = temporaryDirectory == null
+                        ? Files.createTempFile("notion-attachment-", ".part")
+                        : Files.createTempFile(temporaryDirectory, "notion-attachment-", ".part");
+                try (var output = Files.newOutputStream(staged)) {
+                    byte[] buffer = new byte[64 * 1024];
+                    while (true) {
+                        RuntimeLeaseGuard.check();
+                        int read = source.read(buffer);
+                        if (read < 0) break;
+                        output.write(buffer, 0, read);
+                    }
+                }
             }
-            @Override public int read(byte[] buffer, int offset, int length) throws IOException {
-                int read = in.read(buffer, offset, (int) Math.min(length, Math.max(1, maximum - count + 1)));
-                if (read > 0 && (count += read) > maximum) throw new IOException("Вложение Notion превышает лимит размера.");
-                return read;
+            RuntimeLeaseGuard.check();
+            return new Download(headers, Files.newInputStream(staged), staged);
+        } catch (IOException | RuntimeException | Error failure) {
+            if (staged != null) {
+                try { Files.deleteIfExists(staged); }
+                catch (IOException cleanup) { failure.addSuppressed(cleanup); }
             }
-        };
+            throw failure;
+        }
     }
 }

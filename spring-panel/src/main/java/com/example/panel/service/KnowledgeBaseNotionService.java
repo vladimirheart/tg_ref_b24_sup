@@ -763,7 +763,15 @@ public class KnowledgeBaseNotionService {
         for (String url : extractMarkdownAttachmentUrls(markdown)) {
             attachments.putIfAbsent(url, new NotionAttachmentRef(url, extractFileNameFromUrl(url), null));
         }
-        return new ArrayList<>(attachments.values());
+        // Signed URLs for one asset differ between properties, blocks and Markdown.
+        // Keep a fresh URL and the original metadata, importing the canonical asset once.
+        Map<String, NotionAttachmentRef> canonical = new LinkedHashMap<>();
+        for (NotionAttachmentRef ref : attachments.values()) {
+            canonical.merge(normalizeAttachmentKey(ref.url()), ref, (previous, current) ->
+                    new NotionAttachmentRef(current.url(), firstNonBlank(previous.originalName(), current.originalName()),
+                            firstNonBlank(previous.mimeType(), current.mimeType())));
+        }
+        return new ArrayList<>(canonical.values());
     }
 
     List<String> extractMarkdownAttachmentUrls(String markdown) {
@@ -894,7 +902,7 @@ public class KnowledgeBaseNotionService {
                 extractFileNameFromUrl(attachment.url()), "attachment.bin");
             String storedName = buildStoredAttachmentName(article.getExternalId(), attachment.url(), originalName);
             String mimeType = firstNonBlank(response.headers().firstValue("Content-Type").orElse(null), attachment.mimeType(), "application/octet-stream");
-            var metadata = attachmentService.storeImportedKnowledgeBaseFile(storedName, originalName, mimeType, response.body());
+            var metadata = attachmentService.storeImportedKnowledgeBaseFileFromPath(storedName, originalName, mimeType, response.file());
             return new StoredAttachment(metadata.originalName(), metadata.storedName(), metadata.mimeType(), metadata.size(), metadata.uploadedAt());
         }
     }

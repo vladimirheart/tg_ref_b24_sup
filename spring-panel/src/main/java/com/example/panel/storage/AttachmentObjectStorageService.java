@@ -131,6 +131,33 @@ public class AttachmentObjectStorageService {
         return storeBinary(knowledgeBaseRoot, normalizeStorageKey(storedName), "knowledge_base", contentType, inputStream);
     }
 
+    public StoredBinary storeKnowledgeBaseFileFromPath(String storedName, String contentType, Path source) throws IOException {
+        String normalized = normalizeStorageKey(storedName);
+        if (!StringUtils.hasText(normalized) || source == null || !Files.isRegularFile(source)) {
+            throw new IllegalArgumentException("Invalid storage payload");
+        }
+        Path target = knowledgeBaseRoot.resolve(normalized).normalize();
+        if (!target.startsWith(knowledgeBaseRoot)) throw new IllegalArgumentException("Invalid storage key");
+        if (!properties.isS3Mode()) {
+            Files.createDirectories(target.getParent());
+            Path pending = Files.createTempFile(target.getParent(), ".notion-upload-", ".part");
+            try {
+                Files.copy(source, pending, StandardCopyOption.REPLACE_EXISTING);
+                try { Files.move(pending, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING); }
+                catch (java.nio.file.AtomicMoveNotSupportedException unsupported) {
+                    Files.move(pending, target, StandardCopyOption.REPLACE_EXISTING);
+                }
+            } finally { Files.deleteIfExists(pending); }
+            return new StoredBinary(normalized, probeContentType(target, contentType), Files.size(target), Files.newInputStream(target));
+        }
+        long size = Files.size(source);
+        s3Client().putObject(PutObjectRequest.builder().bucket(properties.getBucket().trim())
+                .key(objectKey("knowledge_base", normalized))
+                .contentType(StringUtils.hasText(contentType) ? contentType.trim() : null).build(), RequestBody.fromFile(source));
+        return new StoredBinary(normalized, StringUtils.hasText(contentType) ? contentType.trim()
+                : "application/octet-stream", size, Files.newInputStream(source));
+    }
+
     public StoredBinary openKnowledgeBaseFile(String storedName) throws IOException {
         return openBinary(knowledgeBaseRoot, normalizeStorageKey(storedName), "knowledge_base");
     }
