@@ -119,7 +119,10 @@ public class ClientProfileApiController {
             actor
         );
         log.info("Updated client status for {} to '{}'", userId, trimmed);
-        return Map.of("ok", true, "client_status", trimmed);
+        Map<String, Object> response = new HashMap<>();
+        response.put("ok", true);
+        response.put("client_status", trimmed);
+        return response;
     }
 
     @PostMapping("/{userId}/phones")
