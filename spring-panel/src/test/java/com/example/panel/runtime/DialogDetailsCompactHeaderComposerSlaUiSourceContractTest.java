@@ -86,7 +86,6 @@ class DialogDetailsCompactHeaderComposerSlaUiSourceContractTest {
             .doesNotContain("elements.detailsReplySend.textContent = pendingCount > 0");
 
         assertThat(dialogsDetailsRuntime)
-            .contains("const PROBLEM_FOLLOW_UP_PREFIX = 'Уточнение после ответов на вопросы:';")
             .contains("function formatDetailsProblemLabel(raw)")
             .contains("const problemLabel = formatDetailsProblemLabel(");
 

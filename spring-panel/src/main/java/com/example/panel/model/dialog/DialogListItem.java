@@ -38,6 +38,10 @@ public record DialogListItem(String ticketId,
                              String ticketPublicId,
                              String scopeKind) {
 
+    public DialogListItem {
+        problem = DialogProblemText.forDisplay(problem);
+    }
+
     private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("dd.MM.yyyy");
     private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm:ss");
 

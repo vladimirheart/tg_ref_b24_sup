@@ -37,6 +37,12 @@ public class DialogConversationReadService {
     private final PanelTimestampSqlSupport timestampSqlSupport;
     private final LegacyTicketIdJdbcGuard legacyTicketIdJdbcGuard;
     private PanelUserPhotoService panelUserPhotoService;
+    private DialogLookupReadService dialogLookupReadService;
+
+    @Autowired
+    void setDialogLookupReadService(DialogLookupReadService dialogLookupReadService) {
+        this.dialogLookupReadService = dialogLookupReadService;
+    }
 
     public DialogConversationReadService(JdbcTemplate jdbcTemplate,
                                          AttachmentService attachmentService,
@@ -245,6 +251,7 @@ public class DialogConversationReadService {
                 String sourceKey = normalizeDialogSourceKey(value(row.get("source_key")));
                 batches.add(new DialogPreviousHistoryBatch(
                         previousTicketId,
+                        dialogLookupReadService != null ? dialogLookupReadService.resolveRequestNumber(previousTicketId) : null,
                         value(row.get("status")),
                         value(row.get("created_at")),
                         value(row.get("problem")),

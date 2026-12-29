@@ -79,6 +79,7 @@
 }
 
 .chat-history-archive-head {
+    overflow-wrap: anywhere;
     border-left:
         3px solid color-mix(
             in srgb,
@@ -86,6 +87,11 @@
             transparent
         );
     padding-left: 0.75rem;
+}
+
+.chat-history-archive-head .dialog-problem-text,
+.dialog-details-problem {
+    white-space: pre-line;
 }
 
 .chat-message-header {

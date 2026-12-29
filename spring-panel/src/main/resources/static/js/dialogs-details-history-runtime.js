@@ -930,6 +930,10 @@
     function renderArchivedHistoryBatch(batch) {
       const messages = filterDialogHistoryMessages(batch?.messages || []);
       const ticketId = exactLegacyTicketId(batch?.ticketId) || '—';
+      const requestNumber = String(batch?.requestNumber || '').trim();
+      const heading = /^\d{8}-\d{3,}$/.test(requestNumber)
+        ? `Предыдущее обращение №${requestNumber}`
+        : 'Предыдущее обращение · номер не присвоен';
       const createdAt = formatTimestamp(batch?.createdAt || batch?.created_at, { includeTime: true, fallback: '—' });
       const status = String(batch?.status || '—').trim() || '—';
       const problem = String(batch?.problem || 'Без описания').trim() || 'Без описания';
@@ -942,10 +946,10 @@
       return `
         <section class="chat-history-archive-section">
           <div class="chat-history-archive-head">
-            <div class="fw-semibold">Предыдущее обращение #${escapeHtml(ticketId)}</div>
+            <div class="fw-semibold">${escapeHtml(heading)}</div>
             <div class="small text-muted">${escapeHtml(meta || 'Архивная переписка')}</div>
             <div class="small text-muted">Статус: ${escapeHtml(status)}</div>
-            <div class="small mt-1">${escapeHtml(problem)}</div>
+            <div class="small mt-1 dialog-problem-text">${escapeHtml(problem)}</div>
           </div>
           <div class="d-flex flex-column gap-2 mt-3">
             ${body}

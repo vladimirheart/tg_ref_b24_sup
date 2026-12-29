@@ -27,6 +27,6 @@ class ConversationProblemTextSupportTest {
     @Test
     void appendsFollowUpWhenTextsDiffer() {
         assertThat(ConversationProblemTextSupport.mergeProblemText("Большое первое сообщение", "Не печатает чек"))
-                .isEqualTo("Большое первое сообщение\n\nУточнение после ответов на вопросы:\nНе печатает чек");
+                .isEqualTo("Большое первое сообщение\n\nУточнение:\nНе печатает чек");
     }
 }

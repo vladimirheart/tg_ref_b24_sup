@@ -626,8 +626,14 @@ body[data-ui-page=dialogs][data-ui-density=comfortable] .workspace-shell-card .c
 }
 
 .chat-history-archive-head {
+  overflow-wrap: anywhere;
   border-left: 3px solid color-mix(in srgb, var(--color-text-muted) 58%, transparent);
   padding-left: 0.75rem;
+}
+
+.chat-history-archive-head .dialog-problem-text,
+.dialog-details-problem {
+  white-space: pre-line;
 }
 
 .chat-message-header {

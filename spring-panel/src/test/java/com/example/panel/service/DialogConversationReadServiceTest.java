@@ -45,6 +45,8 @@ class DialogConversationReadServiceTest {
                 legacyTicketIdJdbcGuard
         );
         createSchema();
+        service.setDialogLookupReadService(new DialogLookupReadService(jdbcTemplate, jdbcTemplate,
+                mock(PanelUserPhotoService.class), new PanelTimestampSqlSupport(), legacyTicketIdJdbcGuard));
     }
 
     @Test
@@ -208,10 +210,28 @@ class DialogConversationReadServiceTest {
         assertThat(page.hasMore()).isFalse();
         assertThat(page.nextOffset()).isNull();
         assertThat(page.batch().ticketId()).isEqualTo("T-OLD");
+        assertThat(page.batch().requestNumber()).isEqualTo("20260420-001");
         assertThat(page.batch().sourceKey()).isEqualTo("web_form");
         assertThat(page.batch().sourceLabel()).isEqualTo("Внешняя форма");
         assertThat(page.batch().messages()).hasSize(1);
         assertThat(page.batch().messages().get(0).message()).isEqualTo("Историческое сообщение");
+    }
+
+    @Test
+    void previousHistoryNumberIncludesEarlierTicketsOfOtherClientsAndKeepsStoredText() {
+        seedTicket("current", 77L, "2026-04-21T10:00:00Z");
+        seedTicket("old", 77L, "2026-04-20T08:00:00Z");
+        seedTicket("other-client", 88L, "2026-04-20T07:00:00Z");
+        seedMessage("old", 77L, "2026-04-20T08:00:00Z");
+        String stored = "Не печатает\n\nУточнение после ответов на вопросы:\nПосле перезапуска";
+        jdbcTemplate.update("UPDATE messages SET group_msg_id=150, problem=? WHERE ticket_id='old'", stored);
+
+        var batch = service.loadPreviousDialogHistory("current", 0).orElseThrow().batch();
+
+        assertThat(batch.ticketId()).isEqualTo("old");
+        assertThat(batch.requestNumber()).isEqualTo("20260420-002");
+        assertThat(batch.problem()).isEqualTo("Не печатает\n\nУточнение:\nПосле перезапуска");
+        assertThat(jdbcTemplate.queryForObject("SELECT problem FROM messages WHERE ticket_id='old'", String.class)).isEqualTo(stored);
     }
 
     @Test
@@ -483,6 +503,8 @@ class DialogConversationReadServiceTest {
                     ticket_id TEXT,
                     user_id INTEGER,
                     created_at TIMESTAMPTZ,
+                    created_date TEXT,
+                    created_time TEXT,
                     problem TEXT,
                     channel_id INTEGER
                 )

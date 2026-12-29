@@ -27,7 +27,6 @@
         : String(value ?? '');
     }
 
-    const PROBLEM_FOLLOW_UP_PREFIX = 'Уточнение после ответов на вопросы:';
     let notesRequestSerial = 0;
     let dialogNotes = [];
 
@@ -122,11 +121,7 @@
 
     function formatDetailsProblemLabel(raw) {
       const text = String(raw || '').trim();
-      if (!text || text === '—') return '—';
-      const prefixIndex = text.lastIndexOf(PROBLEM_FOLLOW_UP_PREFIX);
-      if (prefixIndex < 0) return text;
-      const description = text.slice(prefixIndex + PROBLEM_FOLLOW_UP_PREFIX.length).trim();
-      return description || '—';
+      return text || '—';
     }
 
     function updateDetailsBusinessLabel(raw) {

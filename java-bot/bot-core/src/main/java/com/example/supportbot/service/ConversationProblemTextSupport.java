@@ -4,7 +4,7 @@ import java.util.Locale;
 
 public final class ConversationProblemTextSupport {
 
-    private static final String FOLLOW_UP_PREFIX = "Уточнение после ответов на вопросы:";
+    private static final String FOLLOW_UP_PREFIX = "Уточнение:";
 
     private ConversationProblemTextSupport() {
     }
