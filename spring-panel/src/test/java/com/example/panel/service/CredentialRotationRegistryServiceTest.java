@@ -55,7 +55,7 @@ class CredentialRotationRegistryServiceTest {
             mock(CredentialRotationExternalMetadataImportService.class);
 
         Map<String, Object> settings = new LinkedHashMap<>();
-        settings.put("knowledge_base_config", Map.of("enabled", true, "token", "notion-token", "source_url", "https://notion.so/db"));
+        settings.put("knowledge_base_config", Map.of("enabled", true, "source_url", "https://notion.so/db"));
         settings.put("dialog_config", Map.of(
             "workspace_client_external_profile_url", "https://example.test/api/profile",
             "workspace_client_external_profile_auth_token", "workspace-token"
@@ -151,6 +151,9 @@ class CredentialRotationRegistryServiceTest {
             Clock.fixed(Instant.parse("2026-08-25T12:00:00Z"), ZoneOffset.UTC)
         );
 
+        NotionTokenService notionTokens = mock(NotionTokenService.class);
+        when(notionTokens.hasStoredToken()).thenReturn(true);
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "notionTokenService", notionTokens);
         CredentialRotationRegistryService.RegistrySnapshot snapshot = service.buildSnapshot();
 
         assertThat(snapshot.overview().total()).isGreaterThanOrEqualTo(10);

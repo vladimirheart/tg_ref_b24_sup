@@ -35,6 +35,8 @@ import java.util.Optional;
 public class CredentialRotationRegistryService {
     @org.springframework.beans.factory.annotation.Autowired
     private IncidentMonitoringPolicyService incidentMonitoringPolicy;
+    @Autowired
+    private NotionTokenService notionTokenService;
 
     public boolean isMonitoringPaused() {
         return incidentMonitoringPolicy != null && incidentMonitoringPolicy.isSuppressed("credential_rotation");
@@ -418,19 +420,21 @@ public class CredentialRotationRegistryService {
         }
 
         Map<String, Object> notion = mapValue(settings.get("knowledge_base_config"));
-        String notionToken = readString(notion, "token");
+        // Use the importer's credential source; settings.json no longer stores this secret.
+        boolean notionTokenPresent = notionTokenService != null && notionTokenService.hasStoredToken();
+        boolean notionExternal = notionTokenService != null && notionTokenService.externallyManaged();
         boolean notionConfigured = parseBoolean(notion.get("enabled"))
             || StringUtils.hasText(readString(notion, "source_url", "sourceUrl"))
-            || StringUtils.hasText(notionToken);
+            || notionTokenPresent;
         if (notionConfigured) {
             register(target, new DiscoveredCredential(
                 "settings.notion.token",
                 "notion",
                 "integration_token",
                 "Notion knowledge base token",
-                "settings_json",
-                "settings.json#knowledge_base_config.token",
-                StringUtils.hasText(notionToken)
+                notionExternal ? "environment" : "shared_config",
+                notionExternal ? "NOTION_TOKEN" : "notion-credentials.json#token",
+                notionTokenPresent
             ));
         }
 
