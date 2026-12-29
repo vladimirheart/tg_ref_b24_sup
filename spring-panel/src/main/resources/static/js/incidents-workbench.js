@@ -9,6 +9,9 @@
   const errorNode = document.getElementById('incidentWorkbenchError');
   const successNode = document.getElementById('incidentWorkbenchSuccess');
   const listMetaNode = document.getElementById('incidentWorkbenchListMeta');
+  const previousPageNode = document.getElementById('incidentWorkbenchPreviousPage');
+  const nextPageNode = document.getElementById('incidentWorkbenchNextPage');
+  const pageInfoNode = document.getElementById('incidentWorkbenchPageInfo');
   const opsNodes = {
     root: document.getElementById('incidentOpsSummary'),
     meta: document.getElementById('incidentOpsSummaryMeta'),
@@ -32,6 +35,11 @@
 
   const state = {
     incidents: [],
+    page: 1,
+    totalPages: 1,
+    totalItems: 0,
+    listLoading: false,
+    listFilters: null,
     selectedIncidentId: null,
     selectedIncident: null,
     transportOverview: null,
@@ -1111,150 +1119,72 @@ function restoreIncidentDetailFocus(
     }
   }
 
-  async function loadIncidents() {
-    void loadIncidentOpsSummary();
+  function renderIncidentPaging() {
+    if (previousPageNode) previousPageNode.disabled = state.listLoading || state.page <= 1;
+    if (nextPageNode) nextPageNode.disabled = state.listLoading || state.page >= state.totalPages;
+    if (pageInfoNode) pageInfoNode.textContent = `${state.page} / ${state.totalPages}`;
+  }
 
-    const requestSerial =
-        ++state.listRequestSerial;
-
-    // Фильтр или Refresh может сменить selection.
-    // До этого сохраняем текущие core fields.
-    rememberCurrentIncidentDetailDraft();
-
-    state.incidentDetailDirty = false;
-
+  async function loadIncidents({ page = state.page, applyFilters = false, refreshOps = true, refreshDetail = true } = {}) {
+    if (refreshOps) void loadIncidentOpsSummary();
+    const requestSerial = ++state.listRequestSerial;
+    if (applyFilters || !state.listFilters) {
+      const filters = new URLSearchParams();
+      for (const [key, node] of [['query', filterNodes.query], ['status', filterNodes.status], ['severity', filterNodes.severity], ['signal_type', filterNodes.signalType]]) {
+        if (node?.value.trim()) filters.set(key, node.value.trim());
+      }
+      filters.set('page_size', filterNodes.limit?.value || '20');
+      state.listFilters = filters.toString();
+      page = 1;
+    }
+    const params = new URLSearchParams(state.listFilters);
+    params.set('page', String(page));
     clearFeedback();
-
-    listNode.setAttribute(
-        'aria-busy',
-        'true'
-    );
-
-    listMetaNode.textContent =
-        'Загрузка...';
-
-    const params =
-        new URLSearchParams();
-
-    if (filterNodes.query?.value.trim()) {
-        params.set(
-            'query',
-            filterNodes.query.value.trim()
-        );
-    }
-
-    if (filterNodes.status?.value) {
-        params.set(
-            'status',
-            filterNodes.status.value
-        );
-    }
-
-    if (filterNodes.severity?.value) {
-        params.set(
-            'severity',
-            filterNodes.severity.value
-        );
-    }
-
-    if (filterNodes.signalType?.value) {
-        params.set(
-            'signal_type',
-            filterNodes.signalType.value
-        );
-    }
-
-    params.set(
-        'limit',
-        filterNodes.limit?.value || '100'
-    );
-
+    state.listLoading = true;
+    listNode.setAttribute('aria-busy', 'true');
+    listMetaNode.textContent = 'Загрузка...';
+    renderIncidentPaging();
+    let selectionChanged = false;
     try {
-        const payload =
-            await requestJson(
-                `/api/incidents?${params.toString()}`
-            );
-
-        if (
-            requestSerial !==
-            state.listRequestSerial
-        ) {
-            return;
-        }
-
-        state.incidents =
-            Array.isArray(payload?.items)
-                ? payload.items
-                : [];
-
-        if (pendingInitialIncidentId) {
-            state.selectedIncidentId = pendingInitialIncidentId;
-            pendingInitialIncidentId = null;
-        } else if (
-            !state.selectedIncidentId ||
-            !state.incidents.some(
-                (item) =>
-                    Number(item.id) ===
-                    Number(
-                        state.selectedIncidentId
-                    )
-            )
-        ) {
-            state.selectedIncidentId =
-                state.incidents[0]?.id ||
-                null;
-        }
-
-        renderIncidentList();
-
-        listMetaNode.textContent =
-            `Всего: ${state.incidents.length}`;
-
-        listNode.setAttribute(
-            'aria-busy',
-            'false'
-        );
+      const payload = await requestJson(`/api/incidents?${params.toString()}`);
+      if (requestSerial !== state.listRequestSerial) return;
+      state.incidents = Array.isArray(payload?.items) ? payload.items : [];
+      const paging = payload?.pagination || {};
+      state.page = Math.max(1, Number(paging.page) || Number(page) || 1);
+      state.totalPages = Math.max(1, Number(paging.total_pages) || 1);
+      state.totalItems = Math.max(0, Number(payload?.total) || state.incidents.length);
+      const previousSelection = state.selectedIncidentId;
+      if (pendingInitialIncidentId) {
+        state.selectedIncidentId = pendingInitialIncidentId;
+        pendingInitialIncidentId = null;
+      } else if (!state.selectedIncidentId) {
+        state.selectedIncidentId = state.incidents[0]?.id || null;
+      }
+      selectionChanged = String(previousSelection) !== String(state.selectedIncidentId);
+      renderIncidentList();
+      const size = Number(paging.page_size) || Number(params.get('page_size')) || 20;
+      const first = state.totalItems ? (state.page - 1) * size + 1 : 0;
+      const last = first ? first + state.incidents.length - 1 : 0;
+      listMetaNode.textContent = `Показано ${first}–${last} из ${state.totalItems}`;
     } catch (error) {
-        if (
-            requestSerial !==
-            state.listRequestSerial
-        ) {
-            return;
-        }
-
-        listMetaNode.textContent =
-            'Не удалось загрузить список incidents';
-
-        throw error;
+      if (requestSerial !== state.listRequestSerial) return;
+      listMetaNode.textContent = 'Не удалось загрузить список инцидентов';
+      throw error;
     } finally {
-        if (
-            requestSerial ===
-            state.listRequestSerial
-        ) {
-            listNode.setAttribute(
-                'aria-busy',
-                'false'
-            );
-        }
+      if (requestSerial === state.listRequestSerial) {
+        state.listLoading = false;
+        listNode.setAttribute('aria-busy', 'false');
+        renderIncidentPaging();
+      }
     }
-
-    if (
-        requestSerial !==
-        state.listRequestSerial
-    ) {
-        return;
+    if (requestSerial !== state.listRequestSerial) return;
+    if (state.selectedIncidentId && (selectionChanged || refreshDetail)) {
+      await loadIncidentDetail(state.selectedIncidentId);
+    } else if (!state.selectedIncidentId) {
+      state.selectedIncident = null;
+      renderIncidentDetail();
     }
-
-    if (state.selectedIncidentId) {
-        await loadIncidentDetail(
-            state.selectedIncidentId
-        );
-    } else {
-        state.selectedIncident = null;
-
-        renderIncidentDetail();
-    }
-}
+  }
 
   function renderIncidentList() {
     const focusedTrigger =
@@ -2748,7 +2678,9 @@ detailNode.addEventListener(
 	);
   });
 
-  document.getElementById('incidentWorkbenchApplyFilters')?.addEventListener('click', () => void loadIncidents().catch((error) => showError(error.message)));
+  document.getElementById('incidentWorkbenchApplyFilters')?.addEventListener('click', () => void loadIncidents({applyFilters:true, refreshOps:false, refreshDetail:false}).catch((error) => showError(error.message)));
+  previousPageNode?.addEventListener('click', () => void loadIncidents({page:state.page - 1, refreshOps:false, refreshDetail:false}).catch(error => showError(error.message)));
+  nextPageNode?.addEventListener('click', () => void loadIncidents({page:state.page + 1, refreshOps:false, refreshDetail:false}).catch(error => showError(error.message)));
   document.getElementById('incidentWorkbenchRefresh')?.addEventListener('click', () => void loadIncidents().catch((error) => showError(error.message)));
   document
 		.getElementById(
@@ -2962,7 +2894,11 @@ document
     );
 	
   void loadIncidents().catch((error) => showError(error.message));
-  if (transportNodes.inboundList) {
+  const transportTab = document.getElementById('incidentWorkbenchTransportTab');
+  transportTab?.addEventListener('shown.bs.tab', () => {
+    if (!state.transportOverviewLoadedAt) void loadTransportOverview().catch(error => showError(error.message));
+  });
+  if (transportNodes.inboundList && transportTab?.classList.contains('active')) {
     void loadTransportOverview().catch((error) => showError(error.message));
   }
 })();

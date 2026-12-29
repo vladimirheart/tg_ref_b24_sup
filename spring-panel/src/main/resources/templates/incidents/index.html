@@ -143,10 +143,10 @@
 
 						<select class="form-select form-select-sm"
 								id="incidentWorkbenchLimitFilter"
-								aria-label="Количество incidents в списке">
+								aria-label="Инцидентов на странице">
+							<option value="20" selected>20</option>
 							<option value="50">50</option>
-							<option value="100" selected>100</option>
-							<option value="200">200</option>
+							<option value="100">100</option>
 						</select>
 
 						<button type="button"
@@ -186,6 +186,11 @@
                             </table>
                         </div>
                     </div>
+                    <nav class="card-footer d-flex align-items-center justify-content-between gap-2" aria-label="Страницы инцидентов">
+                        <button type="button" class="btn btn-sm btn-outline-secondary ui-icon-button" id="incidentWorkbenchPreviousPage" aria-label="Предыдущая страница" data-ui-tooltip="Предыдущая страница" disabled><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+                        <span class="small text-muted" id="incidentWorkbenchPageInfo">1 / 1</span>
+                        <button type="button" class="btn btn-sm btn-outline-secondary ui-icon-button" id="incidentWorkbenchNextPage" aria-label="Следующая страница" data-ui-tooltip="Следующая страница" disabled><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+                    </nav>
                 </section>
 
                 <section class="card incident-detail-shell ops-section-card">

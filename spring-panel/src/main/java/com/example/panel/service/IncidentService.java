@@ -119,28 +119,29 @@ public class IncidentService {
 				);
 			}
 
-	public Map<String, Object> listIncidents(String status,
-											 String severity,
-                                             String relationType,
-                                             String relationKey,
-                                             String query,
-                                             String signalType,
-                                             Integer limit) {
-        int safeLimit = limit == null || limit <= 0 ? 100 : Math.min(limit, 200);
-        String normalizedStatus = normalizeStatus(status, null);
-        String normalizedSeverity = normalizeSeverity(severity, null);
-        String normalizedQuery = normalizeNullableText(query);
-        String normalizedSignalType = normalizeNullableText(signalType);
-        List<Incident> incidents = loadFilteredIncidents(normalizedStatus, relationType, relationKey, normalizedSignalType);
-        List<Incident> selected = incidents.stream()
-            .filter(incident -> normalizedSeverity == null || normalizedSeverity.equals(incident.getSeverity()))
-            .filter(incident -> matchesQuery(incident, normalizedQuery)).limit(safeLimit).toList();
-        List<Map<String, Object>> items = buildIncidentSummaries(selected);
-        return Map.of(
-            "success", true,
-            "items", items,
-            "total", items.size()
-        );
+    @org.springframework.transaction.annotation.Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
+    public Map<String, Object> listIncidents(String status, String severity, String relationType,
+            String relationKey, String query, String signalType, Integer limit) {
+        return listIncidents(status, severity, relationType, relationKey, query, signalType, limit, null, null);
+    }
+
+    @org.springframework.transaction.annotation.Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
+    public Map<String, Object> listIncidents(String status, String severity, String relationType,
+            String relationKey, String query, String signalType, Integer limit, Integer page, Integer pageSize) {
+        String type = null, key = null;
+        if (StringUtils.hasText(relationType) && StringUtils.hasText(relationKey)) {
+            type = normalizeRelationType(relationType);
+            key = normalizeRelationKey(relationKey, type);
+        }
+        var selection = new IncidentListPageReader(jdbcTemplate).load(normalizeStatus(status, null),
+                normalizeSeverity(severity, null), type, key, normalizeNullableText(query),
+                normalizeNullableText(signalType), limit, page, pageSize);
+        List<Incident> selected = selection.ids().isEmpty() ? List.of()
+                : incidentRepository.findByIdInOrderByUpdatedAtDescIdDesc(selection.ids());
+        return Map.of("success", true, "items", buildIncidentSummaries(selected), "total", selection.total(),
+                "pagination", Map.of("page", selection.page(), "page_size", selection.pageSize(),
+                        "total_items", selection.total(), "total_pages", selection.totalPages(),
+                        "has_previous", selection.page() > 1, "has_next", selection.page() < selection.totalPages()));
     }
 
     public List<Map<String, Object>> listIncidentSummariesForTicket(String ticketId) {
@@ -800,99 +801,6 @@ public class IncidentService {
                 .toList()
         );
         return buildIncidentSummaries(incidents);
-    }
-
-    private List<Incident> loadFilteredIncidents(String status, String relationType, String relationKey, String signalType) {
-        if (StringUtils.hasText(relationType) && StringUtils.hasText(relationKey)) {
-            String normalizedType = normalizeRelationType(relationType);
-            String normalizedKey = normalizeRelationKey(relationKey, normalizedType);
-            List<IncidentRelation> relations = incidentRelationRepository.findByRelationTypeAndRelationKeyOrderByCreatedAtDescIdDesc(
-                normalizedType,
-                normalizedKey
-            );
-            if (relations.isEmpty()) {
-                return List.of();
-            }
-            List<Long> incidentIds = relations.stream()
-                .map(IncidentRelation::getIncident)
-                .filter(Objects::nonNull)
-                .map(Incident::getId)
-                .filter(Objects::nonNull)
-                .distinct()
-                .toList();
-            List<Incident> incidents = incidentRepository.findByIdInOrderByUpdatedAtDescIdDesc(incidentIds);
-            if (!StringUtils.hasText(status)) {
-                return filterBySignalType(incidents, signalType);
-            }
-            List<Incident> filtered = new ArrayList<>();
-            for (Incident incident : incidents) {
-                if (status.equals(incident.getStatus()) && matchesSignalType(incident, signalType)) {
-                    filtered.add(incident);
-                }
-            }
-            return filtered;
-        }
-        if (StringUtils.hasText(signalType)) {
-            List<Incident> incidents = incidentRepository.findBySignalTypeOrderByUpdatedAtDescIdDesc(signalType);
-            if (!StringUtils.hasText(status)) {
-                return incidents;
-            }
-            List<Incident> filtered = new ArrayList<>();
-            for (Incident incident : incidents) {
-                if (status.equals(incident.getStatus())) {
-                    filtered.add(incident);
-                }
-            }
-            return filtered;
-        }
-        if (StringUtils.hasText(status)) {
-            return incidentRepository.findByStatusOrderByUpdatedAtDescIdDesc(status);
-        }
-        return incidentRepository.findTop200ByOrderByUpdatedAtDescIdDesc();
-    }
-
-    private List<Incident> filterBySignalType(List<Incident> incidents, String signalType) {
-        if (!StringUtils.hasText(signalType) || incidents == null || incidents.isEmpty()) {
-            return incidents == null ? List.of() : incidents;
-        }
-        List<Incident> filtered = new ArrayList<>();
-        for (Incident incident : incidents) {
-            if (matchesSignalType(incident, signalType)) {
-                filtered.add(incident);
-            }
-        }
-        return filtered;
-    }
-
-    private boolean matchesSignalType(Incident incident, String signalType) {
-        if (!StringUtils.hasText(signalType)) {
-            return true;
-        }
-        return incident != null
-            && StringUtils.hasText(incident.getSignalType())
-            && signalType.equalsIgnoreCase(incident.getSignalType().trim());
-    }
-
-    private boolean matchesQuery(Incident incident, String query) {
-        if (!StringUtils.hasText(query)) {
-            return true;
-        }
-        if (incident == null) {
-            return false;
-        }
-        String normalized = query.trim().toLowerCase(Locale.ROOT);
-        return containsIgnoreCase(incident.getIncidentKey(), normalized)
-            || containsIgnoreCase(incident.getTitle(), normalized)
-            || containsIgnoreCase(incident.getSummary(), normalized)
-            || containsIgnoreCase(incident.getSignalKey(), normalized)
-            || containsIgnoreCase(incident.getOwner(), normalized)
-            || containsIgnoreCase(incident.getSource(), normalized);
-    }
-
-    private boolean containsIgnoreCase(String value, String query) {
-        return StringUtils.hasText(value)
-            && StringUtils.hasText(query)
-            && value.toLowerCase(Locale.ROOT).contains(query);
     }
 
     private Incident requireIncident(Long id) {

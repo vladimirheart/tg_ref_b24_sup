@@ -24,7 +24,7 @@
   };
   const labels = {
     incidentDetailTitle: 'Название', incidentDetailSummary: 'Краткое описание', incidentDetailSeverity: 'Приоритет', incidentDetailOwner: 'Ответственный', incidentDetailSource: 'Источник', incidentDetailDescription: 'Описание и ход решения',
-    incidentWorkbenchQuery: 'Поиск', incidentWorkbenchStatusFilter: 'Статус', incidentWorkbenchSeverityFilter: 'Приоритет', incidentWorkbenchSignalTypeFilter: 'Направление', incidentWorkbenchLimitFilter: 'Показывать записей'
+    incidentWorkbenchQuery: 'Поиск', incidentWorkbenchStatusFilter: 'Статус', incidentWorkbenchSeverityFilter: 'Приоритет', incidentWorkbenchSignalTypeFilter: 'Направление', incidentWorkbenchLimitFilter: 'На странице'
   };
   function decorate() {
     for (const [id, text] of Object.entries(labels)) {

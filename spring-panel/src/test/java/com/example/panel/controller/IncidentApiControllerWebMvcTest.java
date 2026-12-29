@@ -55,7 +55,7 @@ class IncidentApiControllerWebMvcTest {
 
     @Test
     void listReturnsIncidentSummaries() throws Exception {
-        when(incidentService.listIncidents("open", null, "ticket", "T-1", null, null, 20))
+        when(incidentService.listIncidents("open", null, "ticket", "T-1", null, null, 20, null, null))
                 .thenReturn(Map.of(
                         "success", true,
                         "items", List.of(Map.of("incident_key", "INC-1", "status", "open")),
@@ -93,6 +93,21 @@ class IncidentApiControllerWebMvcTest {
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.incident.incident_key").value("INC-77"));
+    }
+
+    @Test
+    void pageParametersAreForwardedAndAccountGuardStillApplies() throws Exception {
+        when(incidentService.listIncidents(null,null,null,null,"%_",null,null,3,20))
+                .thenReturn(Map.of("success",true,"items",List.of(),"total",51,"pagination",Map.of("page",3,"page_size",20)));
+        mockMvc.perform(get("/api/incidents").param("page","3").param("page_size","20").param("query","%_")
+                        .with(user("operator").authorities(()->"PAGE_DIALOGS")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.pagination.page").value(3));
+        org.mockito.Mockito.verify(incidentService).listIncidents(null,null,null,null,"%_",null,null,3,20);
+        org.mockito.Mockito.clearInvocations(incidentService);
+        when(sharedSystemAccessService.canAccess(org.mockito.ArgumentMatchers.nullable(org.springframework.security.core.Authentication.class))).thenReturn(false);
+        mockMvc.perform(get("/api/incidents").param("page","2").with(user("operator")))
+                .andExpect(status().isForbidden());
+        org.mockito.Mockito.verifyNoInteractions(incidentService);
     }
 
     @Test

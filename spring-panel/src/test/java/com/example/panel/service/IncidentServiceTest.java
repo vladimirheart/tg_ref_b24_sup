@@ -284,6 +284,7 @@ class IncidentServiceTest {
     void ticketIncidentLookupKeepsPaddedAndPlainRelationKeysDistinct() {
         IncidentRepository incidentRepository = mock(IncidentRepository.class);
         IncidentRelationRepository incidentRelationRepository = mock(IncidentRelationRepository.class);
+        JdbcTemplate listJdbc = mock(JdbcTemplate.class);
         IncidentService service = new IncidentService(
             incidentRepository,
             mock(IncidentEventRepository.class),
@@ -292,7 +293,7 @@ class IncidentServiceTest {
             mock(IncidentRouteRepository.class),
             mock(TicketRepository.class),
             mock(TaskRepository.class),
-            mock(JdbcTemplate.class),
+            listJdbc,
             new ObjectMapper(),
             mock(NotificationRoutingService.class),
             mock(IncidentRouteDeliveryOutboxService.class), mock(IncidentRelatedObjectService.class));
@@ -306,12 +307,14 @@ class IncidentServiceTest {
         assertThat(service.listIncidentSummariesForTicket(" \t ")).isEmpty();
         org.mockito.Mockito.clearInvocations(incidentRelationRepository);
         assertThat(service.listIncidents(null, null, " ticket ", " T-EXACT ", null, null, 20))
-            .containsEntry("total", 0);
-        verify(incidentRelationRepository)
-            .findByRelationTypeAndRelationKeyOrderByCreatedAtDescIdDesc("ticket", " T-EXACT ");
+            .containsEntry("total", 0L);
+        var bound = org.mockito.ArgumentCaptor.forClass(Object[].class);
+        verify(listJdbc).query(org.mockito.ArgumentMatchers.contains("r.relation_key=?"), org.mockito.ArgumentMatchers.<org.springframework.jdbc.core.RowMapper<Object>>any(), bound.capture());
+        assertThat(bound.getValue()).containsSubsequence("ticket", " T-EXACT ");
+        org.mockito.Mockito.clearInvocations(listJdbc);
         assertThat(service.listIncidents(null, null, "task", " 15 ", null, null, 20))
-            .containsEntry("total", 0);
-        verify(incidentRelationRepository)
-            .findByRelationTypeAndRelationKeyOrderByCreatedAtDescIdDesc("task", "15");
+            .containsEntry("total", 0L);
+        verify(listJdbc).query(org.mockito.ArgumentMatchers.contains("r.relation_key=?"), org.mockito.ArgumentMatchers.<org.springframework.jdbc.core.RowMapper<Object>>any(), bound.capture());
+        assertThat(bound.getValue()).containsSubsequence("task", "15");
     }
 }

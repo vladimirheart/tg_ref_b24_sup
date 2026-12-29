@@ -45,8 +45,10 @@ public class IncidentApiController {
                                     @RequestParam(name = "relation_key", required = false) String relationKey,
                                     @RequestParam(name = "query", required = false) String query,
                                     @RequestParam(name = "signal_type", required = false) String signalType,
-                                    @RequestParam(name = "limit", required = false) Integer limit) {
-        return incidentService.listIncidents(status, severity, relationType, relationKey, query, signalType, limit);
+                                    @RequestParam(name = "limit", required = false) Integer limit,
+                                    @RequestParam(name = "page", required = false) Integer page,
+                                    @RequestParam(name = "page_size", required = false) Integer pageSize) {
+        return incidentService.listIncidents(status, severity, relationType, relationKey, query, signalType, limit, page, pageSize);
     }
 
     @GetMapping("/ops-summary")
