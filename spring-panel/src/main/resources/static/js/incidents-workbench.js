@@ -1523,10 +1523,12 @@ function restoreIncidentDetailFocus(
         </div>
         <div class="incident-kpi-card incident-kpi-card--status">
           <label class="incident-kpi-label" for="incidentQuickSeverity">Приоритет</label>
-          <select class="form-select form-select-sm incident-status-quick-select" id="incidentQuickSeverity" aria-label="Приоритет инцидента ${escapeHtml(incident.incident_key || '')}">
-            ${['critical', 'high', 'medium', 'low'].map(value => `<option value="${value}" ${value === incident.severity ? 'selected' : ''}>${escapeHtml(incidentSeverityLabel(value))}</option>`).join('')}
-          </select>
-          <div class="small text-muted">${incident.severity_mode === 'manual' ? 'Назначен вручную; проверки не меняют' : incident.signal_type ? 'Оценка мониторинга; можно изменить' : 'Можно изменить'}</div>
+          <div class="incident-kpi-value incident-kpi-value--control">
+            <select class="form-select form-select-sm incident-status-quick-select" id="incidentQuickSeverity" aria-label="Приоритет инцидента ${escapeHtml(incident.incident_key || '')}" aria-describedby="incidentQuickSeverityHint">
+              ${['critical', 'high', 'medium', 'low'].map(value => `<option value="${value}" ${value === incident.severity ? 'selected' : ''}>${escapeHtml(incidentSeverityLabel(value))}</option>`).join('')}
+            </select>
+          </div>
+          <div class="small text-muted mt-1" id="incidentQuickSeverityHint">${incident.severity_mode === 'manual' ? 'Назначен вручную; проверки не меняют' : incident.signal_type ? 'Оценка мониторинга; можно изменить' : 'Можно изменить'}</div>
         </div>
         <div class="incident-kpi-card"><div class="incident-kpi-label">Ошибки доставки</div><div class="incident-kpi-value">${escapeHtml(incident.failed_route_count || 0)}</div></div>
       </div>

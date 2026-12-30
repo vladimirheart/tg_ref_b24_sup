@@ -19183,7 +19183,21 @@ body[data-ui-page=incidents] .incident-shell {
   max-width: none;
 }
 body[data-ui-page=incidents] #incidentWorkbenchDetail {
+  --incident-section-border: color-mix(in srgb, var(--color-text-muted) 35%, var(--color-border));
   transition-property: none;
+  background: var(--surface-soft);
+}
+body[data-ui-page=incidents] #incidentWorkbenchDetail .card, body[data-ui-page=incidents] #incidentWorkbenchDetail .incident-kpi-card {
+  border: 1px solid var(--incident-section-border);
+  background: var(--surface-card);
+}
+body[data-ui-page=incidents] #incidentWorkbenchDetail .card > .card-header {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--incident-section-border);
+  background: var(--surface-soft);
+}
+body[data-ui-page=incidents] #incidentWorkbenchDetail .card > .card-body {
+  padding: 1rem;
 }
 body[data-ui-page=incidents] .incident-grid {
   gap: 1.25rem;
@@ -19201,6 +19215,20 @@ body[data-ui-page=incidents] .incident-list-shell > .card-header, body[data-ui-p
 }
 body[data-ui-page=incidents] .incident-detail-shell > .card-header {
   border-top: 3px solid var(--primary);
+}
+body[data-ui-page=incidents] .incident-kpi-card {
+  min-width: 0;
+}
+body[data-ui-page=incidents] .incident-kpi-card--status {
+  justify-content: flex-start;
+}
+body[data-ui-page=incidents] .incident-kpi-label {
+  display: block;
+  margin: 0;
+  line-height: 1.25;
+}
+body[data-ui-page=incidents] .incident-status-quick-select {
+  min-width: 0;
 }
 @media (max-width: 575.98px) {
   body[data-ui-page=incidents] .incident-grid {
@@ -19227,12 +19255,6 @@ body[data-ui-page=incidents] .incident-field > label, body[data-ui-page=incident
 body[data-ui-page=incidents] .incident-detail-columns {
   grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr);
   gap: 18px;
-}
-body[data-ui-page=incidents] .incident-detail-columns .card-body {
-  padding: 18px;
-}
-body[data-ui-page=incidents] .incident-detail-columns .card-header {
-  padding: 12px 18px;
 }
 body[data-ui-page=incidents] .incident-detail-columns .incident-create-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));

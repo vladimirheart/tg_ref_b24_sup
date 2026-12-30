@@ -14,7 +14,7 @@ async function main(){await new Promise(r=>server.listen(0,'127.0.0.1',r));const
  try{for(const theme of ['light','dark'])for(const width of [320,1440,3440]){
   const context=await browser.newContext({viewport:{width,height:1000},colorScheme:theme,reducedMotion:'reduce'}),page=await context.newPage();page.setDefaultTimeout(20000);
   const errors=[],calls=[],missing=[];let fail=false,held=null,release=null;
-  const item=id=>({id,incident_key:'INC-'+id,title:id===1?'first':id===2?'second':'Incident '+id,description:'Описание '+id,status:'open',severity:'high',updated_at:'2026-01-01T00:00:00Z',events:[],routes:[],relations:[],watchers:[]});
+  const item=id=>({id,incident_key:'INC-'+id,title:id===1?'first':id===2?'second':'Incident '+id,description:'Описание '+id,status:'open',severity:'high',severity_mode:'manual',updated_at:'2026-01-01T00:00:00Z',events:[],routes:[],relations:[],watchers:[]});
   await context.route('**/*',async route=>{const u=new URL(route.request().url());if(u.origin!==origin)return route.abort();if(!u.pathname.startsWith('/api/'))return route.continue();
    assert.equal(route.request().method(),'GET','Fixture must never mutate application data');calls.push(u.pathname+u.search);
    if(u.pathname==='/api/incidents'){
@@ -34,6 +34,22 @@ async function main(){await new Promise(r=>server.listen(0,'127.0.0.1',r));const
   const run=async suffix=>{await page.goto(origin+'/incidents'+suffix,{waitUntil:'networkidle'});await page.evaluate(theme=>{document.documentElement.dataset.theme=theme;document.documentElement.dataset.bsTheme=theme;},theme);
    for(const name of ['incident-workbench-ui.js','incident-descriptions.js','incidents-workbench.js'])await page.addScriptTag({url:origin+'/js/'+name});await ready();await page.locator('#incidentDetailTitle').waitFor();};
   await run('');assert.equal(await rows.count(),20);assert.equal(await info.innerText(),'1 / 5');assert(await page.locator('#incidentWorkbenchPreviousPage').isDisabled());
+  // Compare offsets within cards as well as a shared row: the priority hint wraps on narrow screens.
+  const layout=await page.evaluate(()=>{
+   const field=id=>{const el=document.getElementById(id),card=el.closest('.incident-kpi-card'),label=document.querySelector(`label[for="${id}"]`),box=el.getBoundingClientRect(),outer=card.getBoundingClientRect();return {top:box.top-outer.top,labelTop:label.getBoundingClientRect().top-outer.top,overflow:box.right>outer.right||box.left<outer.left,labelled:el.labels[0]===label};};
+   const cards=[...document.querySelectorAll('#incidentWorkbenchDetail section.card')].map(card=>{const style=getComputedStyle(card),header=card.querySelector(':scope > .card-header');return {border:style.borderTopWidth,color:style.borderTopColor,surface:style.backgroundColor,header:header?getComputedStyle(header).backgroundColor:null};});
+   return {status:field('incidentQuickStatus'),priority:field('incidentQuickSeverity'),cards};
+  });
+  fs.writeFileSync(path.join(out,`${theme}-${width}-layout.json`),JSON.stringify(layout,null,2));
+  assert(Math.abs(layout.status.top-layout.priority.top)<=1,'Status and priority controls must align within their cards');
+  assert(Math.abs(layout.status.labelTop-layout.priority.labelTop)<=1,'Status and priority labels must align');
+  assert(layout.status.labelled&&layout.priority.labelled,'Quick controls keep their visible labels');
+  assert(!layout.status.overflow&&!layout.priority.overflow,'Quick controls fit narrow cards');
+  assert(layout.cards.length>=3&&layout.cards.every(c=>c.border==='1px'&&c.color!==c.surface),'Sections have visible boundaries');
+  assert(layout.cards.filter(c=>c.header).every(c=>c.header!==c.surface&&c.header!=='rgba(0, 0, 0, 0)'),'Section headers have a distinct surface');
+  await page.locator('#incidentQuickSeverity').focus();assert(await page.locator('#incidentQuickSeverity').evaluate(e=>e===document.activeElement));
+  await page.locator('#incidentWorkbenchSaveIncident').focus();assert(await page.locator('#incidentWorkbenchSaveIncident').evaluate(e=>e===document.activeElement));
+  await page.screenshot({path:path.join(out,`${theme}-${width}-card.png`),fullPage:true});
   assert(!calls.includes('/api/analytics/integration-transport'),'Hidden transport does not load on entry');
   await page.locator('#incidentDetailTitle').fill('Несохранённый черновик');const initialDetails=calls.filter(u=>/^\/api\/incidents\/\d+$/.test(u)).length,initialOps=calls.filter(u=>u==='/api/incidents/ops-summary').length;
   fail=true;await page.locator('#incidentWorkbenchNextPage').click();await ready();assert.equal(await info.innerText(),'1 / 5');assert(await page.locator('#incidentWorkbenchNextPage').isEnabled());

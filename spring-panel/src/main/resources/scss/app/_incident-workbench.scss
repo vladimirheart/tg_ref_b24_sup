@@ -1,18 +1,27 @@
 body[data-ui-page='incidents'] {
   .incident-shell { max-width: none; }
-  #incidentWorkbenchDetail { transition-property: none; }
+  #incidentWorkbenchDetail {
+    --incident-section-border: color-mix(in srgb, var(--color-text-muted) 35%, var(--color-border));
+    transition-property: none;
+    background: var(--surface-soft);
+    .card, .incident-kpi-card { border: 1px solid var(--incident-section-border); background: var(--surface-card); }
+    .card > .card-header { padding: .75rem 1rem; border-bottom: 1px solid var(--incident-section-border); background: var(--surface-soft); }
+    .card > .card-body { padding: 1rem; }
+  }
   .incident-grid { gap: 1.25rem; padding: 1rem; border: 1px solid var(--color-border); border-radius: var(--ui-panel-radius); background: var(--surface-soft); }
   .incident-list-shell, .incident-detail-shell { border: 1px solid color-mix(in srgb, var(--color-text-muted) 45%, var(--color-border)); }
   .incident-list-shell > .card-header, .incident-detail-shell > .card-header { border-bottom: 1px solid var(--color-border); padding: 0.85rem 1rem; }
   .incident-detail-shell > .card-header { border-top: 3px solid var(--primary); }
+  .incident-kpi-card { min-width: 0; }
+  .incident-kpi-card--status { justify-content: flex-start; }
+  .incident-kpi-label { display: block; margin: 0; line-height: 1.25; }
+  .incident-status-quick-select { min-width: 0; }
   @media (max-width: 575.98px) { .incident-grid { padding: 0.5rem; gap: 1rem; } }
   .incident-filter-grid { margin-bottom: 0; }
   .ops-section-card > .card-body:has(> #incidentFilters:not(.show):not(.collapsing)) { padding-top: 0; padding-bottom: 0; }
   .incident-field { min-width: 0; }
   .incident-field > label, .incident-field-label { display: block; margin-bottom: 6px; font-size: .78rem; color: var(--color-text-muted); }
   .incident-detail-columns { grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr); gap: 18px; }
-  .incident-detail-columns .card-body { padding: 18px; }
-  .incident-detail-columns .card-header { padding: 12px 18px; }
   .incident-detail-columns .incident-create-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
   .incident-timeline > summary { cursor: pointer; padding: 14px 18px; font-weight: 600; }
   .incident-timeline > summary::marker { color: var(--color-text-muted); }
