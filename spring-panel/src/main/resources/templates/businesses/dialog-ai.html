@@ -26,7 +26,7 @@
         <label><input type="checkbox" name="autoReplyBlocked" value="true" th:checked="${control.autoReplyBlocked}"> Заблокировать автоответы</label>
         <label class="form-label mt-2" for="aiReason">Причина</label>
         <input id="aiReason" name="reason" maxlength="500" class="form-control" th:value="${control.reason}">
-        <button class="btn btn-primary mt-2" type="submit">Сохранить (требуется OPERATE)</button>
+        <button class="btn btn-primary mt-2 ui-icon-button" type="submit" aria-label="Сохранить (требуется OPERATE)" data-ui-tooltip="Сохранить (требуется OPERATE)"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">Сохранить (требуется OPERATE)</span></button>
     </form>
     <section class="card card-body mb-3">
         <h2 class="h5">Последние действия</h2>

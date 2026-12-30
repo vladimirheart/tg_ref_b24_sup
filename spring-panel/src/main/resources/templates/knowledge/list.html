@@ -47,7 +47,7 @@
 		</div>
 	</div>
 
-    <nav class="nav nav-tabs mb-4" aria-label="Разделы базы знаний" data-knowledge-tabs>
+    <nav class="nav nav-tabs mb-4 ui-tabs" aria-label="Разделы базы знаний" data-knowledge-tabs>
         <a class="nav-link active" aria-current="page" th:href="@{/knowledge-base}">Статьи</a>
         <a class="nav-link" th:href="@{/knowledge-base/notes}">Заметки</a>
         <button th:if="${canManageNotion}" type="button" class="btn btn-sm btn-outline-secondary ms-auto mb-1" data-bs-toggle="offcanvas" data-bs-target="#notionPanel" aria-controls="notionPanel"><i class="bi bi-sliders me-1" aria-hidden="true"></i>Notion</button>
@@ -95,19 +95,19 @@
                     <span class="badge text-bg-light border kb-notion-token-badge" th:text="${notionHasToken} ? 'Токен сохранён' : 'Токен не сохранён'"></span>
                     <form th:action="@{/knowledge-base/notion/test}" method="post" class="d-inline">
                         <input type="hidden" name="_csrf" th:value="${_csrf.token}">
-                        <button class="btn btn-outline-primary btn-sm kb-icon-action" type="submit" title="Проверить подключение" aria-label="Проверить подключение">
+                        <button class="btn btn-outline-primary btn-sm kb-icon-action" type="submit" aria-label="Проверить подключение" data-ui-tooltip="Проверить подключение">
                             <i class="bi bi-plug" aria-hidden="true"></i>
                         </button>
                     </form>
                     <form th:action="@{/knowledge-base/notion/import/preview}" method="post" class="d-inline">
                         <input type="hidden" name="_csrf" th:value="${_csrf.token}">
-                        <button class="btn btn-primary btn-sm kb-icon-action" type="submit" title="Импортировать статьи" aria-label="Импортировать статьи">
+                        <button class="btn btn-primary btn-sm kb-icon-action" type="submit" aria-label="Импортировать статьи" data-ui-tooltip="Импортировать статьи">
                             <i class="bi bi-cloud-download" aria-hidden="true"></i>
                         </button>
                     </form>
                     <form th:action="@{/knowledge-base/notion/sync-changed}" method="post" class="d-inline">
                         <input type="hidden" name="_csrf" th:value="${_csrf.token}">
-                        <button class="btn btn-outline-secondary btn-sm kb-icon-action" type="submit" title="Обновить изменённые" aria-label="Обновить изменённые">
+                        <button class="btn btn-outline-secondary btn-sm kb-icon-action" type="submit" aria-label="Обновить изменённые" data-ui-tooltip="Обновить изменённые">
                             <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
                         </button>
                     </form>
@@ -266,8 +266,8 @@
                     </div>
                 </div>
                 <div class="d-flex justify-content-end gap-2 border-top pt-3">
-                    <button class="btn btn-outline-secondary" type="button" data-bs-dismiss="offcanvas">Отмена</button>
-                    <button class="btn btn-primary" type="submit">Сохранить подключение</button>
+                    <button class="btn btn-outline-secondary ui-icon-button" type="button" data-bs-dismiss="offcanvas" aria-label="Отмена" data-ui-tooltip="Отмена"><i class="bi bi-x-lg" aria-hidden="true"></i><span class="visually-hidden">Отмена</span></button>
+                    <button class="btn btn-primary ui-icon-button" type="submit" aria-label="Сохранить подключение" data-ui-tooltip="Сохранить подключение"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">Сохранить подключение</span></button>
                 </div>
             </form>
         </div>
@@ -297,7 +297,7 @@
                             <input type="search" class="form-control" placeholder="Поиск по названию, автору или summary" data-action="filter-import-preview">
                         </div>
                         <div class="d-flex align-items-center gap-2 flex-wrap">
-                            <button class="btn btn-sm btn-outline-secondary" type="button" data-action="select-all-import">Выбрать все</button>
+                            <button class="btn btn-sm btn-outline-secondary ui-icon-button" type="button" data-action="select-all-import" aria-label="Выбрать все" data-ui-tooltip="Выбрать все"><i class="bi bi-check2-all" aria-hidden="true"></i><span class="visually-hidden">Выбрать все</span></button>
                             <button class="btn btn-sm btn-outline-secondary" type="button" data-action="select-changed-import">Выбрать изменённые</button>
                             <button class="btn btn-sm btn-outline-secondary" type="button" data-action="clear-all-import">Снять все</button>
                             <span class="text-muted small">Отмечено: <span data-selected-count th:text="${#lists.size(notionImportPreview.items)}"></span></span>
@@ -496,7 +496,6 @@
     })();
 
     (function () {
-        document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(el => bootstrap.Tooltip.getOrCreateInstance(el));
         const panel = document.getElementById('notionPanel');
         if (!panel) return;
         panel.querySelector('[data-action="notion-open-connection"]').addEventListener('click', () => {

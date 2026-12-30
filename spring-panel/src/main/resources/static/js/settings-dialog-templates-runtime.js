@@ -798,8 +798,8 @@
                 <label class="form-check-label small" for="auto-template-active-${safeIdAttr}">Активный по умолчанию</label>
               </div>
               <div class="d-flex template-card-actions channels-template-actions">
-                <button class="btn btn-outline-primary channels-template-action" type="button" data-dialog-template-toggle aria-label="Редактировать" title="Редактировать"><i class="bi bi-pencil" aria-hidden="true"></i><span class="visually-hidden">Редактировать</span></button>
-                <button class="btn btn-outline-danger channels-template-action" type="button" data-auto-close-template-remove aria-label="Удалить" title="Удалить"><i class="bi bi-trash3" aria-hidden="true"></i><span class="visually-hidden">Удалить</span></button>
+                <button class="btn btn-outline-primary channels-template-action ui-icon-button" type="button" data-dialog-template-toggle aria-label="Редактировать" data-ui-tooltip="Редактировать"><i class="bi bi-pencil" aria-hidden="true"></i><span class="visually-hidden">Редактировать</span></button>
+                <button class="btn btn-outline-danger channels-template-action ui-icon-button" type="button" data-auto-close-template-remove aria-label="Удалить" data-ui-tooltip="Удалить"><i class="bi bi-trash" aria-hidden="true"></i><span class="visually-hidden">Удалить</span></button>
               </div>
             </div>
           </div>

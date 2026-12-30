@@ -395,7 +395,7 @@
 
   function featureIcon(label, enabled, title) {
     const stateClass = enabled ? 'is-enabled' : 'is-disabled';
-    return `<span class="rms-feature-icon ${stateClass}" title="${escapeHtml(title)}">${escapeHtml(label)}</span>`;
+    return `<span class="rms-feature-icon ${stateClass}" data-ui-tooltip="${escapeHtml(title)}">${escapeHtml(label)}</span>`;
   }
 
   function featureBadge(enabled, title) {
@@ -636,7 +636,7 @@
       <button
         type="button"
         class="page-header-info__toggle ms-1"
-        title="${tooltip}"
+        data-ui-tooltip="${tooltip}"
         aria-label="${escapeHtml(label)} info"
       >i</button>
     `;

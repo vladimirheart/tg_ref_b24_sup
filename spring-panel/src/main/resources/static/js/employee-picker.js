@@ -76,7 +76,7 @@
       }
       trigger.disabled = source.disabled;
       if (source.validity.valid) trigger.removeAttribute('aria-invalid');
-      trigger.title = trigger.textContent;
+      trigger.dataset.uiTooltip = trigger.textContent;
       if (!menu.hidden) render();
     }
     function setValue(values) {
@@ -136,7 +136,7 @@
         if (window.EmployeeProfiles) button.innerHTML = window.EmployeeProfiles.avatar({ ...option.identity, username: option.identity?.username || option.value, fullName: option.fullName || option.label, photo: option.photo });
         const label = document.createElement('span'); label.textContent = option.fullName || option.label;
         const check = document.createElement('span'); check.className = 'employee-picker__check'; check.textContent = current.includes(option.value) ? '✓' : '';
-        button.append(label, check); button.title = option.label;
+        button.append(label, check); button.dataset.uiTooltip = option.label;
         button.dataset.employeeValue = option.value;
         button.setAttribute('aria-pressed', String(current.includes(option.value)));
         button.addEventListener('click', () => { if (source.disabled || !options().some(item => item.value === option.value)) return; const values = selected(); setValue(multiple ? (values.includes(option.value) ? values.filter(value => value !== option.value) : [...values, option.value]) : [option.value]); if (!multiple) close(); else search.focus({ preventScroll: true }); }); list.append(button);

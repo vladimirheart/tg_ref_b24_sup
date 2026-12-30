@@ -168,7 +168,7 @@
         if (label || key) titleParts.push(label || key);
         if (defaultValue) titleParts.push(`default: ${defaultValue}`);
         if (source) titleParts.push(`source: ${source}`);
-        code.title = titleParts.join(' · ');
+        code.dataset.uiTooltip = titleParts.join(' · ');
         elements.macroVariableCatalog.appendChild(code);
         if (index < variables.length - 1) {
           elements.macroVariableCatalog.appendChild(document.createTextNode(', '));

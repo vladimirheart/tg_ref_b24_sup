@@ -244,7 +244,7 @@
                         ${enabledBadge}
                         ${secretBadge}
                       </span>
-                      <span class="d-block small text-truncate mt-1 locations-iiko-source-card__meta" title="${escapeHtml(sourceUrl)}">
+                      <span class="d-block small text-truncate mt-1 locations-iiko-source-card__meta" data-ui-tooltip="${escapeHtml(sourceUrl)}">
                         ${escapeHtml(sourceUrl)}
                         <span class="mx-1">·</span>
                         ${escapeHtml(sourceLogin)}
@@ -259,7 +259,7 @@
                     type="button"
                     data-locations-source-remove
                     data-locations-source-index="${index}"
-                    title="Удалить источник"
+                    data-ui-tooltip="Удалить источник"
                     aria-label="Удалить источник ${escapeHtml(sourceTitle)}"
                   >
                     <i class="bi bi-trash" aria-hidden="true"></i>

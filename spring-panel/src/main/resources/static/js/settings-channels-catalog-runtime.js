@@ -377,7 +377,7 @@
         tr.innerHTML = `
           <td class="channels-channel-name-cell">
             <div class="channels-channel-name-line">
-              <span class="channels-channel-state-icon ${channelStateTone}" role="img" aria-label="${escapeHtml(channelStateLabel)}" title="${escapeHtml(channelStateLabel)}"><i class="bi ${channelStateIcon}" aria-hidden="true"></i></span>
+              <span class="channels-channel-state-icon ${channelStateTone}" role="img" aria-label="${escapeHtml(channelStateLabel)}" data-ui-tooltip="${escapeHtml(channelStateLabel)}"><i class="bi ${channelStateIcon}" aria-hidden="true"></i></span>
               <div class="fw-medium channels-channel-name" data-ui-ellipsis-reveal tabindex="0">${escapeHtml(prepared.channel_name || '—')}</div>
             </div>
             <div class="text-muted small channels-channel-bot-label" data-ui-ellipsis-reveal tabindex="0">Бот: ${escapeHtml(botLabel)}</div>
@@ -398,8 +398,7 @@
                 aria-expanded="false"
                 aria-controls="channel-platform-details-${prepared.id}"
                 aria-label="Показать подробности"
-                title="Показать подробности"
-              ><i class="bi bi-info-circle" aria-hidden="true"></i></button>
+               data-ui-tooltip="Показать подробности"><i class="bi bi-info-circle" aria-hidden="true"></i></button>
             </div>
             <div
               class="small text-muted mt-2 p-2 border rounded bg-light-subtle channels-platform-details"
@@ -417,10 +416,10 @@
             <div class="channels-runtime-control-row">
               <span class="badge bg-light text-secondary border border-secondary-subtle" data-channel-bot-runtime-status="${prepared.id}" role="status" aria-live="polite" data-ui-ellipsis-reveal tabindex="0">Процесс: проверка…</span>
               <div class="d-flex justify-content-center channels-channel-actions">
-                <button type="button" class="btn btn-sm btn-outline-success channels-icon-button" data-channel-start="${prepared.id}" aria-label="Запустить" title="Запустить" disabled><i class="bi bi-play-fill" aria-hidden="true"></i></button>
-                <button type="button" class="btn btn-sm btn-outline-danger channels-icon-button" data-channel-stop="${prepared.id}" aria-label="Остановить" title="Остановить" hidden><i class="bi bi-stop-fill" aria-hidden="true"></i></button>
-                <button type="button" class="btn btn-sm btn-outline-primary channels-icon-button" data-channel-restart="${prepared.id}" aria-label="Перезапустить" title="Перезапустить" disabled><i class="bi bi-arrow-clockwise" aria-hidden="true"></i></button>
-                <button type="button" class="btn btn-sm btn-outline-primary channels-icon-button" data-channel-edit="${prepared.id}" aria-label="Редактировать" title="Редактировать"><i class="bi bi-pencil" aria-hidden="true"></i></button>
+                <button type="button" class="btn btn-sm btn-outline-success channels-icon-button" data-channel-start="${prepared.id}" aria-label="Запустить" disabled data-ui-tooltip="Запустить"><i class="bi bi-play-fill" aria-hidden="true"></i></button>
+                <button type="button" class="btn btn-sm btn-outline-danger channels-icon-button" data-channel-stop="${prepared.id}" aria-label="Остановить" hidden data-ui-tooltip="Остановить"><i class="bi bi-stop-fill" aria-hidden="true"></i></button>
+                <button type="button" class="btn btn-sm btn-outline-primary channels-icon-button" data-channel-restart="${prepared.id}" aria-label="Перезапустить" disabled data-ui-tooltip="Перезапустить"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i></button>
+                <button type="button" class="btn btn-sm btn-outline-primary channels-icon-button" data-channel-edit="${prepared.id}" aria-label="Редактировать" data-ui-tooltip="Редактировать"><i class="bi bi-pencil" aria-hidden="true"></i></button>
               </div>
             </div>
           </td>
@@ -809,7 +808,7 @@
         const expanded = infoBtn.getAttribute('aria-expanded') === 'true';
         infoBtn.setAttribute('aria-expanded', String(!expanded));
         const disclosureLabel = expanded ? 'Показать подробности' : 'Скрыть подробности';
-        infoBtn.title = disclosureLabel;
+        infoBtn.dataset.uiTooltip = disclosureLabel;
         infoBtn.setAttribute('aria-label', disclosureLabel);
         details.hidden = expanded;
         return;

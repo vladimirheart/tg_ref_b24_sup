@@ -33,7 +33,7 @@
                 <label for="businessCategories">Категории — по одной на строку, до 50, до 160 символов каждая</label>
                 <textarea id="businessCategories" name="categoryText" class="form-control" rows="4" maxlength="20000" th:text="${workCategoryText}"></textarea>
                 <p>Закрытие требует хотя бы одну категорию. Пустой список можно сохранить отдельно.</p>
-                <button class="btn btn-outline-primary mt-2" type="submit">Сохранить категории</button>
+                <button class="btn btn-outline-primary mt-2 ui-icon-button" type="submit" aria-label="Сохранить категории" data-ui-tooltip="Сохранить категории"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">Сохранить категории</span></button>
                 <button class="btn btn-primary mt-2" type="submit"
                         th:formaction="@{/business-dialog-assignment/{id}/lifecycle/close(id=${work.scope.ticketPublicId})}">Закрыть обращение</button>
             </form>
@@ -90,7 +90,7 @@
                 <input type="hidden" name="businessId" th:value="${state.scope.businessId}">
                 <input type="hidden" name="participantRevision" th:value="${participantRevision}">
                 <input type="hidden" name="memberId" th:value="${member.id}">
-                <button class="btn btn-outline-danger btn-sm" type="submit">Удалить</button>
+                <button class="btn btn-outline-danger btn-sm ui-icon-button" type="submit" aria-label="Удалить" data-ui-tooltip="Удалить"><i class="bi bi-trash" aria-hidden="true"></i><span class="visually-hidden">Удалить</span></button>
             </form>
         </li></ul>
         <form th:if="${state.canOperate and participantRevision != null}" method="post"
@@ -103,7 +103,7 @@
             <select id="participantTarget" name="memberId" class="form-select">
                 <option th:each="candidate : ${memberCandidates}" th:value="${candidate.id}" th:text="${candidate.username}"></option>
             </select>
-            <button class="btn btn-outline-primary mt-2" type="submit" th:disabled="${#lists.isEmpty(memberCandidates)}">Добавить участника</button>
+            <button class="btn btn-outline-primary mt-2 ui-icon-button" type="submit" th:disabled="${#lists.isEmpty(memberCandidates)}" aria-label="Добавить участника" data-ui-tooltip="Добавить участника"><i class="bi bi-plus-lg" aria-hidden="true"></i><span class="visually-hidden">Добавить участника</span></button>
         </form>
         <h3 class="h6 mt-3">Последние изменения списка</h3>
         <ul><li th:each="event : ${participantEvents}"><span th:text="${event.revision + ' · ' + event.action + ' · '}"></span><th:block th:replace="~{fragments/employee-identity :: identity(${event.actor})}"></th:block> → <th:block th:replace="~{fragments/employee-identity :: identity(${event.member})}"></th:block><span th:text="${' · ' + event.createdAt}"></span></li></ul>

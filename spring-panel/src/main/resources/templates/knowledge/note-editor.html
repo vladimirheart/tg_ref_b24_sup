@@ -23,11 +23,11 @@
         </div>
         <form th:if="${note.id != null}" th:action="@{'/knowledge-base/notes/' + ${note.id} + '/delete'}" method="post" data-confirm-submit="Удалить заметку?">
             <input type="hidden" name="_csrf" th:value="${_csrf.token}">
-            <button class="btn btn-sm btn-outline-danger" type="submit"><i class="bi bi-trash me-1"></i>Удалить</button>
+            <button class="btn btn-sm btn-outline-danger ui-icon-button" type="submit" aria-label="Удалить" data-ui-tooltip="Удалить"><i class="bi bi-trash" aria-hidden="true"></i><span class="visually-hidden">Удалить</span></button>
         </form>
     </div>
 
-    <nav class="nav nav-tabs mb-4" aria-label="Разделы базы знаний" data-knowledge-tabs th:unless="${embeddedNoteEditor}">
+    <nav class="nav nav-tabs mb-4 ui-tabs" aria-label="Разделы базы знаний" data-knowledge-tabs th:unless="${embeddedNoteEditor}">
         <a class="nav-link" th:href="@{/knowledge-base}">Статьи</a>
         <a class="nav-link active" aria-current="page" th:href="@{/knowledge-base/notes}">Заметки</a>
     </nav>
@@ -113,9 +113,9 @@
         </div>
 
         <div class="col-12 d-flex justify-content-end gap-2">
-            <a th:unless="${embeddedNoteEditor}" class="btn btn-outline-secondary" th:href="@{/knowledge-base/notes}">Отмена</a>
-            <button th:if="${embeddedNoteEditor}" class="btn btn-outline-secondary" type="button" data-note-editor-close>Отмена</button>
-            <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg me-1"></i>Сохранить</button>
+            <a th:unless="${embeddedNoteEditor}" class="btn btn-outline-secondary ui-icon-button" th:href="@{/knowledge-base/notes}" aria-label="Отмена" data-ui-tooltip="Отмена"><i class="bi bi-x-lg" aria-hidden="true"></i><span class="visually-hidden">Отмена</span></a>
+            <button th:if="${embeddedNoteEditor}" class="btn btn-outline-secondary ui-icon-button" type="button" data-note-editor-close aria-label="Отмена" data-ui-tooltip="Отмена"><i class="bi bi-x-lg" aria-hidden="true"></i><span class="visually-hidden">Отмена</span></button>
+            <button class="btn btn-primary ui-icon-button" type="submit" aria-label="Сохранить" data-ui-tooltip="Сохранить"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">Сохранить</span></button>
         </div>
     </form>
 </main>

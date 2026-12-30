@@ -208,7 +208,7 @@
           }
           const summaryText = summaryParts.join(' • ');
           const activeBadgeHtml = isActive
-            ? '<span class="channels-template-active" role="img" aria-label="Активный шаблон" title="Активный шаблон"><i class="bi bi-check-circle-fill" aria-hidden="true"></i></span>'
+            ? '<span class="channels-template-active" role="img" aria-label="Активный шаблон" data-ui-tooltip="Активный шаблон"><i class="bi bi-check-circle-fill" aria-hidden="true"></i></span>'
             : '';
           card.innerHTML = `
         <div class="card-body">
@@ -224,9 +224,9 @@
                 <label class="form-check-label small">Использовать по умолчанию</label>
               </div>
               <div class="d-flex template-card-actions channels-template-actions">
-                <button class="btn btn-outline-primary channels-template-action" type="button" data-bot-rating-template-edit aria-label="Редактировать" title="Редактировать"><i class="bi bi-pencil" aria-hidden="true"></i><span class="visually-hidden">Редактировать</span></button>
-                <button class="btn btn-outline-secondary channels-template-action" type="button" data-bot-rating-template-duplicate aria-label="Дублировать" title="Дублировать"><i class="bi bi-files" aria-hidden="true"></i><span class="visually-hidden">Дублировать</span></button>
-                <button class="btn btn-outline-danger channels-template-action" type="button" data-bot-rating-template-delete aria-label="Удалить" title="Удалить" ${context.state.ratingTemplates.length === 1 ? 'disabled' : ''}><i class="bi bi-trash3" aria-hidden="true"></i><span class="visually-hidden">Удалить</span></button>
+                <button class="btn btn-outline-primary channels-template-action ui-icon-button" type="button" data-bot-rating-template-edit aria-label="Редактировать" data-ui-tooltip="Редактировать"><i class="bi bi-pencil" aria-hidden="true"></i><span class="visually-hidden">Редактировать</span></button>
+                <button class="btn btn-outline-secondary channels-template-action" type="button" data-bot-rating-template-duplicate aria-label="Дублировать" data-ui-tooltip="Дублировать"><i class="bi bi-files" aria-hidden="true"></i><span class="visually-hidden">Дублировать</span></button>
+                <button class="btn btn-outline-danger channels-template-action ui-icon-button" type="button" data-bot-rating-template-delete aria-label="Удалить" ${context.state.ratingTemplates.length === 1 ? 'disabled' : ''} data-ui-tooltip="Удалить"><i class="bi bi-trash" aria-hidden="true"></i><span class="visually-hidden">Удалить</span></button>
               </div>
             </div>
           </div>

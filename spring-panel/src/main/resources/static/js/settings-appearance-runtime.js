@@ -157,7 +157,7 @@
       let displayCount = baseCount;
 
       if (colorPreview instanceof HTMLElement) {
-        colorPreview.title = value ? `Цвет статуса «${value}»` : 'Цвет статуса';
+        colorPreview.dataset.uiTooltip = value ? `Цвет статуса «${value}»` : 'Цвет статуса';
       }
 
       if (!value) {
@@ -201,7 +201,7 @@
       const colorPreview = document.createElement('span');
       colorPreview.className = 'status-color-preview';
       colorPreview.style.setProperty('--status-color', color);
-      colorPreview.title = value ? `Цвет статуса «${value}»` : 'Цвет статуса';
+      colorPreview.dataset.uiTooltip = value ? `Цвет статуса «${value}»` : 'Цвет статуса';
       main.appendChild(colorPreview);
 
       const colorInput = document.createElement('input');
@@ -237,7 +237,7 @@
       const badge = document.createElement('a');
       badge.className = 'status-count-link';
       badge.dataset.statusCount = 'true';
-      badge.title = value ? `Клиентов со статусом «${value}»` : 'Клиентов с этим статусом';
+      badge.dataset.uiTooltip = value ? `Клиентов со статусом «${value}»` : 'Клиентов с этим статусом';
       badge.href = buildStatusFilterLink(value);
       badge.textContent = String(count);
       badge.addEventListener('click', event => { if (state.statusEditMode) event.preventDefault(); });
@@ -668,10 +668,10 @@
                   data-field="icon"
                   placeholder="https://... или /static/..."
                 >
-                <button class="btn btn-outline-secondary" type="button" data-icon-upload title="Загрузить файл">
+                <button class="btn btn-outline-secondary" type="button" data-icon-upload data-ui-tooltip="Загрузить файл" aria-label="Загрузить файл">
                   <i class="bi bi-upload"></i>
                 </button>
-                <button class="btn btn-outline-secondary" type="button" data-clear-field="icon" title="Очистить иконку">
+                <button class="btn btn-outline-secondary" type="button" data-clear-field="icon" data-ui-tooltip="Очистить иконку" aria-label="Очистить иконку">
                   &times;
                 </button>
               </div>
@@ -682,16 +682,16 @@
               <label class="form-label">Цвет ячейки</label>
               <div class="input-group input-group-sm business-color-input">
                 <input type="text" class="form-control" data-field="background_color" placeholder="#FFAA00">
-                <input type="color" class="form-control form-control-color flex-shrink-0" data-color-picker="background_color" value="#ffffff" title="Цвет ячейки">
-                <button class="btn btn-outline-secondary" type="button" data-clear-field="background_color" title="Очистить цвет">&times;</button>
+                <input type="color" class="form-control form-control-color flex-shrink-0" data-color-picker="background_color" value="#ffffff" data-ui-tooltip="Цвет ячейки" aria-label="Цвет ячейки">
+                <button class="btn btn-outline-secondary" type="button" data-clear-field="background_color" data-ui-tooltip="Очистить цвет" aria-label="Очистить цвет">&times;</button>
               </div>
             </div>
             <div class="col-md-4 col-lg-2">
               <label class="form-label">Цвет текста</label>
               <div class="input-group input-group-sm business-color-input">
                 <input type="text" class="form-control" data-field="text_color" placeholder="#FFFFFF">
-                <input type="color" class="form-control form-control-color flex-shrink-0" data-color-picker="text_color" value="#ffffff" title="Цвет текста">
-                <button class="btn btn-outline-secondary" type="button" data-clear-field="text_color" title="Очистить цвет">&times;</button>
+                <input type="color" class="form-control form-control-color flex-shrink-0" data-color-picker="text_color" value="#ffffff" data-ui-tooltip="Цвет текста" aria-label="Цвет текста">
+                <button class="btn btn-outline-secondary" type="button" data-clear-field="text_color" data-ui-tooltip="Очистить цвет" aria-label="Очистить цвет">&times;</button>
               </div>
             </div>
             <div class="col-md-4 col-lg-2">
@@ -700,7 +700,7 @@
                 <span class="business-style-preview-icon d-none"></span>
                 <span class="business-style-preview-text">Пример</span>
               </div>
-              <button type="button" class="btn btn-outline-danger btn-sm w-100 mt-2" data-remove-style>Удалить</button>
+              <button type="button" class="btn btn-outline-danger btn-sm w-100 mt-2 ui-icon-button" data-remove-style aria-label="Удалить" data-ui-tooltip="Удалить"><i class="bi bi-trash" aria-hidden="true"></i><span class="visually-hidden">Удалить</span></button>
             </div>
           </div>
         </div>

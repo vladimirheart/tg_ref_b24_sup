@@ -47,7 +47,7 @@ body #managerAccordion .accordion-button:not(.collapsed) {
 
 body .accordion .accordion-button::after,
 body #managerAccordion .accordion-button::after,
-body .card > .card-header > button[data-bs-toggle="collapse"]::after,
+body .card > .card-header > button[data-bs-toggle="collapse"]:only-child::after,
 details.ui-disclosure-native > summary::after {
   flex: 0 0 auto;
   width: 0.55rem;
@@ -65,7 +65,7 @@ details.ui-disclosure-native > summary::after {
 
 body .accordion .accordion-button:not(.collapsed)::after,
 body #managerAccordion .accordion-button:not(.collapsed)::after,
-body .card > .card-header > button[data-bs-toggle="collapse"][aria-expanded="true"]::after,
+body .card > .card-header > button[data-bs-toggle="collapse"]:only-child[aria-expanded="true"]::after,
 details.ui-disclosure-native[open] > summary::after {
   transform: rotate(225deg);
 }
@@ -77,7 +77,7 @@ body #managerAccordion .accordion-body {
   color: var(--color-text) !important;
 }
 
-body .card:has(> .card-header > button[data-bs-toggle="collapse"]) {
+body .card:has(> .card-header > button[data-bs-toggle="collapse"]:only-child) {
   overflow: hidden;
   border-color: var(--color-border) !important;
   border-radius: var(--radius-md) !important;
@@ -85,14 +85,14 @@ body .card:has(> .card-header > button[data-bs-toggle="collapse"]) {
   box-shadow: none !important;
 }
 
-body .card > .card-header:has(> button[data-bs-toggle="collapse"]) {
+body .card > .card-header:has(> button[data-bs-toggle="collapse"]:only-child) {
   padding: 0 !important;
   border-color: var(--color-border) !important;
   background: var(--surface-raised) !important;
   color: var(--color-text) !important;
 }
 
-body .card > .card-header > button[data-bs-toggle="collapse"] {
+body .card > .card-header > button[data-bs-toggle="collapse"]:only-child {
   width: 100%;
   min-height: 3rem;
   display: flex;
@@ -108,13 +108,13 @@ body .card > .card-header > button[data-bs-toggle="collapse"] {
   text-align: left;
 }
 
-body .card > .card-header > button[data-bs-toggle="collapse"]:hover,
-body .card > .card-header > button[data-bs-toggle="collapse"]:focus-visible {
+body .card > .card-header > button[data-bs-toggle="collapse"]:only-child:hover,
+body .card > .card-header > button[data-bs-toggle="collapse"]:only-child:focus-visible {
   background: var(--surface-interactive) !important;
   color: var(--color-text) !important;
 }
 
-body .card > .card-header > button[data-bs-toggle="collapse"][aria-expanded="true"] {
+body .card > .card-header > button[data-bs-toggle="collapse"]:only-child[aria-expanded="true"] {
   background: var(--surface-selected) !important;
 }
 
@@ -167,6 +167,6 @@ details.ui-disclosure-native .dialog-details-disclosure-caret { display: none; }
 @media (prefers-reduced-motion: reduce) {
   body .accordion .accordion-button::after,
   body #managerAccordion .accordion-button::after,
-  body .card > .card-header > button[data-bs-toggle="collapse"]::after,
+  body .card > .card-header > button[data-bs-toggle="collapse"]:only-child::after,
   details.ui-disclosure-native > summary::after { transition: none; }
 }

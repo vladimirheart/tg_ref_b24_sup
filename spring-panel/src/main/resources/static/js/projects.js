@@ -80,7 +80,7 @@
         <div class="project-card-actions">
           <a class="btn btn-sm btn-outline-primary" href="/tasks?project=${encodeURIComponent(project.id)}">Открыть задачи</a>
           <button class="btn btn-sm btn-outline-secondary" type="button" data-project-members="${esc(project.id)}" aria-label="Участники проекта ${esc(project.name)}"><i class="bi bi-people" aria-hidden="true"></i> Участники</button>
-          <button class="btn btn-sm btn-outline-secondary" type="button" data-project-edit="${esc(project.id)}" aria-label="Настройки проекта ${esc(project.name)}" title="Настройки проекта"><i class="bi bi-gear" aria-hidden="true"></i></button>
+          <button class="btn btn-sm btn-outline-secondary" type="button" data-project-edit="${esc(project.id)}" aria-label="Настройки проекта ${esc(project.name)}" data-ui-tooltip="Настройки проекта"><i class="bi bi-gear" aria-hidden="true"></i></button>
         </div>
       </article>`).join('');
   }

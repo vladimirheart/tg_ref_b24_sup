@@ -5,7 +5,6 @@
     <title>Обращения без бизнеса — iguana</title>
     <th:block th:replace="~{fragments/ui-head :: uiHead}"></th:block>
     <link rel="stylesheet" href="/vendor/bootstrap/5.3.3/bootstrap.min.css">
-    <link rel="stylesheet" href="/vendor/bootstrap-icons/1.10.5/bootstrap-icons.css">
     <link rel="stylesheet" th:href="@{/css/style.css(v='20261210-wide-363')}"><link rel="stylesheet" th:href="@{/css/app.css(v='20261211-verified-381')}">
     <link rel="stylesheet" th:href="@{/css/sidebar.css(v='20261210-audit-377')}">
 </head>
@@ -36,9 +35,9 @@
             <tbody id="generalTicketRows"></tbody>
         </table></div>
         <div class="d-flex align-items-center gap-3">
-            <button type="button" class="btn btn-outline-secondary btn-sm" id="generalPrevious">Назад</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm ui-icon-button" id="generalPrevious" aria-label="Назад" data-ui-tooltip="Назад"><i class="bi bi-arrow-left" aria-hidden="true"></i><span class="visually-hidden">Назад</span></button>
             <span id="generalPageNumber" class="small text-muted"></span>
-            <button type="button" class="btn btn-outline-secondary btn-sm" id="generalNext">Далее</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm ui-icon-button" id="generalNext" aria-label="Далее" data-ui-tooltip="Далее"><i class="bi bi-chevron-right" aria-hidden="true"></i><span class="visually-hidden">Далее</span></button>
         </div>
     </div></section>
     <section class="card" id="generalTicketCard" hidden aria-labelledby="generalCardTitle"><div class="card-body">

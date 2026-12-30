@@ -184,7 +184,7 @@
         }
       }
       if (elements.channelEditorBotStatusEl) {
-        elements.channelEditorBotStatusEl.title = normalized.details || '';
+        elements.channelEditorBotStatusEl.dataset.uiTooltip = normalized.details || '';
       }
     }
 
@@ -223,16 +223,16 @@
       badge.className = getBotRuntimeBadgeClass(normalized.code);
       if (normalized.code === 'running' && startedAt) {
         badge.textContent = `Процесс: запущен с ${new Date(startedAt).toLocaleTimeString()}`;
-        badge.title = new Date(startedAt).toLocaleString();
+        badge.dataset.uiTooltip = new Date(startedAt).toLocaleString();
         return;
       }
       if (normalized.details) {
         badge.textContent = `Процесс: ${normalized.label}`;
-        badge.title = normalized.details;
+        badge.dataset.uiTooltip = normalized.details;
         return;
       }
       badge.textContent = `Процесс: ${normalized.label}`;
-      badge.title = '';
+      badge.dataset.uiTooltip = '';
     }
 
     async function refreshAllBotRuntimeStatuses(silent = false) {

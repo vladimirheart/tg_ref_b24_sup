@@ -39,6 +39,10 @@
       }
       const footer = node('div', 'ui-notification-footer gap-2');
       const cancel = node('button', 'btn btn-outline-secondary btn-sm', options.cancelText || 'Отмена'); cancel.type = 'button'; cancel.dataset.bubbleCancel = '';
+      if (!options.cancelText || options.cancelText === 'Отмена') {
+        cancel.classList.add('ui-icon-button'); cancel.setAttribute('aria-label', 'Отмена'); cancel.dataset.uiTooltip = 'Отмена';
+        cancel.innerHTML = '<i class="bi bi-x-lg" aria-hidden="true"></i>';
+      }
       const accept = node('button', 'btn btn-' + (kind === 'confirm' && tone === 'danger' ? 'danger' : 'primary') + ' btn-sm', options.confirmText || (kind === 'prompt' ? 'Сохранить' : kind === 'confirm' ? 'Продолжить' : 'ОК'));
       accept.type = 'button'; accept.dataset[kind === 'prompt' ? 'promptAccept' : 'confirmAccept'] = '';
       if (kind !== 'alert') footer.append(cancel); footer.append(accept); popup.append(header, body, footer); overlay.append(popup); parent.append(overlay);

@@ -193,7 +193,7 @@ function buildHeaderInfoDisclosure(element) {
         'page-header-info__toggle';
 
     toggle.innerHTML = '<i class="bi bi-info-circle" aria-hidden="true"></i>';
-    toggle.title = 'Описание страницы';
+    toggle.dataset.uiTooltip = 'Описание страницы';
 
     toggle.setAttribute(
         'aria-label',

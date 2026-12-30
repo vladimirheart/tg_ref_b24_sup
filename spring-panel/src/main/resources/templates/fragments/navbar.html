@@ -30,16 +30,15 @@
                 </div>
                 <div class="sidebar-actions" id="notify-bell-wrapper">
                     <button type="button" class="btn btn-sm btn-outline-secondary" data-notification-sound-enable aria-pressed="false" data-ui-tooltip-dismiss-on-click
-                            aria-label="Включить звук оповещений" title="Включить звук оповещений">
+                            aria-label="Включить звук оповещений" data-ui-tooltip="Включить звук оповещений">
                         <i class="bi bi-volume-mute" aria-hidden="true"></i>
                     </button>
                     <button id="bellBtn"
 						class="icon-btn notify-btn"
 						type="button"
-						title="Оповещения"
 						aria-label="Оповещения"
 						aria-controls="notify-dropdown"
-						aria-expanded="false">
+						aria-expanded="false" data-ui-tooltip="Оповещения">
                         <span class="icon" aria-hidden="true"><i class="bi bi-bell"></i></span>
                         <span id="notify-count" class="notify-count" hidden>0</span>
                     </button>
@@ -52,10 +51,9 @@
                     <button id="sidebarCollapseToggle"
                             class="icon-btn sidebar-collapse-toggle"
                             type="button"
-                            title="Свернуть боковую панель"
                             aria-label="Свернуть боковую панель"
                             aria-controls="app-sidebar"
-                            aria-expanded="true">
+                            aria-expanded="true" data-ui-tooltip="Свернуть боковую панель">
                         <span class="sidebar-collapse-toggle__icon" aria-hidden="true">‹</span>
                     </button>
                 </div>
@@ -200,18 +198,18 @@
         <div class="sidebar-footer">
             <div class="sidebar-attention" data-attention-panel aria-label="Требуют внимания" hidden>
                 <span class="sidebar-attention-title">Требуют внимания</span>
-                <a class="sidebar-attention-link" href="/unblock-requests" data-attention-kind="unblock" hidden title="Запросы на разблокировку клиентов">
+                <a class="sidebar-attention-link" href="/unblock-requests" data-attention-kind="unblock" hidden data-ui-tooltip="Запросы на разблокировку клиентов" aria-label="Запросы на разблокировку клиентов">
                     <i class="bi bi-unlock" aria-hidden="true"></i><span class="sidebar-attention-label">Разблокировки клиентов</span>
                     <small data-attention-new hidden>Новое</small><strong data-attention-count>0</strong>
                 </a>
-                <a class="sidebar-attention-link" href="/access-recovery-requests" data-attention-kind="recovery" hidden title="Запросы на восстановление доступа">
+                <a class="sidebar-attention-link" href="/access-recovery-requests" data-attention-kind="recovery" hidden data-ui-tooltip="Запросы на восстановление доступа" aria-label="Запросы на восстановление доступа">
                     <i class="bi bi-key" aria-hidden="true"></i><span class="sidebar-attention-label">Восстановление доступа</span>
                     <small data-attention-new hidden>Новое</small><strong data-attention-count>0</strong>
                 </a>
             </div>
             <div class="sidebar-footer-main">
                 <div class="sidebar-account-block" data-sidebar-action-menu>
-                    <button type="button" class="sidebar-user-card" data-sidebar-action-trigger aria-controls="sidebarActionMenu" aria-expanded="false" title="Профиль и действия">
+                    <button type="button" class="sidebar-user-card" data-sidebar-action-trigger aria-controls="sidebarActionMenu" aria-expanded="false" data-ui-tooltip="Профиль и действия" aria-label="Профиль и действия">
                         <span class="sidebar-user-avatar"
                              th:classappend="${sidebarUserHasAvatar} ? ' has-image' : ''"
                              data-sidebar-user-avatar>
@@ -224,9 +222,9 @@
                         </span>
                     </button>
                     <div class="sidebar-action-menu-list" id="sidebarActionMenu" hidden>
-                        <a th:if="${canViewSettings}" class="sidebar-action-item sidebar-action-item--accent" th:href="@{/settings(open='users',editSelf='1')}" aria-label="Редактировать профиль" title="Редактировать профиль"><i class="bi bi-person-gear icon" aria-hidden="true"></i><span class="label">Профиль</span></a>
-                        <button type="button" class="sidebar-action-item" data-sidebar-change-password aria-label="Сменить пароль" title="Сменить пароль"><span class="icon" aria-hidden="true"><i class="bi bi-key"></i></span><span class="label">Пароль</span></button>
-                        <a class="sidebar-action-item sidebar-action-item--danger" th:href="@{/logout}" aria-label="Выйти" title="Выйти"><span class="icon" aria-hidden="true"><i class="bi bi-box-arrow-right"></i></span><span class="label">Выход</span></a>
+                        <a th:if="${canViewSettings}" class="sidebar-action-item sidebar-action-item--accent" th:href="@{/settings(open='users',editSelf='1')}" aria-label="Редактировать профиль" data-ui-tooltip="Редактировать профиль"><i class="bi bi-person-gear icon" aria-hidden="true"></i><span class="label">Профиль</span></a>
+                        <button type="button" class="sidebar-action-item" data-sidebar-change-password aria-label="Сменить пароль" data-ui-tooltip="Сменить пароль"><span class="icon" aria-hidden="true"><i class="bi bi-key"></i></span><span class="label">Пароль</span></button>
+                        <a class="sidebar-action-item sidebar-action-item--danger" th:href="@{/logout}" aria-label="Выйти" data-ui-tooltip="Выйти"><span class="icon" aria-hidden="true"><i class="bi bi-box-arrow-right"></i></span><span class="label">Выход</span></a>
                     </div>
                 </div>
             </div>
@@ -273,7 +271,7 @@
                     <p class="text-muted small mb-0">Пароль должен соответствовать корпоративной политике безопасности.</p>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="button" class="btn btn-outline-secondary ui-icon-button" data-bs-dismiss="modal" aria-label="Отмена" data-ui-tooltip="Отмена"><i class="bi bi-x-lg" aria-hidden="true"></i><span class="visually-hidden">Отмена</span></button>
                     <button type="submit" class="btn btn-primary" data-change-password-submit>
                         <span data-change-password-submit-text>Сменить пароль</span>
                         <span class="spinner-border spinner-border-sm ms-2 d-none" role="status" aria-hidden="true" data-change-password-spinner></span>

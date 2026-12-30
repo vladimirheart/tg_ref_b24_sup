@@ -40,7 +40,7 @@
                         <div class="alert alert-light border mb-0">
                             Права раздела наследуются вложенными разделами и статьями. Собственный доступ статьи заменяет это наследование.
                         </div>
-                        <div><button class="btn btn-primary" type="submit">Сохранить раздел</button></div>
+                        <div><button class="btn btn-primary ui-icon-button" type="submit" aria-label="Сохранить раздел" data-ui-tooltip="Сохранить раздел"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">Сохранить раздел</span></button></div>
                     </form>
                 </div>
             </div>
@@ -56,7 +56,7 @@
                             <span><span th:text="${grant.subjectLabel}"></span><small class="text-muted ms-1" th:text="${grant.accessLevel}"></small></span>
                             <form th:action="@{'/knowledge-base/sections/' + ${section.id} + '/access/' + ${grant.id} + '/delete'}" method="post">
                                 <input type="hidden" name="_csrf" th:value="${_csrf.token}">
-                                <button type="submit" class="btn btn-sm btn-outline-danger">Убрать</button>
+                                <button type="submit" class="btn btn-sm btn-outline-danger ui-icon-button" aria-label="Убрать" data-ui-tooltip="Убрать"><i class="bi bi-trash" aria-hidden="true"></i><span class="visually-hidden">Убрать</span></button>
                             </form>
                         </li>
                     </ul>

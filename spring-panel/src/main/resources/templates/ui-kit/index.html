@@ -269,10 +269,10 @@
 
       <div class="ui-kit-demo-row">
         <button class="btn btn-primary">Основная</button>
-        <button class="btn btn-secondary">Вторичная</button>
+        <button class="btn btn-outline-secondary">Вторичная</button>
         <button class="btn btn-outline-primary">Outline</button>
         <button class="btn btn-outline-secondary">Нейтральная</button>
-        <button class="btn btn-outline-danger">Удалить</button>
+        <button class="btn btn-outline-danger ui-icon-button" aria-label="Удалить" data-ui-tooltip="Удалить"><i class="bi bi-trash" aria-hidden="true"></i><span class="visually-hidden">Удалить</span></button>
 
         <button class="btn btn-primary" disabled>
           Недоступна
@@ -283,6 +283,58 @@
         <button class="btn btn-primary btn-sm">Small</button>
         <button class="btn btn-primary">Default</button>
         <button class="btn btn-primary btn-lg">Large</button>
+      </div>
+    </section>
+
+    <section class="ui-kit-section" id="uiKitSharedComponents">
+      <h2 class="ui-kit-section-title">Общие рабочие компоненты</h2>
+      <div class="row g-3">
+        <div class="col-12 col-xl-6">
+          <section class="card h-100">
+            <header class="card-header d-flex align-items-center justify-content-between gap-2">
+              <strong>Карточка и действия</strong>
+              <div class="d-flex gap-2">
+                <button type="button" class="btn btn-outline-secondary ui-icon-button" aria-label="Редактировать образец" data-ui-tooltip="Редактировать образец"><i class="bi bi-pencil" aria-hidden="true"></i></button>
+                <button type="button" class="btn btn-primary ui-icon-button" id="uiKitSaveExample" aria-label="Сохранить образец" data-ui-tooltip="Сохранить образец"><i class="bi bi-check-lg" aria-hidden="true"></i></button>
+                <button type="button" class="btn btn-outline-secondary ui-icon-button" disabled aria-label="Недоступное действие" data-ui-tooltip="Недоступное действие"><i class="bi bi-trash" aria-hidden="true"></i></button>
+              </div>
+            </header>
+            <div class="card-body">
+              <label class="form-label" for="uiKitSharedName">Название</label>
+              <input id="uiKitSharedName" class="form-control" value="Объект поддержки">
+              <label class="form-label mt-3" for="uiKitSharedInvalid">Поле с ошибкой</label>
+              <input id="uiKitSharedInvalid" class="form-control is-invalid" aria-invalid="true" aria-describedby="uiKitSharedError" value="">
+              <div class="invalid-feedback" id="uiKitSharedError">Укажите значение.</div>
+              <p id="uiKitSaveExampleStatus" class="ui-filter-status mt-3 mb-0" role="status" aria-live="polite">Проверьте фокус клавишей Tab и подсказки при наведении.</p>
+            </div>
+          </section>
+        </div>
+        <div class="col-12 col-xl-6">
+          <section class="card h-100">
+            <header class="card-header d-flex align-items-center justify-content-between gap-2">
+              <strong>Фильтры и страницы</strong>
+              <button type="button" class="btn btn-outline-secondary ui-icon-button" data-bs-toggle="collapse" data-bs-target="#uiKitFilterExample" aria-controls="uiKitFilterExample" aria-expanded="false" aria-label="Фильтры образца" data-ui-tooltip="Фильтры образца"><i class="bi bi-funnel" aria-hidden="true"></i></button>
+            </header>
+            <div class="card-body">
+              <div class="collapse" id="uiKitFilterExample">
+                <label class="form-label" for="uiKitFilterValue">Название</label><input id="uiKitFilterValue" class="form-control">
+                <div class="ui-filter-actions">
+                  <button type="button" class="btn btn-primary ui-icon-button" id="uiKitApplyFilter" aria-label="Применить фильтры образца" data-ui-tooltip="Применить фильтры образца"><i class="bi bi-check-lg" aria-hidden="true"></i></button>
+                  <span id="uiKitFilterStatus" class="ui-filter-status" role="status" aria-live="polite">Условия не заданы</span>
+                </div>
+              </div>
+              <div class="ui-pagination mt-3">
+                <span class="ui-pagination-info" id="uiKitPageRange">Показано 21–40 из 100</span>
+                <nav class="ui-pagination-controls" aria-label="Страницы образца">
+                  <button type="button" class="btn btn-outline-secondary ui-icon-button" data-ui-kit-page-step="-1" aria-label="Предыдущая страница образца" data-ui-tooltip="Предыдущая страница образца"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+                  <span class="ui-pagination-info" id="uiKitPageNumber" aria-live="polite">2 / 5</span>
+                  <button type="button" class="btn btn-outline-secondary ui-icon-button" data-ui-kit-page-step="1" aria-label="Следующая страница образца" data-ui-tooltip="Следующая страница образца"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+                </nav>
+              </div>
+              <details class="ui-disclosure-native mt-3"><summary>Дополнительная информация</summary><div class="p-3">Второстепенные сведения остаются свёрнутыми до запроса.</div></details>
+            </div>
+          </section>
+        </div>
       </div>
     </section>
 
@@ -498,14 +550,10 @@
         <div class="modal-footer">
           <button
               type="button"
-              class="btn btn-outline-secondary"
-              data-bs-dismiss="modal">
-            Закрыть
-          </button>
+              class="btn btn-outline-secondary ui-icon-button"
+              data-bs-dismiss="modal" aria-label="Закрыть" data-ui-tooltip="Закрыть"><i class="bi bi-x-lg" aria-hidden="true"></i><span class="visually-hidden">Закрыть</span></button>
 
-          <button type="button" class="btn btn-primary">
-            Сохранить
-          </button>
+          <button type="button" class="btn btn-primary ui-icon-button" aria-label="Сохранить" data-ui-tooltip="Сохранить"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">Сохранить</span></button>
         </div>
 
       </div>

@@ -88,6 +88,14 @@
     return format(value, 'date', options);
   }
 
+  function renderDateTime(value, options = {}) {
+    const escape = text => String(text).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+    const date = parseDateValue(value);
+    if (!date) return escape(options.fallback || '—');
+    if (/^\d{4}-\d{2}-\d{2}$/.test(String(value))) return `<time class="ui-date-time" datetime="${value}">${escape(format(value, 'date', { ...options, timeZone: 'UTC' }))}</time>`;
+    return `<time class="ui-date-time" datetime="${date.toISOString()}" aria-label="${escape(format(value, 'datetime', options))}"><span>${escape(format(value, 'date', options))}</span><small>${escape(format(value, 'time', options))}</small></time>`;
+  }
+
   function formatTime(value, options = {}) {
     return format(value, 'time', options);
   }
@@ -194,6 +202,7 @@
     formatDate,
     formatTime,
     formatDateTime,
+    renderDateTime,
     isSelectableTimeZone,
     timeZoneOptionLabel,
     supportedTimeZones,

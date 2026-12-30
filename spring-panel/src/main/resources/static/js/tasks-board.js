@@ -4,6 +4,7 @@
   const listView = document.getElementById('taskListView');
   const listControls = document.getElementById('taskListControls');
   const filtersBtn = document.getElementById('filtersBtn');
+  const filtersPanel = document.getElementById('taskFiltersPanel');
   const viewButtons = Array.from(document.querySelectorAll('[data-task-view]'));
   const scopeSelect = document.getElementById('taskBoardScope');
   const kanban = document.getElementById('taskKanban');
@@ -114,6 +115,7 @@
     analyticsView.hidden = !analyticsActive;
     if (listControls) listControls.hidden = boardActive || analyticsActive;
     if (filtersBtn) filtersBtn.hidden = boardActive || analyticsActive;
+    if (filtersPanel) filtersPanel.hidden = boardActive || analyticsActive;
     viewButtons.forEach(button => {
       const active = button.dataset.taskView === state.view;
       button.classList.toggle('active', active);

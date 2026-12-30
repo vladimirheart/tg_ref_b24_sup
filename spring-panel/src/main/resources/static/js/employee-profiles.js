@@ -61,7 +61,7 @@
     const tag = options.optional || ref.userId ? 'span' : 'a';
     const avatarOnly = options.avatarOnly === true;
     const href = ref.username ? `/users/${encodeURIComponent(ref.username)}` : '';
-    return `<${tag} class="employee-identity${options.compact ? ' employee-identity--text' : ''}" ${attrs}${options.compact ? ' data-employee-compact="true"' : ''}${avatarOnly ? ` data-employee-avatar-only="true" data-ui-tooltip="${escape(label)}" aria-label="${escape(label)}"` : ''}${options.optional ? ' data-employee-optional="true"' : ''}${tag === 'a' ? ` href="${escape(href)}"` : ''} ${avatarOnly ? '' : 'title="Открыть карточку сотрудника"'}>${options.compact ? '' : avatar(person)}<span class="employee-identity__name${avatarOnly ? ' visually-hidden' : ''}">${escape(label)}</span></${tag}>`;
+    return `<${tag} class="employee-identity${options.compact ? ' employee-identity--text' : ''}" ${attrs}${options.compact ? ' data-employee-compact="true"' : ''}${avatarOnly ? ` data-employee-avatar-only="true" data-ui-tooltip="${escape(label)}" aria-label="${escape(label)}"` : ''}${options.optional ? ' data-employee-optional="true"' : ''}${tag === 'a' ? ` href="${escape(href)}"` : ''} ${avatarOnly ? '' : 'data-ui-tooltip="Открыть карточку сотрудника"'}>${options.compact ? '' : avatar(person)}<span class="employee-identity__name${avatarOnly ? ' visually-hidden' : ''}">${escape(label)}</span></${tag}>`;
   }
   function elementReference(element) {
     return reference({ userId: element.dataset.employeeId, username: element.dataset.employeeIdentity });
@@ -77,7 +77,8 @@
       if (element.dataset.employeeCompact === 'true') element.classList.add('employee-identity--text');
       const optional = element.dataset.employeeOptional === 'true';
       if (!optional && !element.matches('a,button')) { element.tabIndex = 0; element.setAttribute('role', 'button'); }
-      if (element.dataset.employeeAvatarOnly !== 'true') element.title = 'Открыть карточку сотрудника';
+      if (element.dataset.employeeAvatarOnly !== 'true') element.dataset.uiTooltip = 'Открыть карточку сотрудника';
+      element.removeAttribute('title');
       if (element.dataset.employeePreserveContent === 'true') return;
       load(ref).then(person => {
         if (!element.isConnected || elementReference(element)?.key !== ref.key) return;
@@ -96,7 +97,7 @@
         if (optional) {
           delete element.dataset.employeeIdentity; delete element.dataset.employeeId;
           element.classList.remove('employee-identity', 'employee-identity--text');
-          element.removeAttribute('title'); element.removeAttribute('role'); element.removeAttribute('tabindex');
+          element.removeAttribute('title'); delete element.dataset.uiTooltip; element.removeAttribute('role'); element.removeAttribute('tabindex');
         }
       });
     });
@@ -123,7 +124,7 @@
     const known = at && Number.isFinite(at.getTime());
     const online = known && Date.now() + (person.clockOffset || 0) - at.getTime() <= 30 * 60 * 1000;
     const lastActivity = known ? at.toLocaleString('ru-RU') : 'Не зафиксирована';
-    return `<div class="employee-profile__statuses"><span class="employee-profile__status is-${online ? 'online' : 'offline'}" data-profile-presence title="Offline после 30 минут без активности в панели"><i class="bi bi-circle-fill" aria-hidden="true"></i>${online ? 'Online' : 'Offline'}</span><span class="employee-profile__status${person.blocked ? ' is-blocked' : ''}" data-profile-access><i class="bi bi-${person.blocked ? 'lock-fill' : 'shield-check'}" aria-hidden="true"></i>${person.blocked ? 'Заблокирован' : 'Активен'}</span></div><div class="employee-profile__activity">Последняя активность: <time${known ? ` datetime="${escape(at.toISOString())}"` : ''}>${escape(lastActivity)}</time></div>`;
+    return `<div class="employee-profile__statuses"><span class="employee-profile__status is-${online ? 'online' : 'offline'}" data-profile-presence data-ui-tooltip="Offline после 30 минут без активности в панели"><i class="bi bi-circle-fill" aria-hidden="true"></i>${online ? 'Online' : 'Offline'}</span><span class="employee-profile__status${person.blocked ? ' is-blocked' : ''}" data-profile-access><i class="bi bi-${person.blocked ? 'lock-fill' : 'shield-check'}" aria-hidden="true"></i>${person.blocked ? 'Заблокирован' : 'Активен'}</span></div><div class="employee-profile__activity">Последняя активность: <time${known ? ` datetime="${escape(at.toISOString())}"` : ''}>${escape(lastActivity)}</time></div>`;
   }
   function renderProfile(person) {
     const email = typeof person.email === 'string' ? person.email.trim() : '';
@@ -165,7 +166,7 @@
       renderProfile(person); scheduleRefresh(ref, current);
     } catch (error) {
       if (current !== generation || !dialog.open) return;
-      body.innerHTML = `<h2 id="employeeProfileTitle">Карточка сотрудника</h2><p role="alert">${escape(error.message)}</p><button type="button" class="btn btn-outline-secondary">Повторить</button>`;
+      body.innerHTML = `<h2 id="employeeProfileTitle">Карточка сотрудника</h2><p role="alert">${escape(error.message)}</p><button type="button" class="btn btn-outline-secondary ui-icon-button" aria-label="Повторить" data-ui-tooltip="Повторить"><i class="bi bi-arrow-repeat" aria-hidden="true"></i><span class="visually-hidden">Повторить</span></button>`;
       body.querySelector('button').addEventListener('click', () => open(ref));
     }
   }

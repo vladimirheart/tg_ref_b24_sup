@@ -64,7 +64,7 @@
     </div>
   </div>
   <div class="alert d-none py-2 px-3" id="itEquipmentConfigurationMessage" role="alert" data-it-equipment-configuration-message></div>
-  <ul class="nav nav-tabs settings-menu-tabs mb-3" role="tablist" aria-label="Конфигурации оборудования">
+  <ul class="nav nav-tabs settings-menu-tabs mb-3 ui-tabs" role="tablist" aria-label="Конфигурации оборудования">
     <li class="nav-item" role="presentation">
       <button class="nav-link active" id="itEquipmentAttributesTab" data-bs-toggle="tab" data-bs-target="#itEquipmentAttributesPane" type="button" role="tab" aria-controls="itEquipmentAttributesPane" aria-selected="true">Характеристики</button>
     </li>
@@ -119,7 +119,7 @@
           <form data-it-equipment-add-form action="/api/settings/it-equipment" method="post">
             <input type="hidden" name="_csrf" th:value="${_csrf.token}">
             <div class="modal-body">
-              <ul class="nav nav-tabs settings-menu-tabs it-equipment-card-tabs mb-3" role="tablist" aria-label="Разделы карточки оборудования">
+              <ul class="nav nav-tabs settings-menu-tabs it-equipment-card-tabs mb-3 ui-tabs" role="tablist" aria-label="Разделы карточки оборудования">
                 <li class="nav-item" role="presentation">
                   <button class="nav-link active" id="itEquipmentMainTab" data-bs-toggle="tab" data-bs-target="#itEquipmentMainPane" type="button" role="tab" aria-controls="itEquipmentMainPane" aria-selected="true" data-it-equipment-main-tab>Основное</button>
                 </li>
@@ -179,7 +179,7 @@
                           Фото сохраняются сразу, отдельно от кнопки сохранения карточки. Нажмите на превью для просмотра. Для каждого фото обязательны тип и описание.
                         </div>
                       </div>
-                      <button class="it-equipment-photo-add-button" type="button" data-it-equipment-photo-add-open aria-label="Добавить фото" title="Добавить фото" disabled>
+                      <button class="it-equipment-photo-add-button" type="button" data-it-equipment-photo-add-open aria-label="Добавить фото" disabled data-ui-tooltip="Добавить фото">
                         <i class="bi bi-plus-lg" aria-hidden="true"></i>
                       </button>
                     </div>
@@ -190,7 +190,7 @@
               </div>
             </div>
             <div class="modal-footer">
-              <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Отмена</button>
+              <button type="button" class="btn btn-outline-secondary ui-icon-button" data-bs-dismiss="modal" aria-label="Отмена" data-ui-tooltip="Отмена"><i class="bi bi-x-lg" aria-hidden="true"></i><span class="visually-hidden">Отмена</span></button>
               <button type="submit" class="btn btn-primary ui-icon-button" aria-label="Добавить" data-ui-tooltip="Добавить" data-ui-tooltip-dismiss-on-click><i class="bi bi-plus-lg" aria-hidden="true"></i></button>
             </div>
           </form>
@@ -210,10 +210,10 @@
               <label class="form-label">Файл</label>
               <div class="it-equipment-photo-file-picker">
                 <input class="visually-hidden" id="itEquipmentPhotoAddFile" type="file" accept="image/*" data-it-equipment-photo-add-file>
-                <button class="it-equipment-photo-file-action" type="button" data-it-equipment-photo-add-file-open aria-label="Выбрать изображение" title="Выбрать изображение">
+                <button class="it-equipment-photo-file-action" type="button" data-it-equipment-photo-add-file-open aria-label="Выбрать изображение" data-ui-tooltip="Выбрать изображение">
                   <i class="bi bi-image" aria-hidden="true"></i>
                 </button>
-                <button class="it-equipment-photo-file-action" type="button" data-it-equipment-photo-add-paste aria-label="Вставить изображение из буфера" title="Вставить из буфера">
+                <button class="it-equipment-photo-file-action" type="button" data-it-equipment-photo-add-paste aria-label="Вставить изображение из буфера" data-ui-tooltip="Вставить из буфера">
                   <i class="bi bi-clipboard" aria-hidden="true"></i>
                 </button>
                 <span class="it-equipment-photo-file-name" data-it-equipment-photo-add-file-name>Файл не выбран</span>
@@ -233,7 +233,7 @@
             </div>
           </div>
           <div class="modal-footer">
-            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Отмена</button>
+            <button type="button" class="btn btn-outline-secondary ui-icon-button" data-bs-dismiss="modal" aria-label="Отмена" data-ui-tooltip="Отмена"><i class="bi bi-x-lg" aria-hidden="true"></i><span class="visually-hidden">Отмена</span></button>
             <button type="button" class="btn btn-primary ui-icon-button" data-it-equipment-photo-add-save aria-label="Добавить" data-ui-tooltip="Добавить" data-ui-tooltip-dismiss-on-click><i class="bi bi-plus-lg" aria-hidden="true"></i></button>
           </div>
         </div>
@@ -279,10 +279,10 @@
               <label class="form-label">Заменить файл <span class="text-muted">(необязательно)</span></label>
               <div class="it-equipment-photo-file-picker">
                 <input class="visually-hidden" id="itEquipmentPhotoEditFile" type="file" accept="image/*" data-it-equipment-photo-edit-file>
-                <button class="it-equipment-photo-file-action" type="button" data-it-equipment-photo-edit-file-open aria-label="Выбрать новое изображение" title="Выбрать новое изображение">
+                <button class="it-equipment-photo-file-action" type="button" data-it-equipment-photo-edit-file-open aria-label="Выбрать новое изображение" data-ui-tooltip="Выбрать новое изображение">
                   <i class="bi bi-image" aria-hidden="true"></i>
                 </button>
-                <button class="it-equipment-photo-file-action" type="button" data-it-equipment-photo-edit-paste aria-label="Вставить новое изображение из буфера" title="Вставить из буфера">
+                <button class="it-equipment-photo-file-action" type="button" data-it-equipment-photo-edit-paste aria-label="Вставить новое изображение из буфера" data-ui-tooltip="Вставить из буфера">
                   <i class="bi bi-clipboard" aria-hidden="true"></i>
                 </button>
                 <span class="it-equipment-photo-file-name" data-it-equipment-photo-edit-file-name>Файл не выбран</span>
@@ -302,8 +302,8 @@
             </div>
           </div>
           <div class="modal-footer">
-            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Отмена</button>
-            <button type="button" class="btn btn-primary" data-it-equipment-photo-edit-save>Сохранить</button>
+            <button type="button" class="btn btn-outline-secondary ui-icon-button" data-bs-dismiss="modal" aria-label="Отмена" data-ui-tooltip="Отмена"><i class="bi bi-x-lg" aria-hidden="true"></i><span class="visually-hidden">Отмена</span></button>
+            <button type="button" class="btn btn-primary ui-icon-button" data-it-equipment-photo-edit-save aria-label="Сохранить" data-ui-tooltip="Сохранить"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">Сохранить</span></button>
           </div>
         </div>
       </div>
@@ -320,7 +320,7 @@
             <p class="mb-0" data-it-equipment-photo-confirm-message></p>
           </div>
           <div class="modal-footer">
-            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Отмена</button>
+            <button type="button" class="btn btn-outline-secondary ui-icon-button" data-bs-dismiss="modal" aria-label="Отмена" data-ui-tooltip="Отмена"><i class="bi bi-x-lg" aria-hidden="true"></i><span class="visually-hidden">Отмена</span></button>
             <button type="button" class="btn btn-primary" data-it-equipment-photo-confirm-accept>Подтвердить</button>
           </div>
         </div>

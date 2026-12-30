@@ -12,6 +12,7 @@
   const SETTINGS_SAVE_SCOPES = new Set(Object.values(SETTINGS_SAVE_SCOPE_V29));
 
   function createRuntime(options = {}) {
+    const idleButtons = new WeakMap();
     function uniqueErrors(errors) {
       return Array.from(new Set((Array.isArray(errors) ? errors : []).filter(Boolean)));
     }
@@ -70,18 +71,15 @@
         return;
       }
       if (busy) {
-        if (!button.dataset.settingsSaveIdleLabel) {
-          button.dataset.settingsSaveIdleLabel = button.textContent?.trim() || 'Сохранить';
-        }
+        if (!idleButtons.has(button)) idleButtons.set(button, { html: button.innerHTML, disabled: button.disabled });
         button.disabled = true;
         button.setAttribute('aria-busy', 'true');
-        button.textContent = 'Сохраняем…';
+        button.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span><span class="visually-hidden">Сохранение</span>';
         return;
       }
-      button.disabled = false;
+      const idle = idleButtons.get(button);
+      if (idle) { button.innerHTML = idle.html; button.disabled = idle.disabled; idleButtons.delete(button); }
       button.removeAttribute('aria-busy');
-      button.textContent = button.dataset.settingsSaveIdleLabel || 'Сохранить';
-      delete button.dataset.settingsSaveIdleLabel;
     }
 
     function collectAutoClosePayload() {

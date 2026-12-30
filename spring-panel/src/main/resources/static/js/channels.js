@@ -62,7 +62,7 @@
         </span>
       </td>
       <td class="text-end">
-        <button class="btn btn-sm btn-outline-danger" data-action="delete-credential">Удалить</button>
+        <button class="btn btn-sm btn-outline-danger ui-icon-button" data-action="delete-credential" aria-label="Удалить" data-ui-tooltip="Удалить"><i class="bi bi-trash" aria-hidden="true"></i><span class="visually-hidden">Удалить</span></button>
       </td>
     `;
     return tr;
@@ -87,7 +87,7 @@
       <td class="text-end">
         <div class="btn-group btn-group-sm" role="group">
           <button class="btn btn-outline-primary" data-action="test-channel">Тест</button>
-          <button class="btn btn-outline-danger" data-action="delete-channel">Удалить</button>
+          <button class="btn btn-outline-danger ui-icon-button" data-action="delete-channel" aria-label="Удалить" data-ui-tooltip="Удалить"><i class="bi bi-trash" aria-hidden="true"></i><span class="visually-hidden">Удалить</span></button>
         </div>
       </td>
     `;

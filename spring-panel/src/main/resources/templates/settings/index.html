@@ -13,7 +13,6 @@
   </script>
   <th:block th:replace="~{fragments/ui-head :: uiHead}"></th:block>
   <link href="/vendor/bootstrap/5.3.0/bootstrap.min.css" rel="stylesheet" />
-  <link href="/vendor/bootstrap-icons/1.10.5/bootstrap-icons.css" rel="stylesheet" />
   <link th:href="@{/css/style.css(v='20261210-wide-363')}" rel="stylesheet" />
   <link th:href="@{/css/app.css(v='20261211-verified-381')}" rel="stylesheet" />
   <link th:href="@{/css/sidebar.css(v='20261210-audit-377')}" rel="stylesheet" />
@@ -273,8 +272,8 @@
           </div>
           <div class="modal-footer">
             <span class="small text-muted me-auto">Read-only operational probe. Никаких restart/provision действий из этого окна.</span>
-            <button type="button" class="btn btn-outline-secondary" data-production-readiness-refresh>Обновить</button>
-            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+            <button type="button" class="btn btn-outline-secondary ui-icon-button" data-production-readiness-refresh aria-label="Обновить" data-ui-tooltip="Обновить"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i><span class="visually-hidden">Обновить</span></button>
+            <button type="button" class="btn btn-secondary ui-icon-button" data-bs-dismiss="modal" aria-label="Закрыть" data-ui-tooltip="Закрыть"><i class="bi bi-x-lg" aria-hidden="true"></i><span class="visually-hidden">Закрыть</span></button>
           </div>
         </div>
       </div>
@@ -415,7 +414,7 @@
           <div class="modal-body" data-password-reset-requests data-password-reset-endpoint="/api/password-reset-requests">
             <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2 mb-3">
               <div class="text-muted small">Обработка доступна с правом «Восстановить доступ». Перед решением проверьте личность заявителя по известным вам данным.</div>
-              <button type="button" class="btn btn-outline-primary btn-sm" data-password-reset-refresh>Обновить</button>
+              <button type="button" class="btn btn-outline-primary btn-sm ui-icon-button" data-password-reset-refresh aria-label="Обновить" data-ui-tooltip="Обновить"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i><span class="visually-hidden">Обновить</span></button>
             </div>
             <div class="alert alert-danger d-none" data-password-reset-error role="alert"></div>
             <div class="alert alert-success d-none" data-password-reset-success role="status"></div>

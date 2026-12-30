@@ -2292,7 +2292,7 @@
       const cell = row.querySelector(`[data-column-key="${key}"]`);
       if (!cell) return;
       const title = String(value || '').trim();
-      if (title && title !== '—') cell.title = title; else cell.removeAttribute('title');
+      if (title && title !== '—') cell.dataset.uiTooltip = title; else delete cell.dataset.uiTooltip;
       cell.classList.add('dialog-compact-cell');
     });
   }
@@ -2360,9 +2360,9 @@
           data-last-message-timestamp="${escapeHtml(item?.lastMessageTimestamp || '')}">
         <td class="dialog-actions" data-column-key="actions">
           <div class="dialog-actions-inline">
-            <a href="${escapeHtml(openHref)}" class="dialog-open-btn dialog-open-icon" data-ticket-id="${escapeHtml(ticketId)}" aria-label="Открыть диалог" title="Открыть диалог"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></a>
+            <a href="${escapeHtml(openHref)}" class="dialog-open-btn dialog-open-icon" data-ticket-id="${escapeHtml(ticketId)}" aria-label="Открыть диалог" data-ui-tooltip="Открыть диалог"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></a>
             ${businessScope ? '' : `<div class="dialog-actions-dropdown" data-dialog-actions>
-              <button type="button" class="btn btn-sm btn-outline-secondary dialog-actions-toggle" data-dialog-actions-toggle aria-expanded="false" aria-label="Действия" title="Действия">⋯</button>
+              <button type="button" class="btn btn-sm btn-outline-secondary dialog-actions-toggle" data-dialog-actions-toggle aria-expanded="false" aria-label="Действия" data-ui-tooltip="Действия">⋯</button>
               <div class="dialog-actions-menu" data-dialog-actions-menu>
               <button type="button" class="btn btn-sm btn-outline-success dialog-take-btn ${isResolvedStatusKey(statusKey) || !canTakeOwnership || !canRunAction('can_assign') ? 'd-none' : ''}" data-ticket-id="${escapeHtml(ticketId)}">Взять себе</button>
               <button type="button" class="btn btn-sm btn-outline-warning dialog-snooze-btn ${isResolvedStatusKey(statusKey) || !canRunAction('can_snooze') ? 'd-none' : ''}" data-ticket-id="${escapeHtml(ticketId)}">${formatSnoozeActionLabel(QUICK_SNOOZE_MINUTES)}</button>

@@ -383,7 +383,7 @@
             return;
           }
           button.disabled = !presetsAvailable;
-          button.title = presetsAvailable ? '' : statusMessage;
+          button.dataset.uiTooltip = presetsAvailable ? '' : statusMessage;
         });
         if (context.presetEmptyAlertEl) {
           context.presetEmptyAlertEl.classList.toggle('d-none', presetsAvailable);
@@ -789,7 +789,7 @@
                     <input class="form-check-input mt-1" type="checkbox" value="${context.html(optionValue)}" data-bot-question-option${checked}>
                     <label class="form-check-label">${context.html(optionValue)}</label>
                   </div>
-                  <button type="button" class="btn btn-link btn-sm px-1 text-decoration-none" data-bot-question-option-info title="Показать зависимости варианта" aria-label="Показать зависимости варианта">
+                  <button type="button" class="btn btn-link btn-sm px-1 text-decoration-none" data-bot-question-option-info aria-label="Показать зависимости варианта" data-ui-tooltip="Показать зависимости варианта">
                     <i class="bi bi-diagram-3"></i>
                   </button>
                 </div>
@@ -855,7 +855,7 @@
             <div class="btn-group btn-group-sm">
               <button class="btn btn-outline-secondary" type="button" data-bot-question-action="move-up" ${index === 0 ? 'disabled' : ''}>↑</button>
               <button class="btn btn-outline-secondary" type="button" data-bot-question-action="move-down" ${index === context.editorState.questionFlow.length - 1 ? 'disabled' : ''}>↓</button>
-              <button class="btn btn-outline-danger" type="button" data-bot-question-action="remove">Удалить</button>
+              <button class="btn btn-outline-danger ui-icon-button" type="button" data-bot-question-action="remove" aria-label="Удалить" data-ui-tooltip="Удалить"><i class="bi bi-trash" aria-hidden="true"></i><span class="visually-hidden">Удалить</span></button>
             </div>
           </div>
           <div class="row g-3 align-items-end">

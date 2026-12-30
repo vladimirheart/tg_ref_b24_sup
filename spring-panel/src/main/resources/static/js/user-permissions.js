@@ -17,8 +17,8 @@
       <div class="modal-body"><p class="permissions-editor__intro">По умолчанию действуют права роли. Для отдельного разрешения можно задать исключение; индивидуальный запрет имеет приоритет.</p>
       <p data-permissions-message role="status" aria-live="polite" hidden></p><div data-permissions-content></div>
       <p class="permissions-editor__footnote">Доступ к странице разрешает её просмотр. Право изменять настройки выдаётся отдельно.</p></div>
-      <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Закрыть</button>
-      <button type="button" class="btn btn-primary" data-permissions-save>Сохранить права</button></div></div></div>`;
+      <div class="modal-footer"><button type="button" class="btn btn-outline-secondary ui-icon-button" data-bs-dismiss="modal" aria-label="Закрыть" data-ui-tooltip="Закрыть"><i class="bi bi-x-lg" aria-hidden="true"></i><span class="visually-hidden">Закрыть</span></button>
+      <button type="button" class="btn btn-primary ui-icon-button" data-permissions-save aria-label="Сохранить права" data-ui-tooltip="Сохранить права"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">Сохранить права</span></button></div></div></div>`;
     document.body.append(modal);
     modal.querySelector('[data-permissions-save]').addEventListener('click', save);
     instance = bootstrap.Modal.getOrCreateInstance(modal);

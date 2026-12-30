@@ -107,7 +107,7 @@
         criticalPinned ? 'Автопин: критичный SLA' : '',
         escalationRequired ? 'Требуется эскалация' : '',
       ].filter(Boolean).join(' · ');
-      badge.title = markers ? `${state.title || ''} · ${markers}` : (state.title || '');
+      badge.dataset.uiTooltip = markers ? `${state.title || ''} · ${markers}` : (state.title || '');
     }
 
     function updateAllSlaBadges() {

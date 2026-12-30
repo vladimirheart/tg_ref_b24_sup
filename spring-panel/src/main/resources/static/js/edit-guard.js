@@ -35,7 +35,7 @@
           <div class="modal-footer">
             <button type="button" class="btn btn-outline-secondary" data-edit-guard-action="continue">Продолжить редактирование</button>
             <button type="button" class="btn btn-outline-danger" data-edit-guard-action="discard">Отменить изменения</button>
-            <button type="button" class="btn btn-primary" data-edit-guard-action="save">Сохранить</button>
+            <button type="button" class="btn btn-primary ui-icon-button" data-edit-guard-action="save" aria-label="Сохранить" data-ui-tooltip="Сохранить"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">Сохранить</span></button>
           </div>
         </div>
       </div>

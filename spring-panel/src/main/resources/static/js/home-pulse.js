@@ -37,7 +37,7 @@
     const max = Math.max(1, ...rows.map(row => Number(row[1]) || 0));
     rows.slice(0, 6).forEach(([label, count]) => {
       const row = doc.createElement('div'); row.className = 'home-channel-row';
-      const name = doc.createElement('span'); name.textContent = label; name.title = label;
+      const name = doc.createElement('span'); name.textContent = label; name.dataset.uiTooltip = label;
       const track = doc.createElement('span'); track.className = 'home-channel-track';
       const bar = doc.createElement('span'); bar.className = 'home-channel-fill'; bar.style.width = `${(Number(count) || 0) / max * 100}%`;
       track.append(bar);

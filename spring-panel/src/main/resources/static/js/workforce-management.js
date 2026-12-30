@@ -321,7 +321,7 @@
       return '<article class="workforce-position-card" data-workforce-position-card="' + escapeHtml(position.id) + '">' +
         '<div class="workforce-position-card__main"><div class="d-flex align-items-start justify-content-between gap-2">' +
         '<div><h6 class="mb-1">' + escapeHtml(position.name || '') + '</h6><div class="small text-muted">' + escapeHtml(position.description || 'Без описания') + '</div></div>' +
-        '<button type="button" class="btn btn-outline-secondary btn-sm" data-workforce-position-edit="' + escapeHtml(position.id) + '">Изменить</button></div>' +
+        '<button type="button" class="btn btn-outline-secondary btn-sm ui-icon-button" data-workforce-position-edit="' + escapeHtml(position.id) + '" aria-label="Изменить" data-ui-tooltip="Изменить"><i class="bi bi-pencil" aria-hidden="true"></i><span class="visually-hidden">Изменить</span></button></div>' +
         '<div class="workforce-position-card__badges mt-2">' + badges.map(function (item) { return '<span>' + escapeHtml(item) + '</span>'; }).join('') + '</div>' +
         (position.notify_on_check_in === true ? '<div class="small text-muted mt-2">Кому отправлять (' + routes.length + '): ' + escapeHtml(routesText) + '</div>' : '') +
         '</div></article>';

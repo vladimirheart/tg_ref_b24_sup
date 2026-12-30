@@ -458,7 +458,7 @@
 					data-my-dialog-pin-ticket-id="${escapeHtml(ticketId)}"
 					aria-pressed="${pinned ? 'true' : 'false'}"
 					aria-label="${pinLabel} диалог № ${escapeHtml(title)}"
-					title="${pinLabel}"
+					data-ui-tooltip="${pinLabel}"
 				>
 					<span aria-hidden="true">📌</span>
 				</button>
@@ -665,7 +665,7 @@
 		if (elements.count) {
 			elements.count.textContent =
 				activeById.size < totalActive ? `(${totalActive}, показано ${activeById.size})` : `(${totalActive})`;
-			elements.count.title = 'В каждом разделе показаны до 20 последних диалогов. Полный список доступен через поиск и фильтры.';
+			elements.count.dataset.uiTooltip = 'В каждом разделе показаны до 20 последних диалогов. Полный список доступен через поиск и фильтры.';
 		}
 
 		elements.newSection

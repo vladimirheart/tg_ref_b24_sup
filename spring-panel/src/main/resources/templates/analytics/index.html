@@ -24,26 +24,22 @@
             <nav class="analytics-route-strip" aria-label="Мониторинг и сервисные контуры">
                 <span class="analytics-route-strip__label">Мониторинг</span>
                 <div class="analytics-route-strip__links">
-                    <a class="analytics-route-link" th:href="@{/analytics/certificates}" title="Мониторинг SSL">SSL</a>
-                    <a class="analytics-route-link" th:href="@{/analytics/rms-control}" title="Контроль RMS">RMS</a>
-                    <a class="analytics-route-link" th:href="@{/analytics/iiko-api-monitoring}" title="Мониторинг iiko API">iiko API</a>
-                    <a class="analytics-route-link" th:href="@{/analytics/backup-readiness}" title="Backup readiness">Backup</a>
-                    <a class="analytics-route-link" th:href="@{/analytics/public-ingress}" title="Public ingress">Ingress</a>
-                    <a class="analytics-route-link" th:href="@{/analytics/smtp-notifications}" title="SMTP / notifications">SMTP</a>
-                    <a class="analytics-route-link" th:href="@{/analytics/provider-health}" title="Provider health">Provider health</a>
-                    <a class="analytics-route-link" th:href="@{/analytics/provider-delivery}" title="Provider delivery">Delivery</a>
-                    <a class="analytics-route-link" th:href="@{/analytics/credential-rotation}" title="Token rotation">Token rotation</a>
+                    <a class="analytics-route-link" th:href="@{/analytics/certificates}" data-ui-tooltip="Мониторинг SSL" aria-label="Мониторинг SSL">SSL</a>
+                    <a class="analytics-route-link" th:href="@{/analytics/rms-control}" data-ui-tooltip="Контроль RMS" aria-label="Контроль RMS">RMS</a>
+                    <a class="analytics-route-link" th:href="@{/analytics/iiko-api-monitoring}" data-ui-tooltip="Мониторинг iiko API" aria-label="Мониторинг iiko API">iiko API</a>
+                    <a class="analytics-route-link" th:href="@{/analytics/backup-readiness}" data-ui-tooltip="Backup readiness" aria-label="Backup readiness">Backup</a>
+                    <a class="analytics-route-link" th:href="@{/analytics/public-ingress}" data-ui-tooltip="Public ingress" aria-label="Public ingress">Ingress</a>
+                    <a class="analytics-route-link" th:href="@{/analytics/smtp-notifications}" data-ui-tooltip="SMTP / notifications" aria-label="SMTP / notifications">SMTP</a>
+                    <a class="analytics-route-link" th:href="@{/analytics/provider-health}" data-ui-tooltip="Provider health" aria-label="Provider health">Provider health</a>
+                    <a class="analytics-route-link" th:href="@{/analytics/provider-delivery}" data-ui-tooltip="Provider delivery" aria-label="Provider delivery">Delivery</a>
+                    <a class="analytics-route-link" th:href="@{/analytics/credential-rotation}" data-ui-tooltip="Token rotation" aria-label="Token rotation">Token rotation</a>
                 </div>
             </nav>
             <form class="analytics-export-form" method="post" th:action="@{/analytics/export}">
                 <input type="hidden" name="_csrf" th:value="${_csrf.token}">
-                <button class="btn btn-outline-secondary ui-icon-control analytics-export-action"
+                <button class="btn btn-outline-secondary ui-icon-control analytics-export-action ui-icon-button"
                         type="submit"
-                        title="Экспорт CSV"
-                        aria-label="Экспорт CSV">
-                    <i class="bi bi-download" aria-hidden="true"></i>
-                    <span class="visually-hidden">Экспорт CSV</span>
-                </button>
+                        aria-label="Экспорт CSV" data-ui-tooltip="Экспорт CSV"><i class="bi bi-download" aria-hidden="true"></i><span class="visually-hidden">Экспорт CSV</span></button>
             </form>
         </div>
     </div>
@@ -67,7 +63,7 @@
             </div>
             <div class="d-flex align-items-center gap-2">
                 <small class="text-muted" id="analyticsBotRuntimeUpdatedAt">Обновление...</small>
-                <button type="button" class="btn btn-sm btn-outline-primary ui-icon-control" id="analyticsBotRuntimeRefresh" title="Обновить runtime ботов" aria-label="Обновить runtime ботов"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i><span class="visually-hidden">Обновить</span></button>
+                <button type="button" class="btn btn-sm btn-outline-primary ui-icon-control ui-icon-button" id="analyticsBotRuntimeRefresh" aria-label="Обновить runtime ботов" data-ui-tooltip="Обновить runtime ботов"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i><span class="visually-hidden">Обновить</span></button>
             </div>
         </div>
         <div class="card-body">
@@ -113,18 +109,18 @@
             </div>
             <div class="d-flex flex-wrap align-items-center gap-2">
                 <small class="text-muted" id="analyticsIntegrationTransportUpdatedAt">Обновление...</small>
-                <button type="button" class="btn btn-sm btn-outline-secondary" id="analyticsIntegrationTransportReplayFailed">Replay failed inbound</button>
-                <button type="button" class="btn btn-sm btn-outline-secondary" id="analyticsIntegrationTransportRequeueFailed">Requeue failed publish</button>
-                <button type="button" class="btn btn-sm btn-outline-primary ui-icon-control" id="analyticsIntegrationTransportRefresh" title="Обновить транспорт интеграций" aria-label="Обновить транспорт интеграций"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i><span class="visually-hidden">Обновить</span></button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="analyticsIntegrationTransportReplayFailed">Повторить ошибочные входящие</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="analyticsIntegrationTransportRequeueFailed">Повторить ошибочные исходящие</button>
+                <button type="button" class="btn btn-sm btn-outline-primary ui-icon-control ui-icon-button" id="analyticsIntegrationTransportRefresh" aria-label="Обновить транспорт интеграций" data-ui-tooltip="Обновить транспорт интеграций"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i><span class="visually-hidden">Обновить</span></button>
             </div>
         </div>
         <div class="card-body">
             <div class="row g-3 mb-3">
-                <div class="col-6 col-lg-3 col-xxl-2"><div class="analytics-metric-card h-100"><div class="text-muted small">Inbound failed</div><div class="h5 mb-0 text-danger" data-transport-metric="inbound_failed">—</div></div></div>
-                <div class="col-6 col-lg-3 col-xxl-2"><div class="analytics-metric-card h-100"><div class="text-muted small">Inbound stale</div><div class="h5 mb-0 text-danger" data-transport-metric="inbound_stale">—</div></div></div>
-                <div class="col-6 col-lg-3 col-xxl-2"><div class="analytics-metric-card h-100"><div class="text-muted small">Outbound failed</div><div class="h5 mb-0 text-danger" data-transport-metric="outbound_failed">—</div></div></div>
-                <div class="col-6 col-lg-3 col-xxl-2"><div class="analytics-metric-card h-100"><div class="text-muted small">Outbound backlog</div><div class="h5 mb-0" data-transport-metric="outbound_backlog">—</div></div></div>
-                <div class="col-6 col-lg-3 col-xxl-2"><div class="analytics-metric-card h-100"><div class="text-muted small">Stale checkpoints</div><div class="h5 mb-0 text-warning" data-transport-metric="stale_checkpoints">—</div></div></div>
+                <div class="col-6 col-lg-3 col-xxl-2"><div class="analytics-metric-card h-100"><div class="text-muted small">Ошибки приёма</div><div class="h5 mb-0 text-danger" data-transport-metric="inbound_failed">—</div></div></div>
+                <div class="col-6 col-lg-3 col-xxl-2"><div class="analytics-metric-card h-100"><div class="text-muted small">Приём задержан</div><div class="h5 mb-0 text-danger" data-transport-metric="inbound_stale">—</div></div></div>
+                <div class="col-6 col-lg-3 col-xxl-2"><div class="analytics-metric-card h-100"><div class="text-muted small">Ошибки отправки</div><div class="h5 mb-0 text-danger" data-transport-metric="outbound_failed">—</div></div></div>
+                <div class="col-6 col-lg-3 col-xxl-2"><div class="analytics-metric-card h-100"><div class="text-muted small">Очередь отправки</div><div class="h5 mb-0" data-transport-metric="outbound_backlog">—</div></div></div>
+                <div class="col-6 col-lg-3 col-xxl-2"><div class="analytics-metric-card h-100"><div class="text-muted small">Задержанные позиции</div><div class="h5 mb-0 text-warning" data-transport-metric="stale_checkpoints">—</div></div></div>
                 <div class="col-6 col-lg-3 col-xxl-2"><div class="analytics-metric-card h-100"><div class="text-muted small">Manual ops 6h</div><div class="h5 mb-0" data-transport-metric="manual_operations">—</div></div></div>
                 <div class="col-6 col-lg-3 col-xxl-2"><div class="analytics-metric-card h-100"><div class="text-muted small">Unhealthy streak</div><div class="h5 mb-0" data-transport-metric="unhealthy_streak">—</div></div></div>
                 <div class="col-6 col-lg-3 col-xxl-2"><div class="analytics-metric-card h-100"><div class="text-muted small">Transport incidents</div><div class="h5 mb-0" data-transport-metric="transport_incidents">—</div></div></div>
@@ -316,7 +312,7 @@
                                 <th>Created</th>
                                 <th>Severity</th>
                                 <th>Backlog</th>
-                                <th>Stale checkpoints</th>
+                                <th>Задержанные позиции</th>
                                 <th>Manual ops</th>
                                 <th>Summary</th>
                             </tr>
@@ -455,11 +451,11 @@
 							   id="workspaceTelemetrySegment"
 							   placeholder="segment (напр. night/team-a)">
 
-						<button class="btn btn-sm btn-outline-secondary ui-icon-control" type="button" id="workspaceTelemetryResetWindow" title="Сбросить окно" aria-label="Сбросить окно"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i><span class="visually-hidden">Сбросить окно</span></button>
+						<button class="btn btn-sm btn-outline-secondary ui-icon-control" type="button" id="workspaceTelemetryResetWindow" aria-label="Сбросить окно" data-ui-tooltip="Сбросить окно"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i><span class="visually-hidden">Сбросить окно</span></button>
 
-						<button class="btn btn-sm btn-outline-primary ui-icon-control" type="button" id="workspaceTelemetryRefresh" title="Обновить guardrails" aria-label="Обновить guardrails"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i><span class="visually-hidden">Обновить</span></button>
+						<button class="btn btn-sm btn-outline-primary ui-icon-control ui-icon-button" type="button" id="workspaceTelemetryRefresh" aria-label="Обновить guardrails" data-ui-tooltip="Обновить guardrails"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i><span class="visually-hidden">Обновить</span></button>
 
-						<button class="btn btn-sm btn-outline-secondary ui-icon-control" type="button" id="workspaceTelemetryExportCsv" title="Экспортировать guardrails CSV" aria-label="Экспортировать guardrails CSV"><i class="bi bi-download" aria-hidden="true"></i><span class="visually-hidden">CSV guardrails</span></button>
+						<button class="btn btn-sm btn-outline-secondary ui-icon-control" type="button" id="workspaceTelemetryExportCsv" aria-label="Экспортировать guardrails CSV" data-ui-tooltip="Экспортировать guardrails CSV"><i class="bi bi-download" aria-hidden="true"></i><span class="visually-hidden">CSV guardrails</span></button>
 					</div>
 				</div>
                 <div class="card-body">
@@ -659,7 +655,7 @@
                                         <div class="small text-muted mt-2" id="workspaceTelemetryLegacyInventorySummary"></div>
                                         <div class="small text-muted mt-2" id="workspaceTelemetryLegacyQueueSummary"></div>
                                         <div class="d-flex align-items-center gap-2 mt-2">
-                                            <button type="button" class="btn btn-sm btn-outline-primary" id="workspaceTelemetryLegacySave">Сохранить inventory</button>
+                                            <button type="button" class="btn btn-sm btn-outline-primary ui-icon-button" id="workspaceTelemetryLegacySave" aria-label="Сохранить inventory" data-ui-tooltip="Сохранить inventory"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">Сохранить inventory</span></button>
                                             <small class="text-muted" id="workspaceTelemetryLegacyActionState"></small>
                                         </div>
 
@@ -708,7 +704,7 @@
             <input type="text" class="form-control form-control-sm" id="workspaceTelemetryLegacyUsageReviewNote" maxlength="500" placeholder="Почему legacy-open доля допустима / какой follow-up">
         </div>
         <div class="d-flex align-items-center gap-2 mt-2">
-            <button type="button" class="btn btn-sm btn-outline-primary" id="workspaceTelemetryLegacyUsageSave">Сохранить policy</button>
+            <button type="button" class="btn btn-sm btn-outline-primary ui-icon-button" id="workspaceTelemetryLegacyUsageSave" aria-label="Сохранить policy" data-ui-tooltip="Сохранить policy"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">Сохранить policy</span></button>
                                         </div>
                                         <div class="mt-2">
                                             <label for="workspaceTelemetryLegacyUsageAllowedReasons" class="form-label form-label-sm mb-1">Allowed manual-open reasons (CSV, optional)</label>
@@ -802,7 +798,7 @@
                                             </div>
                                         </div>
                                         <div class="d-flex align-items-center gap-2 mt-2">
-                                            <button type="button" class="btn btn-sm btn-outline-primary" id="workspaceTelemetryContextSave">Сохранить minimum profile</button>
+                                            <button type="button" class="btn btn-sm btn-outline-primary ui-icon-button" id="workspaceTelemetryContextSave" aria-label="Сохранить minimum profile" data-ui-tooltip="Сохранить minimum profile"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">Сохранить minimum profile</span></button>
                                             <small class="text-muted" id="workspaceTelemetryContextActionState"></small>
                                         </div>
                                     </div>
@@ -898,7 +894,7 @@
                                 </div>
                                 <div class="small text-muted mt-2" id="workspaceTelemetrySlaPolicyReviewMeta"></div>
                                 <div class="d-flex align-items-center gap-2 mt-2">
-                                    <button type="button" class="btn btn-sm btn-outline-primary" id="workspaceTelemetrySlaPolicySaveReview">Сохранить SLA review</button>
+                                    <button type="button" class="btn btn-sm btn-outline-primary ui-icon-button" id="workspaceTelemetrySlaPolicySaveReview" aria-label="Сохранить SLA review" data-ui-tooltip="Сохранить SLA review"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">Сохранить SLA review</span></button>
                                     <small class="text-muted" id="workspaceTelemetrySlaPolicyActionState"></small>
                                 </div>
 
@@ -1017,7 +1013,7 @@
                                     </div>
                                 </div>
                                 <div class="d-flex align-items-center gap-2 mt-2">
-                                    <button type="button" class="btn btn-sm btn-outline-primary" id="workspaceTelemetryMacroGovernanceSaveReview">Сохранить macro review</button>
+                                    <button type="button" class="btn btn-sm btn-outline-primary ui-icon-button" id="workspaceTelemetryMacroGovernanceSaveReview" aria-label="Сохранить macro review" data-ui-tooltip="Сохранить macro review"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">Сохранить macro review</span></button>
                                     <small class="text-muted" id="workspaceTelemetryMacroGovernanceActionState"></small>
                                 </div>
 
@@ -1062,7 +1058,7 @@
                                     </div>
                                 </div>
                                 <div class="d-flex align-items-center gap-2 mt-2">
-                                    <button type="button" class="btn btn-sm btn-outline-primary" id="workspaceTelemetryMacroExternalCatalogSavePolicy">Сохранить external catalog policy</button>
+                                    <button type="button" class="btn btn-sm btn-outline-primary ui-icon-button" id="workspaceTelemetryMacroExternalCatalogSavePolicy" aria-label="Сохранить external catalog policy" data-ui-tooltip="Сохранить external catalog policy"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">Сохранить external catalog policy</span></button>
                                     <small class="text-muted" id="workspaceTelemetryMacroExternalCatalogActionState"></small>
                                 </div>
 
@@ -1103,7 +1099,7 @@
                                     </div>
                                 </div>
                                 <div class="d-flex align-items-center gap-2 mt-2">
-                                    <button type="button" class="btn btn-sm btn-outline-primary" id="workspaceTelemetryMacroDeprecationSavePolicy">Сохранить deprecation policy</button>
+                                    <button type="button" class="btn btn-sm btn-outline-primary ui-icon-button" id="workspaceTelemetryMacroDeprecationSavePolicy" aria-label="Сохранить deprecation policy" data-ui-tooltip="Сохранить deprecation policy"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">Сохранить deprecation policy</span></button>
                                     <small class="text-muted" id="workspaceTelemetryMacroDeprecationActionState"></small>
                                 </div>
 

@@ -592,7 +592,7 @@
               draggable="true"
               data-column-drag-handle
               aria-label="Перетащить колонку ${meta.label}"
-              title="Перетащить"
+              data-ui-tooltip="Перетащить"
             >⋮⋮</button>
             <span class="dialog-column-option__position" data-column-position></span>
             <label class="dialog-column-option__visibility">
@@ -600,8 +600,8 @@
               <span class="dialog-column-option__label">${meta.label}</span>
             </label>
             <span class="dialog-column-option__actions" aria-label="Изменить позицию колонки">
-              <button type="button" class="dialog-column-option__move" data-column-move="-1" aria-label="Переместить ${meta.label} выше" title="Выше">↑</button>
-              <button type="button" class="dialog-column-option__move" data-column-move="1" aria-label="Переместить ${meta.label} ниже" title="Ниже">↓</button>
+              <button type="button" class="dialog-column-option__move" data-column-move="-1" aria-label="Переместить ${meta.label} выше" data-ui-tooltip="Выше">↑</button>
+              <button type="button" class="dialog-column-option__move" data-column-move="1" aria-label="Переместить ${meta.label} ниже" data-ui-tooltip="Ниже">↓</button>
             </span>
           </div>
         `;
@@ -874,7 +874,7 @@
         handle.setAttribute('aria-valuemin', String(DIALOG_COLUMN_WIDTHS_MIN[key] || 64));
         handle.setAttribute('aria-valuemax', String(DIALOG_COLUMN_WIDTHS_MAX));
         handle.setAttribute('aria-valuenow', String(Math.round(header.getBoundingClientRect().width)));
-        handle.title = 'Потяните, чтобы изменить ширину колонки';
+        handle.dataset.uiTooltip = 'Потяните, чтобы изменить ширину колонки';
         header.appendChild(handle);
 
         let drag = null;

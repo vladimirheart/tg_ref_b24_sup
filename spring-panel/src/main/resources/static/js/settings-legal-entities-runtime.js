@@ -148,11 +148,11 @@
       const primaryDisabled = isDeleted ? ' disabled' : '';
       let secondaryButton = '';
       if (isDraft) {
-        secondaryButton = '<button class="btn btn-outline-secondary btn-sm" type="button" data-legal-entity-action="cancel">Отмена</button>';
+        secondaryButton = '<button class="btn btn-outline-secondary btn-sm ui-icon-button" type="button" data-legal-entity-action="cancel" aria-label="Отмена" data-ui-tooltip="Отмена"><i class="bi bi-x-lg" aria-hidden="true"></i><span class="visually-hidden">Отмена</span></button>';
       } else if (isDeleted) {
         secondaryButton = '<button class="btn btn-outline-success btn-sm" type="button" data-legal-entity-action="restore">Восстановить</button>';
       } else {
-        secondaryButton = '<button class="btn btn-outline-danger btn-sm" type="button" data-legal-entity-action="delete">Удалить</button>';
+        secondaryButton = '<button class="btn btn-outline-danger btn-sm ui-icon-button" type="button" data-legal-entity-action="delete" aria-label="Удалить" data-ui-tooltip="Удалить"><i class="bi bi-trash" aria-hidden="true"></i><span class="visually-hidden">Удалить</span></button>';
       }
       const deletedHint = isDeleted
         ? '<div class="alert alert-warning small mt-3 mb-0">Запись помечена как удалённая. Восстановите её, чтобы вносить изменения.</div>'

@@ -13,7 +13,7 @@ body[data-ui-page] {
   --surface-selected: color-mix(in srgb, var(--foreground) 7%, var(--card));
   --surface-soft: var(--color-surface-soft);
   --ui-panel-bg: var(--surface-card);
-  --ui-panel-border: var(--color-border);
+  --ui-panel-border: color-mix(in srgb, var(--color-text-muted) 35%, var(--color-border));
   --ui-form-border: var(--input);
   --ui-form-focus-border: var(--ring);
   --radius-xs: 0.3rem;
@@ -108,9 +108,11 @@ body[data-ui-page] {
 
   .page-section-kicker { background: transparent; color: var(--color-text-muted); padding-inline: 0; }
 
-  .card { --bs-card-bg: var(--surface-card); --bs-card-color: var(--color-text); --bs-card-border-color: var(--color-border); }
+  .card { --bs-card-bg: var(--surface-card); --bs-card-color: var(--color-text); --bs-card-border-color: var(--ui-panel-border); --bs-card-border-radius: var(--ui-panel-radius); border-color: var(--ui-panel-border); }
 
-  .card-header, .card-footer { border-color: var(--color-border); background: transparent; }
+  .card-header, .card-footer { border-color: var(--ui-panel-border); background: transparent; }
+  .card-header { padding: .75rem 1rem; background: var(--surface-soft); }
+  .card-body { padding: var(--ui-panel-padding); }
 
   .btn, .form-control, .form-select, .input-group-text {
       min-height: 32px;
@@ -132,6 +134,15 @@ body[data-ui-page] {
     @media (pointer: coarse) { width: 44px; min-width: 44px; height: 44px; }
   }
 
+  .ui-filter-panel { padding: 1rem; margin-block: 1rem; border: 1px solid var(--ui-panel-border); border-radius: var(--ui-panel-radius); background: var(--surface-card); }
+  .ui-filter-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
+  .ui-filter-status { flex: 1 1 12rem; min-height: 1.4em; font-size: .85rem; color: var(--color-text-muted); }
+  .ui-pagination { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .75rem; }
+  .ui-pagination-controls { display: flex; align-items: center; gap: .5rem; }
+  .ui-pagination-info { color: var(--color-text-muted); font-size: .85rem; font-variant-numeric: tabular-nums; }
+  .ui-date-time { display: inline-flex; flex-direction: column; white-space: nowrap; line-height: 1.4; font-variant-numeric: tabular-nums; }
+  .ui-date-time > small { color: var(--color-text-muted); font-size: .85em; }
+
   .btn:disabled, .btn.disabled { opacity: 0.55; }
 
   .form-control, .form-select, .input-group-text {
@@ -143,6 +154,8 @@ body[data-ui-page] {
   .form-control::placeholder { color: var(--color-text-muted); opacity: 0.85; }
 
   .form-control:disabled, .form-select:disabled { background-color: var(--surface-soft); }
+  .form-select[multiple] option { padding: .25rem .4rem; border-radius: var(--control-radius); }
+  .form-select[multiple] option:checked { background: var(--surface-selected); color: var(--color-text); }
 
   .form-control:focus, .form-select:focus { border-color: var(--ring); }
 
@@ -293,7 +306,19 @@ body[data-ui-page] {
 
   .table thead th { color: var(--color-text-muted); font-weight: 500; text-transform: none; letter-spacing: 0; }
 
-  :is(.nav-tabs, .ops-tab-nav, .reports-tab-nav) .nav-link { font-weight: 500; }
+  :is(.nav-tabs, .ops-tab-nav, .reports-tab-nav) .nav-link,
+  .work-management-tab, .passport-workspace-tab {
+    min-height: 34px; padding: .5rem .85rem; border-radius: var(--control-radius);
+    font-size: .9375rem; font-weight: 500; line-height: 1.4;
+  }
+  .ui-tabs { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem; padding-bottom: .35rem; border-bottom: 1px solid var(--color-border); }
+  .ui-tabs :is(.nav-link, .work-management-tab, .passport-workspace-tab) {
+    display: inline-flex; align-items: center; justify-content: center; gap: .4rem;
+    border: 1px solid transparent; background: transparent; color: var(--color-text-muted); text-decoration: none; box-shadow: none;
+  }
+  .ui-tabs :is(.nav-link, .work-management-tab, .passport-workspace-tab):hover { background: var(--surface-interactive); color: var(--color-text); }
+  .ui-tabs :is(.nav-link, .work-management-tab, .passport-workspace-tab):is(.active, [aria-selected='true']) { background: var(--surface-selected); color: var(--primary); border-color: transparent; }
+  @media (pointer: coarse) { .ui-tabs :is(.nav-link, .work-management-tab, .passport-workspace-tab) { min-height: 44px; } }
 
   :is(.modal-content, .dropdown-menu) { background: var(--popover); color: var(--popover-foreground); border-color: var(--color-border); }
 

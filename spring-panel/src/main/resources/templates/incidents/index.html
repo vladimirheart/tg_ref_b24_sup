@@ -36,7 +36,7 @@
         <h1 class="page-title mb-0">Инциденты</h1>
     </div>
 
-    <ul class="nav nav-tabs" id="incidentWorkbenchTabs" role="tablist">
+    <ul class="nav nav-tabs ui-tabs" id="incidentWorkbenchTabs" role="tablist">
         <li class="nav-item" role="presentation">
             <button class="nav-link active" id="incidentWorkbenchIncidentsTab" data-bs-toggle="tab" data-bs-target="#incidentWorkbenchIncidentsPane" type="button" role="tab" aria-controls="incidentWorkbenchIncidentsPane" aria-selected="true">Инциденты</button>
         </li>
@@ -150,10 +150,8 @@
 						</select>
 
 						<button type="button"
-								class="btn btn-sm btn-primary"
-								id="incidentWorkbenchApplyFilters">
-							Применить
-						</button>
+								class="btn btn-sm btn-primary ui-icon-button"
+								id="incidentWorkbenchApplyFilters" aria-label="Применить" data-ui-tooltip="Применить"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">Применить</span></button>
 					</div>
                 </div>
             </div>
@@ -228,10 +226,8 @@
 					</span>
 
 					<button type="button"
-							class="btn btn-sm btn-outline-secondary"
-							id="transportWorkbenchRefresh">
-						Обновить
-					</button>
+							class="btn btn-sm btn-outline-secondary ui-icon-button"
+							id="transportWorkbenchRefresh" aria-label="Обновить" data-ui-tooltip="Обновить"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i><span class="visually-hidden">Обновить</span></button>
 				</div>
                 <div class="card-body">
                     <div class="incident-filter-grid mb-3">
@@ -240,11 +236,11 @@
 						   id="transportWorkbenchTicketId"
 						   placeholder="Ticket id для targeted replay/requeue"
 						   aria-label="Ticket ID для targeted transport replay или requeue">
-                        <button type="button" class="btn btn-sm btn-outline-dark" id="transportWorkbenchInspectTicket">Inspect ticket transport</button>
-                        <button type="button" class="btn btn-sm btn-outline-primary" id="transportWorkbenchReplayTicket">Replay inbound by ticket</button>
-                        <button type="button" class="btn btn-sm btn-outline-primary" id="transportWorkbenchRequeueTicket">Requeue outbound by ticket</button>
-                        <button type="button" class="btn btn-sm btn-outline-secondary" id="transportWorkbenchReplayFailed">Replay failed inbound batch</button>
-                        <button type="button" class="btn btn-sm btn-outline-secondary" id="transportWorkbenchRequeueFailed">Requeue failed outbound batch</button>
+                        <button type="button" class="btn btn-sm btn-outline-dark" id="transportWorkbenchInspectTicket">Проверить доставку обращения</button>
+                        <button type="button" class="btn btn-sm btn-outline-primary" id="transportWorkbenchReplayTicket">Повторить приём сообщений обращения</button>
+                        <button type="button" class="btn btn-sm btn-outline-primary" id="transportWorkbenchRequeueTicket">Повторить отправку сообщений обращения</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="transportWorkbenchReplayFailed">Повторить ошибочные входящие</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="transportWorkbenchRequeueFailed">Повторить ошибочные исходящие</button>
                     </div>
 
                     <div class="incident-kpi-grid mb-3">
@@ -290,7 +286,7 @@
                     <section class="card mb-3">
                         <div class="card-header"><strong>Targeted ticket debug</strong></div>
                         <div class="card-body transport-log-list" id="transportWorkbenchTicketDebug">
-                            <div class="text-muted">Укажите ticket id и нажмите <em>Inspect ticket transport</em>.</div>
+                            <div class="text-muted">Укажите ticket id и нажмите <em>Проверить доставку обращения</em>.</div>
                         </div>
                     </section>
 
@@ -411,7 +407,7 @@
 							   placeholder="Выберите наблюдателей"
 							   aria-label="Выберите наблюдателей"></textarea></div>
 					</div></div>
-  <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Отмена</button><button type="button" class="btn btn-primary" id="incidentWorkbenchCreate">Создать инцидент</button></div>
+  <div class="modal-footer"><button type="button" class="btn btn-outline-secondary ui-icon-button" data-bs-dismiss="modal" aria-label="Отмена" data-ui-tooltip="Отмена"><i class="bi bi-x-lg" aria-hidden="true"></i><span class="visually-hidden">Отмена</span></button><button type="button" class="btn btn-primary" id="incidentWorkbenchCreate">Создать инцидент</button></div>
  </form></div>
 </div>
 <div class="modal fade" id="incidentExternalObjectsModal" tabindex="-1" aria-labelledby="incidentExternalObjectsLabel" aria-hidden="true">
@@ -423,7 +419,7 @@
    <input type="search" class="form-control form-control-sm" id="incidentExternalSearch" maxlength="200" autocomplete="off">
    <div class="form-text" id="incidentExternalStatus" role="status" aria-live="polite"></div>
    <div class="incident-object-catalog my-3" id="incidentExternalList"></div>
-   <button type="button" class="btn btn-sm btn-outline-primary" id="incidentExternalAdd" hidden>Добавить внешний объект</button>
+   <button type="button" class="btn btn-sm btn-outline-primary ui-icon-button" id="incidentExternalAdd" hidden aria-label="Добавить внешний объект" data-ui-tooltip="Добавить внешний объект"><i class="bi bi-plus-lg" aria-hidden="true"></i><span class="visually-hidden">Добавить внешний объект</span></button>
    <form id="incidentExternalForm" class="mt-3" hidden>
     <div class="incident-field mb-3"><label for="incidentExternalName">Название *</label><input class="form-control form-control-sm" id="incidentExternalName" required maxlength="200"></div>
     <div class="incident-field mb-3"><label for="incidentExternalNumber">Внешний номер</label><input class="form-control form-control-sm" id="incidentExternalNumber" maxlength="200"></div>
@@ -431,20 +427,20 @@
     <div class="incident-field mb-3"><label for="incidentExternalDescription">Описание</label><textarea class="form-control form-control-sm" id="incidentExternalDescription" maxlength="5000" rows="3"></textarea></div>
     <p class="form-text">Объект сохраняется в справочнике независимо от создания инцидента.</p>
     <div id="incidentExternalError" class="text-danger small mb-2" role="alert"></div>
-    <button type="submit" class="btn btn-sm btn-primary">Сохранить объект</button>
+    <button type="submit" class="btn btn-sm btn-primary ui-icon-button" aria-label="Сохранить объект" data-ui-tooltip="Сохранить объект"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">Сохранить объект</span></button>
    </form>
   </div>
-  <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" id="incidentExternalClose" data-bs-dismiss="modal">Закрыть</button></div>
+  <div class="modal-footer"><button type="button" class="btn btn-outline-secondary ui-icon-button" id="incidentExternalClose" data-bs-dismiss="modal" aria-label="Закрыть" data-ui-tooltip="Закрыть"><i class="bi bi-x-lg" aria-hidden="true"></i><span class="visually-hidden">Закрыть</span></button></div>
  </div></div>
 </div>
 <div class="modal fade" id="incidentResolutionModal" tabindex="-1" aria-labelledby="incidentResolutionLabel" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><form class="modal-content" id="incidentResolutionForm">
 <div class="modal-header"><h2 class="modal-title fs-5" id="incidentResolutionLabel">Решение инцидента</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Отмена"></button></div>
 <div class="modal-body"><p id="incidentResolutionContext"></p><label class="form-label" for="incidentResolutionComment">Что конкретно сделано *</label><textarea class="form-control" id="incidentResolutionComment" required maxlength="5000" rows="4" placeholder="Опишите выполненные действия и результат"></textarea><p class="form-text">Комментарий сохранится в хронологии вместе со сменой статуса.</p></div>
-<div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Отмена</button><button class="btn btn-primary" type="submit">Подтвердить</button></div></form></div></div>
+<div class="modal-footer"><button type="button" class="btn btn-outline-secondary ui-icon-button" data-bs-dismiss="modal" aria-label="Отмена" data-ui-tooltip="Отмена"><i class="bi bi-x-lg" aria-hidden="true"></i><span class="visually-hidden">Отмена</span></button><button class="btn btn-primary" type="submit">Подтвердить</button></div></form></div></div>
 <div class="modal fade" id="incidentMonitoringModal" tabindex="-1" aria-labelledby="incidentMonitoringLabel" aria-hidden="true"><div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable"><div class="modal-content">
 <div class="modal-header"><h2 class="modal-title fs-5" id="incidentMonitoringLabel">Направления мониторинга</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button></div>
 <div class="modal-body"><p class="text-muted small">Пауза останавливает проверки направления, новые инциденты и повторы. История сохраняется. Запуск ботов и доставка рабочих сообщений не останавливаются.</p><div id="incidentMonitoringStatus" role="status"></div><div class="incident-monitoring-list" id="incidentMonitoringList"></div></div>
-<div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">Закрыть</button></div></div></div></div>
+<div class="modal-footer"><button class="btn btn-outline-secondary ui-icon-button" type="button" data-bs-dismiss="modal" aria-label="Закрыть" data-ui-tooltip="Закрыть"><i class="bi bi-x-lg" aria-hidden="true"></i><span class="visually-hidden">Закрыть</span></button></div></div></div></div>
 <script src="/vendor/bootstrap/5.3.3/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
 <script th:src="@{/js/incident-notifications.js(v='20261023-neutral-ops-r11')}"></script>
 <script th:src="@{/js/incident-workbench-ui.js(v='20261027-incidents-r186')}"></script>

@@ -24,7 +24,6 @@
       th:href="@{/favicon-180x180.png?v=2}">
     <th:block th:replace="~{fragments/ui-head :: uiHead}"></th:block>
     <link rel="stylesheet" href="/vendor/bootstrap/5.3.3/bootstrap.min.css" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
-    <link rel="stylesheet" href="/vendor/bootstrap-icons/1.10.5/bootstrap-icons.css">
     <link rel="stylesheet" th:href="@{/css/style.css(v='20261210-wide-363')}">
     <script src="/js/dialog-embedded-runtime.js?v=20261210-polish-366"></script>
     <link rel="stylesheet" th:href="@{/css/app.css(v='20261211-verified-381')}">
@@ -74,7 +73,7 @@
 				   class="form-control form-control-sm dialog-toolbar-search flex-grow-1"
 				   placeholder="Поиск по обращению, клиенту или каналу"
 				   aria-label="Поиск по обращениям, клиентам и каналам">
-                <button class="btn btn-outline-primary btn-sm" id="dialogFiltersBtn" type="button" data-bs-toggle="modal" data-bs-target="#dialogFiltersModal">Фильтры</button>
+                <button class="btn btn-outline-primary btn-sm ui-icon-button" id="dialogFiltersBtn" type="button" data-bs-toggle="modal" data-bs-target="#dialogFiltersModal" aria-label="Фильтры" data-ui-tooltip="Фильтры"><i class="bi bi-funnel" aria-hidden="true"></i><span class="visually-hidden">Фильтры</span></button>
                 <button class="btn btn-outline-secondary btn-sm" id="dialogColumnsBtn" type="button" data-bs-toggle="modal" data-bs-target="#dialogColumnsModal">Колонки</button>
                 <a class="btn btn-ai-soft btn-sm" href="/ai-ops">AI Ops</a>
                 <a class="btn btn-outline-primary btn-sm" th:if="${businessSelectorAvailable}" th:href="@{/business-dialogs}">Обращения по бизнесам</a>
@@ -171,7 +170,7 @@
                         <span class="small text-muted" id="workspaceNavState">Очередь не определена</span>
                         <button class="btn btn-sm btn-outline-success" id="workspaceAssignBtn" type="button">Назначить мне</button>
                         <button class="btn btn-sm btn-outline-warning" id="workspaceSnoozeBtn" type="button">Отложить на 1ч</button>
-                        <button class="btn btn-sm btn-outline-danger" id="workspaceResolveBtn" type="button">Закрыть</button>
+                        <button class="btn btn-sm btn-outline-danger ui-icon-button" id="workspaceResolveBtn" type="button" aria-label="Закрыть" data-ui-tooltip="Закрыть"><i class="bi bi-x-lg" aria-hidden="true"></i><span class="visually-hidden">Закрыть</span></button>
                         <button class="btn btn-sm btn-outline-secondary d-none" id="workspaceReopenBtn" type="button">Переоткрыть</button>
                         <a class="btn btn-sm btn-outline-secondary" id="workspaceCreateTaskBtn" th:href="@{/tasks(create=1)}">Задача</a>
                         <button class="btn btn-sm btn-outline-primary" id="workspaceAiIncidentExport" type="button">Экспорт инцидента</button>
@@ -193,7 +192,7 @@
                                 <button class="btn btn-sm btn-outline-secondary" id="workspaceMessagesLoadMore" type="button">Загрузить ещё</button>
                             </div>
                             <div id="workspaceMessagesError" class="d-none alert alert-warning py-2 px-3 mt-2 mb-0 small">
-                                Не удалось загрузить сообщения. <button class="btn btn-link btn-sm p-0" id="workspaceMessagesRetry" type="button">Повторить</button>
+                                Не удалось загрузить сообщения. <button class="btn btn-link btn-sm p-0 ui-icon-button" id="workspaceMessagesRetry" type="button" aria-label="Повторить" data-ui-tooltip="Повторить"><i class="bi bi-arrow-repeat" aria-hidden="true"></i><span class="visually-hidden">Повторить</span></button>
                             </div>
                         </div>
                         <div class="workspace-panel-block" id="workspaceComposerBlock">
@@ -229,7 +228,7 @@
                             <div class="workspace-ai-panel small mb-2" id="workspaceAiSuggestionsSection">
                                 <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap">
                                     <div class="fw-semibold">AI-подсказки ответа</div>
-                                    <button class="btn btn-sm btn-outline-secondary" id="workspaceAiSuggestionsRefresh" type="button">Обновить</button>
+                                    <button class="btn btn-sm btn-outline-secondary ui-icon-button" id="workspaceAiSuggestionsRefresh" type="button" aria-label="Обновить" data-ui-tooltip="Обновить"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i><span class="visually-hidden">Обновить</span></button>
                                 </div>
                                 <div class="d-flex flex-wrap gap-2 mt-2">
                                     <button class="btn btn-sm btn-outline-danger" id="workspaceAiDisableForDialog" type="button">Отключить AI для диалога</button>
@@ -279,7 +278,7 @@
                                         aria-controls="workspaceEmojiPanel">
                                     Emoji
                                 </button>
-                                <button class="btn btn-sm btn-outline-secondary" id="workspaceComposerSaveDraft" type="button">Сохранить черновик (Ctrl/Cmd/Alt+S)</button>
+                                <button class="btn btn-sm btn-outline-secondary ui-icon-button" id="workspaceComposerSaveDraft" type="button" aria-label="Сохранить черновик (Ctrl/Cmd/Alt+S)" data-ui-tooltip="Сохранить черновик (Ctrl/Cmd/Alt+S)"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">Сохранить черновик (Ctrl/Cmd/Alt+S)</span></button>
                                 <span class="small text-muted"
 									  id="workspaceComposerDraftState"
 									  role="status"
@@ -358,7 +357,7 @@
                                 <div id="workspaceClientContent" class="d-none"></div>
                                 <div id="workspaceClientError" class="d-none alert alert-warning py-2 px-3 mt-2 mb-0 small">
                                     Не удалось загрузить данные клиента.
-                                    <button class="btn btn-link btn-sm p-0" id="workspaceClientRetry" type="button">Повторить</button>
+                                    <button class="btn btn-link btn-sm p-0 ui-icon-button" id="workspaceClientRetry" type="button" aria-label="Повторить" data-ui-tooltip="Повторить"><i class="bi bi-arrow-repeat" aria-hidden="true"></i><span class="visually-hidden">Повторить</span></button>
                                 </div>
                             </section>
                             <section class="workspace-tab-panel d-none"
@@ -372,7 +371,7 @@
                                 <div id="workspaceSlaContent" class="d-none"></div>
                                 <div id="workspaceSlaError" class="d-none alert alert-warning py-2 px-3 mt-2 mb-0 small">
                                     Не удалось загрузить SLA-данные.
-                                    <button class="btn btn-link btn-sm p-0" id="workspaceSlaRetry" type="button">Повторить</button>
+                                    <button class="btn btn-link btn-sm p-0 ui-icon-button" id="workspaceSlaRetry" type="button" aria-label="Повторить" data-ui-tooltip="Повторить"><i class="bi bi-arrow-repeat" aria-hidden="true"></i><span class="visually-hidden">Повторить</span></button>
                                 </div>
                             </section>
                             <section class="workspace-tab-panel d-none"
@@ -386,7 +385,7 @@
                                 <div id="workspaceRelatedEventsContent" class="d-none"></div>
                                 <div id="workspaceRelatedEventsError" class="d-none alert alert-warning py-2 px-3 mt-2 mb-0 small">
                                     Не удалось загрузить события.
-                                    <button class="btn btn-link btn-sm p-0" id="workspaceRelatedEventsRetry" type="button">Повторить</button>
+                                    <button class="btn btn-link btn-sm p-0 ui-icon-button" id="workspaceRelatedEventsRetry" type="button" aria-label="Повторить" data-ui-tooltip="Повторить"><i class="bi bi-arrow-repeat" aria-hidden="true"></i><span class="visually-hidden">Повторить</span></button>
                                 </div>
                             </section>
                             <section class="workspace-tab-panel d-none"
@@ -400,7 +399,7 @@
                                 <div id="workspaceHistoryContent" class="d-none"></div>
                                 <div id="workspaceHistoryError" class="d-none alert alert-warning py-2 px-3 mt-2 mb-0 small">
                                     Не удалось загрузить историю.
-                                    <button class="btn btn-link btn-sm p-0" id="workspaceHistoryRetry" type="button">Повторить</button>
+                                    <button class="btn btn-link btn-sm p-0 ui-icon-button" id="workspaceHistoryRetry" type="button" aria-label="Повторить" data-ui-tooltip="Повторить"><i class="bi bi-arrow-repeat" aria-hidden="true"></i><span class="visually-hidden">Повторить</span></button>
                                 </div>
                             </section>
                         </div>
@@ -495,15 +494,13 @@
                                 <a th:href="@{/dialogs(ticketId=${dialog.ticketId},channelId=${dialog.channelId()})}"
                                    class="dialog-open-btn dialog-open-icon"
                                    th:data-ticket-id="${dialog.ticketId}"
-                                   aria-label="Открыть диалог"
-                                   title="Открыть диалог"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></a>
+                                   aria-label="Открыть диалог" data-ui-tooltip="Открыть диалог"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></a>
                                 <div th:unless="${dialog.businessScope}" class="dialog-actions-dropdown" data-dialog-actions>
                                     <button type="button"
                                             class="btn btn-sm btn-outline-secondary dialog-actions-toggle"
                                             data-dialog-actions-toggle
                                             aria-expanded="false"
-                                            aria-label="Действия"
-                                            title="Действия">⋯</button>
+                                            aria-label="Действия" data-ui-tooltip="Действия">⋯</button>
                                     <div class="dialog-actions-menu" data-dialog-actions-menu>
                                     <button type="button" class="btn btn-sm btn-outline-success dialog-take-btn"
                                             th:data-ticket-id="${dialog.ticketId}"
@@ -511,9 +508,9 @@
                                     <button type="button" class="btn btn-sm btn-outline-warning dialog-snooze-btn"
                                             th:data-ticket-id="${dialog.ticketId}"
                                             th:classappend="${dialog.statusKey() == 'closed' or dialog.statusKey() == 'auto_closed'} ? ' d-none' : ''">Отложить 1ч</button>
-                                    <button type="button" class="btn btn-sm btn-outline-danger dialog-close-btn"
+                                    <button type="button" class="btn btn-sm btn-outline-danger dialog-close-btn ui-icon-button"
                                             th:data-ticket-id="${dialog.ticketId}"
-                                            th:classappend="${dialog.statusKey() == 'closed' or dialog.statusKey() == 'auto_closed'} ? ' d-none' : ''">Закрыть</button>
+                                            th:classappend="${dialog.statusKey() == 'closed' or dialog.statusKey() == 'auto_closed'} ? ' d-none' : ''" aria-label="Закрыть" data-ui-tooltip="Закрыть"><i class="bi bi-x-lg" aria-hidden="true"></i><span class="visually-hidden">Закрыть</span></button>
                                     <a th:href="@{/tasks(create=1,ticketId=${dialog.ticketId},requestNumber=${dialog.requestNumber()},client=${dialog.displayClientName()})}" class="btn btn-sm btn-outline-secondary dialog-task-btn"
                                        th:data-ticket-id="${dialog.ticketId}"
                                        th:data-client="${dialog.displayClientName()}">Задача</a>
@@ -641,8 +638,8 @@
                 </form>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-outline-secondary" id="dialogFiltersReset">Сбросить</button>
-                <button type="button" class="btn btn-primary" id="dialogFiltersApply">Применить</button>
+                <button type="button" class="btn btn-outline-secondary ui-icon-button" id="dialogFiltersReset" aria-label="Сбросить" data-ui-tooltip="Сбросить"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i><span class="visually-hidden">Сбросить</span></button>
+                <button type="button" class="btn btn-primary ui-icon-button" id="dialogFiltersApply" aria-label="Применить" data-ui-tooltip="Применить"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">Применить</span></button>
             </div>
         </div>
     </div>
@@ -661,7 +658,7 @@
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-outline-secondary" id="dialogColumnsReset">По умолчанию</button>
-                <button type="button" class="btn btn-primary" id="dialogColumnsApply">Применить</button>
+                <button type="button" class="btn btn-primary ui-icon-button" id="dialogColumnsApply" aria-label="Применить" data-ui-tooltip="Применить"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">Применить</span></button>
             </div>
         </div>
     </div>
@@ -700,21 +697,21 @@
                 </div>
                 <div class="dialog-details-header-business" id="dialogDetailsBusiness" aria-label="Бизнес">—</div>
                 <div class="dialog-details-header-actions">
-                    <button type="button" class="btn btn-outline-success btn-sm d-none dialog-details-action-icon" id="dialogDetailsTakeBtn" aria-label="Взять себе" title="Взять диалог себе" data-dialog-tooltip="Взять диалог себе"><i class="bi bi-person-check" aria-hidden="true"></i></button>
+                    <button type="button" class="btn btn-outline-success btn-sm d-none dialog-details-action-icon" id="dialogDetailsTakeBtn" aria-label="Взять себе" data-dialog-tooltip="Взять диалог себе" data-ui-tooltip="Взять диалог себе"><i class="bi bi-person-check" aria-hidden="true"></i></button>
                     <div class="dialog-details-header-participants d-none" id="dialogDetailsParticipantsSection">
                         <span class="visually-hidden" id="dialogDetailsParticipantsState">Дополнительные участники не подключены.</span>
                         <div class="dialog-details-participants-list" id="dialogDetailsParticipantsList"></div>
                     </div>
-                    <button type="button" class="btn btn-outline-secondary btn-sm dialog-details-action-icon" id="dialogDetailsLocationBusinessBtn" aria-label="Выбрать бизнес" title="Выбрать бизнес" data-dialog-tooltip="Выбрать бизнес"><i class="bi bi-building" aria-hidden="true"></i></button>
-                    <button type="button" class="btn btn-outline-secondary btn-sm dialog-details-action-icon" id="dialogDetailsParticipantsBtn" aria-label="Участники" title="Участники диалога" data-dialog-tooltip="Участники диалога"><i class="bi bi-people" aria-hidden="true"></i></button>
-                    <button type="button" class="btn btn-outline-primary btn-sm dialog-details-action-icon" id="dialogDetailsReassignBtn" aria-label="Передать" title="Передать диалог" data-dialog-tooltip="Передать диалог"><i class="bi bi-arrow-left-right" aria-hidden="true"></i></button>
-                    <a class="btn btn-outline-secondary btn-sm dialog-details-action-icon" id="dialogDetailsCreateTask" aria-label="Создать задачу" title="Создать задачу" data-dialog-tooltip="Создать задачу" th:href="@{/tasks(create=1)}"><i class="bi bi-check2-square" aria-hidden="true"></i></a>
+                    <button type="button" class="btn btn-outline-secondary btn-sm dialog-details-action-icon" id="dialogDetailsLocationBusinessBtn" aria-label="Выбрать бизнес" data-dialog-tooltip="Выбрать бизнес" data-ui-tooltip="Выбрать бизнес"><i class="bi bi-building" aria-hidden="true"></i></button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm dialog-details-action-icon" id="dialogDetailsParticipantsBtn" aria-label="Участники" data-dialog-tooltip="Участники диалога" data-ui-tooltip="Участники диалога"><i class="bi bi-people" aria-hidden="true"></i></button>
+                    <button type="button" class="btn btn-outline-primary btn-sm dialog-details-action-icon" id="dialogDetailsReassignBtn" aria-label="Передать" data-dialog-tooltip="Передать диалог" data-ui-tooltip="Передать диалог"><i class="bi bi-arrow-left-right" aria-hidden="true"></i></button>
+                    <a class="btn btn-outline-secondary btn-sm dialog-details-action-icon" id="dialogDetailsCreateTask" aria-label="Создать задачу" data-dialog-tooltip="Создать задачу" th:href="@{/tasks(create=1)}" data-ui-tooltip="Создать задачу"><i class="bi bi-check2-square" aria-hidden="true"></i></a>
                     <div class="dialog-details-resolution-stack">
                         <div class="dialog-details-resolution-actions">
-                            <button type="button" class="btn btn-outline-danger btn-sm dialog-details-action-icon" id="dialogDetailsSpam" aria-label="Спам" title="Пометить как спам" data-dialog-tooltip="Пометить как спам"><i class="bi bi-shield-exclamation" aria-hidden="true"></i></button>
-                            <button type="button" class="btn btn-outline-secondary btn-sm dialog-details-action-icon" id="dialogDetailsCategoriesBtn" aria-label="Категории" title="Категории диалога" data-dialog-tooltip="Категории диалога"><i class="bi bi-tags" aria-hidden="true"></i></button>
-                            <button type="button" class="btn btn-outline-success btn-sm dialog-details-action-icon" id="dialogDetailsResolve" aria-label="Закрыть" title="Закрыть диалог" data-dialog-tooltip="Закрыть диалог"><i class="bi bi-check-circle" aria-hidden="true"></i></button>
-                            <button type="button" class="btn btn-outline-warning btn-sm d-none dialog-details-action-icon" id="dialogDetailsReopen" aria-label="Переоткрыть" title="Переоткрыть диалог" data-dialog-tooltip="Переоткрыть диалог"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i></button>
+                            <button type="button" class="btn btn-outline-danger btn-sm dialog-details-action-icon" id="dialogDetailsSpam" aria-label="Спам" data-dialog-tooltip="Пометить как спам" data-ui-tooltip="Пометить как спам"><i class="bi bi-shield-exclamation" aria-hidden="true"></i></button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm dialog-details-action-icon" id="dialogDetailsCategoriesBtn" aria-label="Категории" data-dialog-tooltip="Категории диалога" data-ui-tooltip="Категории диалога"><i class="bi bi-tags" aria-hidden="true"></i></button>
+                            <button type="button" class="btn btn-outline-success btn-sm dialog-details-action-icon" id="dialogDetailsResolve" aria-label="Закрыть" data-dialog-tooltip="Закрыть диалог" data-ui-tooltip="Закрыть диалог"><i class="bi bi-check-circle" aria-hidden="true"></i></button>
+                            <button type="button" class="btn btn-outline-warning btn-sm d-none dialog-details-action-icon" id="dialogDetailsReopen" aria-label="Переоткрыть" data-dialog-tooltip="Переоткрыть диалог" data-ui-tooltip="Переоткрыть диалог"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i></button>
                         </div>
                         <div class="dialog-font-control-popover">
                             <button
@@ -724,9 +721,8 @@
                                 aria-label="Размер текста"
                                 aria-controls="dialogFontSizePanel"
                                 aria-expanded="false"
-                                title="Размер текста"
                                 data-dialog-tooltip="Размер текста"
-                            >
+                             data-ui-tooltip="Размер текста">
                                 <i class="bi bi-fonts" aria-hidden="true"></i>
                             </button>
                             <div
@@ -767,7 +763,7 @@
                                         <span class="dialog-details-disclosure-caret" aria-hidden="true">▾</span>
                                     </summary>
                                     <div class="pt-2">
-                                        <button class="btn btn-sm btn-outline-primary mb-2" type="button" id="dialogDetailsCreateNote"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Новая заметка</button>
+                                        <button class="btn btn-sm btn-outline-primary mb-2 ui-icon-button" type="button" id="dialogDetailsCreateNote" aria-label="Новая заметка" data-ui-tooltip="Новая заметка"><i class="bi bi-plus-lg" aria-hidden="true"></i><span class="visually-hidden">Новая заметка</span></button>
                                         <label class="visually-hidden" for="dialogDetailsNotesSearch">Поиск в заметках</label>
                                         <input class="form-control form-control-sm mb-2" type="search" id="dialogDetailsNotesSearch" placeholder="Поиск по названию и тексту…" autocomplete="off">
                                         <div class="small text-muted" id="dialogDetailsNotesState" role="status" aria-live="polite">Загрузка заметок…</div>
@@ -795,7 +791,7 @@
                                 <div class="dialog-details-section">
                                     <div class="d-flex align-items-center justify-content-between mb-2">
                                         <div class="fw-semibold">AI-помощник</div>
-                                        <button class="btn btn-sm btn-outline-secondary" id="dialogDetailsAiRefresh" type="button">Обновить</button>
+                                        <button class="btn btn-sm btn-outline-secondary ui-icon-button" id="dialogDetailsAiRefresh" type="button" aria-label="Обновить" data-ui-tooltip="Обновить"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i><span class="visually-hidden">Обновить</span></button>
                                     </div>
                                     <div class="small text-muted"
 										 id="dialogDetailsAiState"
@@ -1063,7 +1059,7 @@
                         <label class="form-label form-label-sm" for="dialogParticipantsSelect">Добавить пользователя панели</label>
                         <select class="form-select form-select-sm" id="dialogParticipantsSelect" aria-label="Выбор пользователя для подключения к диалогу"></select>
                         <div class="form-text small" id="dialogParticipantsSelectHint">Ответственный не отображается в списке: он уже подключён к диалогу автоматически.</div>
-                        <button type="button" class="btn btn-primary btn-sm mt-3" id="dialogParticipantsAddBtn">Добавить к диалогу</button>
+                        <button type="button" class="btn btn-primary btn-sm mt-3 ui-icon-button" id="dialogParticipantsAddBtn" aria-label="Добавить к диалогу" data-ui-tooltip="Добавить к диалогу"><i class="bi bi-plus-lg" aria-hidden="true"></i><span class="visually-hidden">Добавить к диалогу</span></button>
                     </div>
                     <div class="col-12 col-lg-7">
                         <div class="fw-semibold small mb-2">Подключённые пользователи</div>
@@ -1073,8 +1069,8 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-outline-secondary" data-dialog-participants-refresh>Обновить</button>
-                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Закрыть</button>
+                <button type="button" class="btn btn-outline-secondary ui-icon-button" data-dialog-participants-refresh aria-label="Обновить" data-ui-tooltip="Обновить"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i><span class="visually-hidden">Обновить</span></button>
+                <button type="button" class="btn btn-outline-secondary ui-icon-button" data-bs-dismiss="modal" aria-label="Закрыть" data-ui-tooltip="Закрыть"><i class="bi bi-x-lg" aria-hidden="true"></i><span class="visually-hidden">Закрыть</span></button>
             </div>
         </div>
     </div>
@@ -1100,7 +1096,7 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Отмена</button>
+                <button type="button" class="btn btn-outline-secondary ui-icon-button" data-bs-dismiss="modal" aria-label="Отмена" data-ui-tooltip="Отмена"><i class="bi bi-x-lg" aria-hidden="true"></i><span class="visually-hidden">Отмена</span></button>
                 <button type="button" class="btn btn-primary" id="dialogReassignSubmit">Передать диалог</button>
             </div>
         </div>
@@ -1114,8 +1110,7 @@
                 class="btn-close dialog-media-preview-close"
                 data-bs-dismiss="modal"
                 aria-label="Закрыть"
-                title="Закрыть"
-            ></button>
+             data-ui-tooltip="Закрыть"></button>
             <div class="modal-body dialog-media-preview-stage">
                 <video class="w-100 d-none" id="dialogMediaPreviewVideo" controls></video>
                 <img class="w-100 d-none dialog-media-preview-image" id="dialogMediaPreviewImage" alt="Просмотр изображения">
@@ -1127,15 +1122,13 @@
                         type="button"
                         id="dialogMediaZoomOut"
                         aria-label="Уменьшить"
-                        title="Уменьшить"
-                    ><i class="bi bi-zoom-out" aria-hidden="true"></i></button>
+                     data-ui-tooltip="Уменьшить"><i class="bi bi-zoom-out" aria-hidden="true"></i></button>
                     <button
                         class="btn btn-outline-secondary"
                         type="button"
                         id="dialogMediaZoomIn"
                         aria-label="Увеличить"
-                        title="Увеличить"
-                    ><i class="bi bi-zoom-in" aria-hidden="true"></i></button>
+                     data-ui-tooltip="Увеличить"><i class="bi bi-zoom-in" aria-hidden="true"></i></button>
                 </div>
                 <a
                     class="btn btn-outline-primary d-none"
@@ -1145,8 +1138,7 @@
                     target="_blank"
                     rel="noopener"
                     aria-label="Скачать"
-                    title="Скачать"
-                ><i class="bi bi-download" aria-hidden="true"></i></a>
+                 data-ui-tooltip="Скачать"><i class="bi bi-download" aria-hidden="true"></i></a>
             </div>
         </div>
     </div>
@@ -1158,7 +1150,7 @@
             <div class="modal-header">
                 <h5 class="modal-title">A/B критерии workspace-эксперимента</h5>
                 <div class="d-flex align-items-center gap-2 me-2">
-                    <button type="button" class="btn btn-sm btn-outline-primary" id="dialogExperimentTelemetryRefreshBtn">Обновить</button>
+                    <button type="button" class="btn btn-sm btn-outline-primary ui-icon-button" id="dialogExperimentTelemetryRefreshBtn" aria-label="Обновить" data-ui-tooltip="Обновить"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i><span class="visually-hidden">Обновить</span></button>
                     <div class="form-check form-switch mb-0">
                         <input class="form-check-input" type="checkbox" role="switch" id="dialogExperimentTelemetryAutoRefresh" checked>
                         <label class="form-check-label small" for="dialogExperimentTelemetryAutoRefresh">Автообновление</label>
@@ -1311,7 +1303,7 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Закрыть</button>
+                <button type="button" class="btn btn-outline-secondary ui-icon-button" data-bs-dismiss="modal" aria-label="Закрыть" data-ui-tooltip="Закрыть"><i class="bi bi-x-lg" aria-hidden="true"></i><span class="visually-hidden">Закрыть</span></button>
             </div>
         </div>
     </div>
@@ -1462,8 +1454,8 @@
                         <div class="form-text mt-2">Доступны бизнесы с правом работы. При переносе история и анкета сохранятся; ответственный и категории прежнего бизнеса будут сброшены.</div>
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Отмена</button>
-                        <button type="submit" class="btn btn-primary" id="dialogLocationBusinessSave">Сохранить</button>
+                        <button type="button" class="btn btn-outline-secondary ui-icon-button" data-bs-dismiss="modal" aria-label="Отмена" data-ui-tooltip="Отмена"><i class="bi bi-x-lg" aria-hidden="true"></i><span class="visually-hidden">Отмена</span></button>
+                        <button type="submit" class="btn btn-primary ui-icon-button" id="dialogLocationBusinessSave" aria-label="Сохранить" data-ui-tooltip="Сохранить"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">Сохранить</span></button>
                     </div>
                 </form>
             </div>

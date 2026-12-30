@@ -19,10 +19,10 @@
             <h1 class="page-title mb-1">Заметки</h1>
             <p class="page-subtitle mb-0">Рабочие заметки с произвольными полями и связями с БЗ и паспортами объектов.</p>
         </div>
-        <a class="btn btn-primary" th:href="@{/knowledge-base/notes/new}"><i class="bi bi-plus-lg me-1"></i>Новая заметка</a>
+        <a class="btn btn-primary ui-icon-button" th:href="@{/knowledge-base/notes/new}" aria-label="Новая заметка" data-ui-tooltip="Новая заметка"><i class="bi bi-plus-lg" aria-hidden="true"></i><span class="visually-hidden">Новая заметка</span></a>
     </div>
 
-    <nav class="nav nav-tabs mb-4" aria-label="Разделы базы знаний" data-knowledge-tabs>
+    <nav class="nav nav-tabs mb-4 ui-tabs" aria-label="Разделы базы знаний" data-knowledge-tabs>
         <a class="nav-link" th:href="@{/knowledge-base}">Статьи</a>
         <a class="nav-link active" aria-current="page" th:href="@{/knowledge-base/notes}">Заметки</a>
     </nav>

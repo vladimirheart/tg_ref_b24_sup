@@ -200,8 +200,8 @@
             <div class="small text-muted mt-2 mb-2">Rate limit</div>
             ${signalLines(alert.rate_limit_signal)}
           </td>
-          <td>${escapeHtml(formatDateTime(item.last_success_at || alert.last_success_at))}</td>
-          <td>${escapeHtml(formatDateTime(item.last_failure_at || alert.last_failure_at))}</td>
+          <td>${window.iguanaUiTime?.renderDateTime(item.last_success_at || alert.last_success_at, { fallback: formatDateTime(item.last_success_at || alert.last_success_at) }) || escapeHtml(formatDateTime(item.last_success_at || alert.last_success_at))}</td>
+          <td>${window.iguanaUiTime?.renderDateTime(item.last_failure_at || alert.last_failure_at, { fallback: formatDateTime(item.last_failure_at || alert.last_failure_at) }) || escapeHtml(formatDateTime(item.last_failure_at || alert.last_failure_at))}</td>
           <td>${incidentSummary(alert.related_incidents)}</td>
           <td>
             <div>${escapeHtml(item.summary || '—')}</div>
@@ -227,7 +227,7 @@
     }
     attemptsBody.innerHTML = items.map((item) => `
       <tr>
-        <td>${escapeHtml(formatDateTime(item.attempted_at))}</td>
+        <td>${window.iguanaUiTime?.renderDateTime(item.attempted_at, { fallback: formatDateTime(item.attempted_at) }) || escapeHtml(formatDateTime(item.attempted_at))}</td>
         <td>${escapeHtml(channelMap.get(String(item.channel_id)) || `channel #${item.channel_id}`)}</td>
         <td>${escapeHtml(item.ticket_id || '—')}</td>
         <td>
@@ -278,7 +278,7 @@
     }
     historyBody.innerHTML = items.map((item) => `
       <tr>
-        <td>${escapeHtml(formatDateTime(item.attempted_at))}</td>
+        <td>${window.iguanaUiTime?.renderDateTime(item.attempted_at, { fallback: formatDateTime(item.attempted_at) }) || escapeHtml(formatDateTime(item.attempted_at))}</td>
         <td>${escapeHtml(item.ticket_id || '—')}</td>
         <td>
           <span class="badge ${badgeClass(item.classification)}">${escapeHtml(item.classification || item.delivery_status || 'unknown')}</span>
@@ -304,7 +304,7 @@
     }
     alertHistoryBody.innerHTML = items.map((item) => `
       <tr>
-        <td>${escapeHtml(formatDateTime(item.created_at))}</td>
+        <td>${window.iguanaUiTime?.renderDateTime(item.created_at, { fallback: formatDateTime(item.created_at) }) || escapeHtml(formatDateTime(item.created_at))}</td>
         <td><span class="badge ${badgeClass(item.status)}">${escapeHtml(item.status || 'unknown')}</span></td>
         <td>${escapeHtml(item.summary || '—')}</td>
         <td class="small">${escapeHtml(item.details_excerpt || '—')}</td>

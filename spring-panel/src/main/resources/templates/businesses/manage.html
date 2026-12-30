@@ -7,7 +7,6 @@
     <title>Бизнесы и доступы — iguana</title>
     <th:block th:replace="~{fragments/ui-head :: uiHead}"></th:block>
     <link rel="stylesheet" href="/vendor/bootstrap/5.3.3/bootstrap.min.css">
-    <link rel="stylesheet" href="/vendor/bootstrap-icons/1.10.5/bootstrap-icons.css">
     <link rel="stylesheet" th:href="@{/css/style.css(v='20261210-wide-363')}">
     <link rel="stylesheet" th:href="@{/css/app.css(v='20261211-verified-381')}">
     <link rel="stylesheet" th:href="@{/css/business-administration.css(v='20261126-business-workspace-r1')}">
@@ -61,7 +60,7 @@
                             <option value="VIEWER">Чтение</option><option value="OPERATOR">Оператор</option>
                             <option value="MANAGER">Менеджер</option><option value="ADMIN">Администратор бизнеса</option>
                         </select></div>
-                    <div class="col-md"><button class="btn btn-primary w-100" type="submit">Сохранить</button></div>
+                    <div class="col-md"><button class="btn btn-primary ui-icon-button" type="submit" aria-label="Сохранить" data-ui-tooltip="Сохранить"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">Сохранить</span></button></div>
                 </form></div></details>
                 <div class="table-responsive business-admin__table" tabindex="0"><table class="table table-sm align-middle">
                     <thead><tr><th scope="col">Сотрудник</th><th scope="col">Роль</th><th scope="col"><span class="visually-hidden">Действия</span></th></tr></thead>
@@ -77,7 +76,7 @@
                             <option value="VIEWER">Чтение</option><option value="OPERATOR">Оператор</option>
                             <option value="MANAGER">Менеджер</option><option value="ADMIN">Администратор бизнеса</option>
                         </select></div>
-                    <div class="col-sm-3"><button class="btn btn-primary w-100" type="submit">Сохранить</button></div>
+                    <div class="col-sm-3"><button class="btn btn-primary ui-icon-button" type="submit" aria-label="Сохранить" data-ui-tooltip="Сохранить"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">Сохранить</span></button></div>
                 </form></div></details>
                 <div class="table-responsive business-admin__table" tabindex="0"><table class="table table-sm align-middle">
                     <thead><tr><th scope="col">Сотрудник</th><th scope="col">Роль</th><th scope="col"></th></tr></thead>
@@ -120,7 +119,7 @@
                             <option value="SINGLE_BUSINESS">Один бизнес</option>
                             <option value="EXPLICIT_SELECTION">Явный выбор</option>
                         </select></div>
-                    <div class="col-md-2"><button class="btn btn-primary w-100" type="submit">Сохранить</button></div>
+                    <div class="col-md-2"><button class="btn btn-primary ui-icon-button" type="submit" aria-label="Сохранить" data-ui-tooltip="Сохранить"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">Сохранить</span></button></div>
                 </form></div></details>
                 <p class="text-muted small" role="status" aria-live="polite" data-channel-list-status>Загрузка каналов…</p>
                 <div class="table-responsive business-admin__table" tabindex="0"><table class="table table-sm align-middle">
@@ -154,7 +153,7 @@
                     </table></div>
                     <div class="d-flex flex-wrap gap-2 mb-2">
                         <button type="button" class="btn btn-outline-primary ui-icon-button" data-presets-add disabled aria-label="Добавить поле" data-ui-tooltip="Добавить поле" data-ui-tooltip-dismiss-on-click><i class="bi bi-plus-lg" aria-hidden="true"></i></button>
-                        <button type="submit" class="btn btn-primary" data-presets-save disabled>Сохранить справочник</button>
+                        <button type="submit" class="btn btn-primary ui-icon-button" data-presets-save disabled aria-label="Сохранить справочник" data-ui-tooltip="Сохранить справочник"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">Сохранить справочник</span></button>
                     </div>
                     <p class="small text-muted mb-0" role="status" aria-live="polite" data-presets-status>Загрузка…</p>
                 </form>

@@ -26,7 +26,7 @@
 
                     <div class="kb-article-heading">
                         <div class="kb-article-heading__main">
-                            <a class="kb-article-back" th:href="@{/knowledge-base}" aria-label="К списку статей" title="К списку статей">
+                            <a class="kb-article-back" th:href="@{/knowledge-base}" aria-label="К списку статей" data-ui-tooltip="К списку статей">
                                 <i class="bi bi-arrow-left" aria-hidden="true"></i>
                             </a>
                             <div class="kb-article-heading__text">
@@ -64,8 +64,7 @@
                                 <input type="hidden" name="_csrf" th:value="${_csrf.token}">
                                 <button class="btn btn-outline-secondary kb-icon-action"
                                         type="submit"
-                                        aria-label="Обновить из Notion"
-                                        title="Обновить из Notion">
+                                        aria-label="Обновить из Notion" data-ui-tooltip="Обновить из Notion">
                                     <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
                                 </button>
                             </form>
@@ -75,8 +74,7 @@
                                     th:if="${canEditArticle and article.id != null}"
                                     aria-expanded="false"
                                     aria-controls="knowledgeArticleEditor"
-                                    aria-label="Редактировать статью"
-                                    title="Редактировать статью">
+                                    aria-label="Редактировать статью" data-ui-tooltip="Редактировать статью">
                                 <i class="bi bi-pencil" aria-hidden="true"></i>
                             </button>
                         </div>
@@ -90,8 +88,7 @@
                            th:href="${article.externalUrl}"
                            target="_blank"
                            rel="noopener noreferrer"
-                           aria-label="Открыть исходную страницу в Notion"
-                           title="Открыть исходную страницу в Notion">
+                           aria-label="Открыть исходную страницу в Notion" data-ui-tooltip="Открыть исходную страницу в Notion">
                             <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
                             <span>Источник</span>
                         </a>
@@ -125,58 +122,54 @@
                                     </select>
                                 </div>
                                 <div class="kb-markdown-editor-toolbar__group" role="group" aria-label="История">
-                                    <button type="button" class="kb-editor-tool" data-editor-command="undo" aria-label="Отменить" title="Отменить">
+                                    <button type="button" class="kb-editor-tool" data-editor-command="undo" aria-label="Отменить" data-ui-tooltip="Отменить">
                                         <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
                                     </button>
-                                    <button type="button" class="kb-editor-tool" data-editor-command="redo" aria-label="Повторить" title="Повторить">
+                                    <button type="button" class="kb-editor-tool" data-editor-command="redo" aria-label="Повторить" data-ui-tooltip="Повторить">
                                         <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
                                     </button>
                                 </div>
                                 <div class="kb-markdown-editor-toolbar__group" role="group" aria-label="Форматирование текста">
-                                    <button type="button" class="kb-editor-tool" data-editor-command="bold" aria-label="Жирный" title="Жирный" aria-pressed="false">
+                                    <button type="button" class="kb-editor-tool" data-editor-command="bold" aria-label="Жирный" aria-pressed="false" data-ui-tooltip="Жирный">
                                         <i class="bi bi-type-bold" aria-hidden="true"></i>
                                     </button>
-                                    <button type="button" class="kb-editor-tool" data-editor-command="italic" aria-label="Курсив" title="Курсив" aria-pressed="false">
+                                    <button type="button" class="kb-editor-tool" data-editor-command="italic" aria-label="Курсив" aria-pressed="false" data-ui-tooltip="Курсив">
                                         <i class="bi bi-type-italic" aria-hidden="true"></i>
                                     </button>
-                                    <button type="button" class="kb-editor-tool" data-editor-command="strikeThrough" aria-label="Зачёркнутый" title="Зачёркнутый" aria-pressed="false">
+                                    <button type="button" class="kb-editor-tool" data-editor-command="strikeThrough" aria-label="Зачёркнутый" aria-pressed="false" data-ui-tooltip="Зачёркнутый">
                                         <i class="bi bi-type-strikethrough" aria-hidden="true"></i>
                                     </button>
-                                    <button type="button" class="kb-editor-tool" data-editor-command="removeFormat" aria-label="Очистить форматирование" title="Очистить форматирование">
+                                    <button type="button" class="kb-editor-tool" data-editor-command="removeFormat" aria-label="Очистить форматирование" data-ui-tooltip="Очистить форматирование">
                                         <i class="bi bi-eraser" aria-hidden="true"></i>
                                     </button>
                                 </div>
                                 <div class="kb-markdown-editor-toolbar__group" role="group" aria-label="Списки и блоки">
-                                    <button type="button" class="kb-editor-tool" data-editor-command="insertUnorderedList" aria-label="Маркированный список" title="Маркированный список" aria-pressed="false">
+                                    <button type="button" class="kb-editor-tool" data-editor-command="insertUnorderedList" aria-label="Маркированный список" aria-pressed="false" data-ui-tooltip="Маркированный список">
                                         <i class="bi bi-list-ul" aria-hidden="true"></i>
                                     </button>
-                                    <button type="button" class="kb-editor-tool" data-editor-command="insertOrderedList" aria-label="Нумерованный список" title="Нумерованный список" aria-pressed="false">
+                                    <button type="button" class="kb-editor-tool" data-editor-command="insertOrderedList" aria-label="Нумерованный список" aria-pressed="false" data-ui-tooltip="Нумерованный список">
                                         <i class="bi bi-list-ol" aria-hidden="true"></i>
                                     </button>
-                                    <button type="button" class="kb-editor-tool" data-editor-command="formatBlock" data-editor-value="blockquote" aria-label="Цитата" title="Цитата" aria-pressed="false">
+                                    <button type="button" class="kb-editor-tool" data-editor-command="formatBlock" data-editor-value="blockquote" aria-label="Цитата" aria-pressed="false" data-ui-tooltip="Цитата">
                                         <i class="bi bi-quote" aria-hidden="true"></i>
                                     </button>
-                                    <button type="button" class="kb-editor-tool" data-editor-command="formatBlock" data-editor-value="pre" aria-label="Блок кода" title="Блок кода" aria-pressed="false">
+                                    <button type="button" class="kb-editor-tool" data-editor-command="formatBlock" data-editor-value="pre" aria-label="Блок кода" aria-pressed="false" data-ui-tooltip="Блок кода">
                                         <i class="bi bi-code-slash" aria-hidden="true"></i>
                                     </button>
                                 </div>
                                 <div class="kb-markdown-editor-toolbar__group" role="group" aria-label="Ссылки">
-                                    <button type="button" class="kb-editor-tool" data-editor-command="createLink" aria-label="Добавить ссылку" title="Добавить ссылку" aria-pressed="false">
+                                    <button type="button" class="kb-editor-tool" data-editor-command="createLink" aria-label="Добавить ссылку" aria-pressed="false" data-ui-tooltip="Добавить ссылку">
                                         <i class="bi bi-link-45deg" aria-hidden="true"></i>
                                     </button>
-                                    <button type="button" class="kb-editor-tool" data-editor-command="unlink" aria-label="Удалить ссылку" title="Удалить ссылку">
+                                    <button type="button" class="kb-editor-tool" data-editor-command="unlink" aria-label="Удалить ссылку" data-ui-tooltip="Удалить ссылку">
                                         <i class="bi bi-link" aria-hidden="true"></i>
                                     </button>
                                 </div>
                                 <span class="kb-editor-slash-hint" title="Введите / в начале блока, чтобы открыть меню блоков"><kbd>/</kbd> блоки</span>
                                 <div class="kb-markdown-editor-toolbar__spacer"></div>
                                 <div class="kb-markdown-editor-toolbar__actions">
-                                    <button type="button" class="btn btn-sm btn-outline-secondary" data-editor-cancel>
-                                        Отмена
-                                    </button>
-                                    <button type="submit" class="btn btn-sm btn-primary">
-                                        <i class="bi bi-check2 me-1" aria-hidden="true"></i>Сохранить
-                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary ui-icon-button" data-editor-cancel aria-label="Отмена" data-ui-tooltip="Отмена"><i class="bi bi-x-lg" aria-hidden="true"></i><span class="visually-hidden">Отмена</span></button>
+                                    <button type="submit" class="btn btn-sm btn-primary ui-icon-button" aria-label="Сохранить" data-ui-tooltip="Сохранить"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">Сохранить</span></button>
                                 </div>
                             </div>
 
@@ -192,10 +185,10 @@
                                     <option value="pre">Код</option>
                                 </select>
                                 <span class="kb-editor-bubble__divider" aria-hidden="true"></span>
-                                <button type="button" class="kb-editor-tool" data-editor-command="bold" aria-label="Жирный" title="Жирный" aria-pressed="false"><i class="bi bi-type-bold" aria-hidden="true"></i></button>
-                                <button type="button" class="kb-editor-tool" data-editor-command="italic" aria-label="Курсив" title="Курсив" aria-pressed="false"><i class="bi bi-type-italic" aria-hidden="true"></i></button>
-                                <button type="button" class="kb-editor-tool" data-editor-command="strikeThrough" aria-label="Зачёркнутый" title="Зачёркнутый" aria-pressed="false"><i class="bi bi-type-strikethrough" aria-hidden="true"></i></button>
-                                <button type="button" class="kb-editor-tool" data-editor-command="createLink" aria-label="Добавить ссылку" title="Добавить ссылку" aria-pressed="false"><i class="bi bi-link-45deg" aria-hidden="true"></i></button>
+                                <button type="button" class="kb-editor-tool" data-editor-command="bold" aria-label="Жирный" aria-pressed="false" data-ui-tooltip="Жирный"><i class="bi bi-type-bold" aria-hidden="true"></i></button>
+                                <button type="button" class="kb-editor-tool" data-editor-command="italic" aria-label="Курсив" aria-pressed="false" data-ui-tooltip="Курсив"><i class="bi bi-type-italic" aria-hidden="true"></i></button>
+                                <button type="button" class="kb-editor-tool" data-editor-command="strikeThrough" aria-label="Зачёркнутый" aria-pressed="false" data-ui-tooltip="Зачёркнутый"><i class="bi bi-type-strikethrough" aria-hidden="true"></i></button>
+                                <button type="button" class="kb-editor-tool" data-editor-command="createLink" aria-label="Добавить ссылку" aria-pressed="false" data-ui-tooltip="Добавить ссылку"><i class="bi bi-link-45deg" aria-hidden="true"></i></button>
                             </div>
 
                             <div class="kb-editor-slash-menu" data-editor-slash-menu hidden role="listbox" aria-label="Вставить или преобразовать блок" th:if="${canEditArticle}">
@@ -311,7 +304,7 @@
                             <span><span th:text="${grant.subjectLabel}"></span><small class="text-muted ms-1" th:text="${grant.accessLevel}"></small></span>
                             <form th:action="@{'/knowledge-base/articles/' + ${article.id} + '/access/' + ${grant.id} + '/delete'}" method="post">
                                 <input type="hidden" name="_csrf" th:value="${_csrf.token}">
-                                <button type="submit" class="btn btn-sm btn-outline-danger">Убрать</button>
+                                <button type="submit" class="btn btn-sm btn-outline-danger ui-icon-button" aria-label="Убрать" data-ui-tooltip="Убрать"><i class="bi bi-trash" aria-hidden="true"></i><span class="visually-hidden">Убрать</span></button>
                             </form>
                         </li>
                     </ul>
@@ -343,8 +336,7 @@
                                 <span class="badge text-bg-light" th:text="${file.size} != null ? ${#numbers.formatDecimal(file.size / 1024.0, 0, 'NONE', 1, 'HALF_UP')} + ' КБ' : ''"></span>
                                 <a class="btn btn-sm btn-outline-secondary kb-icon-action"
                                    th:href="@{/api/attachments/knowledge-base/{fileId}(fileId=${file.storedPath})}"
-                                   aria-label="Скачать вложение"
-                                   title="Скачать вложение">
+                                   aria-label="Скачать вложение" data-ui-tooltip="Скачать вложение">
                                     <i class="bi bi-download" aria-hidden="true"></i>
                                 </a>
                             </div>
@@ -357,7 +349,7 @@
                         <input type="hidden" name="_csrf" th:value="${_csrf.token}">
                         <div class="input-group">
                             <input class="form-control" type="file" name="file" required>
-                            <button class="btn btn-outline-secondary kb-icon-action" type="submit" aria-label="Загрузить файл" title="Загрузить файл">
+                            <button class="btn btn-outline-secondary kb-icon-action" type="submit" aria-label="Загрузить файл" data-ui-tooltip="Загрузить файл">
                                 <i class="bi bi-upload" aria-hidden="true"></i>
                             </button>
                         </div>

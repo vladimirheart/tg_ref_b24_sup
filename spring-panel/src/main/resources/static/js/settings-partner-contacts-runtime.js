@@ -1048,7 +1048,7 @@
             .join('');
           const removeBtn = disabled
             ? ''
-            : `<button class="btn btn-outline-danger" type="button" data-partner-contact-remove-comm data-comm-type="${kind}" data-entry-key="${escapeHtml(entry.key)}" title="Удалить">🗑</button>`;
+            : `<button class="btn btn-outline-danger" type="button" data-partner-contact-remove-comm data-comm-type="${kind}" data-entry-key="${escapeHtml(entry.key)}" data-ui-tooltip="Удалить" aria-label="Удалить">🗑</button>`;
           if (kind === 'phone') {
             return `
               <div class="input-group input-group-sm mb-2" data-partner-contact-comm-row data-comm-type="${kind}" data-entry-key="${escapeHtml(entry.key)}">
@@ -1126,9 +1126,9 @@
           `;
           const removeBtn = disabled
             ? ''
-            : `<button class="btn btn-outline-danger btn-sm" type="button" data-partner-contact-remove-person data-person-key="${escapeHtml(
+            : `<button class="btn btn-outline-danger btn-sm ui-icon-button" type="button" data-partner-contact-remove-person data-person-key="${escapeHtml(
                 key
-              )}">Удалить</button>`;
+              )}" aria-label="Удалить" data-ui-tooltip="Удалить"><i class="bi bi-trash" aria-hidden="true"></i><span class="visually-hidden">Удалить</span></button>`;
           const titleText = escapeHtml(fullName || `Контакт ${index + 1}`);
           const subtitleClass = position
             ? 'partner-contact-person-card__subtitle'
@@ -1469,7 +1469,7 @@
       const actionButtons = [`<button class="btn ${primaryClass} btn-sm" type="button" data-partner-contact-action="save"${primaryDisabled}>${primaryLabel}</button>`];
       if (isDraft) {
         actionButtons.push(
-          '<button class="btn btn-outline-secondary btn-sm" type="button" data-partner-contact-action="cancel">Отмена</button>'
+          '<button class="btn btn-outline-secondary btn-sm ui-icon-button" type="button" data-partner-contact-action="cancel" aria-label="Отмена" data-ui-tooltip="Отмена"><i class="bi bi-x-lg" aria-hidden="true"></i><span class="visually-hidden">Отмена</span></button>'
         );
       } else if (isDeleted) {
         actionButtons.push(
@@ -1480,7 +1480,7 @@
           '<button class="btn btn-outline-secondary btn-sm" type="button" data-partner-contact-action="reset">Отменить изменения</button>'
         );
         actionButtons.push(
-          '<button class="btn btn-outline-danger btn-sm" type="button" data-partner-contact-action="delete">Удалить</button>'
+          '<button class="btn btn-outline-danger btn-sm ui-icon-button" type="button" data-partner-contact-action="delete" aria-label="Удалить" data-ui-tooltip="Удалить"><i class="bi bi-trash" aria-hidden="true"></i><span class="visually-hidden">Удалить</span></button>'
         );
       }
       const idBadge = !isDraft && idValue ? `<span class="badge bg-secondary ms-auto">ID: ${escapeHtml(idValue)}</span>` : '';
@@ -1524,7 +1524,7 @@
               </div>
               <div class="d-flex align-items-start gap-2">
                 ${idBadge}
-                <button class="btn btn-outline-primary btn-sm" type="button" data-partner-contact-open-modal title="Открыть в модальном окне">
+                <button class="btn btn-outline-primary btn-sm" type="button" data-partner-contact-open-modal data-ui-tooltip="Открыть в модальном окне" aria-label="Открыть в модальном окне">
                   <i class="bi bi-arrows-fullscreen"></i>
                 </button>
               </div>

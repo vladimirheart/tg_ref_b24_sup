@@ -38,8 +38,8 @@
                     type="button"
                     data-ui-tooltip="Фильтры"
                     aria-label="Фильтры"
-                    data-bs-toggle="modal"
-                    data-bs-target="#passportsFiltersModal">
+                    data-bs-toggle="collapse"
+                    data-bs-target="#passportsFiltersPanel" aria-controls="passportsFiltersPanel" aria-expanded="false">
                 <i class="bi bi-funnel" aria-hidden="true"></i>
             </button>
 
@@ -54,6 +54,52 @@
             </a>
         </div>
     </div>
+
+    <section class="collapse ui-filter-panel" id="passportsFiltersPanel" aria-label="Фильтры паспортов">
+                    <div class="row g-3 align-items-end">
+                        <div class="col-12 col-md-6">
+                            <label class="form-label" for="departmentFilter">Департамент</label>
+                            <select id="departmentFilter" class="form-select" multiple size="4">
+                                <option value="">Все</option>
+                            </select>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label class="form-label" for="cityFilter">Город</label>
+                            <select id="cityFilter" class="form-select" multiple size="4">
+                                <option value="">Все</option>
+                            </select>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label class="form-label" for="businessFilter">Бизнес</label>
+                            <select id="businessFilter" class="form-select" multiple size="4">
+                                <option value="">Все</option>
+                            </select>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label class="form-label" for="statusFilter">Статус</label>
+                            <select id="statusFilter" class="form-select" multiple size="4">
+                                <option value="">Все</option>
+                            </select>
+                        </div>
+                        <div class="col-12 col-md-8">
+                            <label class="form-label" for="addressFilter">Адрес</label>
+                            <input id="addressFilter" type="search" class="form-control" placeholder="Фильтр по адресу">
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <label class="form-label" for="appealsMinFilter">Обращений не меньше</label>
+                            <input id="appealsMinFilter" type="number" min="0" step="1" class="form-control" placeholder="0">
+                        </div>
+                        <div class="col-12">
+                            <div class="form-check form-switch passport-show-deleted-filter">
+                                <input class="form-check-input" type="checkbox" role="switch" id="showDeletedFilter">
+                                <label class="form-check-label" for="showDeletedFilter">Показывать удалённые</label>
+                            </div>
+                        </div>
+                    </div>
+<div class="ui-filter-actions">
+                    <button id="passportsResetFiltersBtn" type="button" class="btn btn-outline-secondary me-auto ui-icon-button" aria-label="Сбросить" data-ui-tooltip="Сбросить"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i><span class="visually-hidden">Сбросить</span></button>
+                    <button id="passportsApplyFiltersBtn" type="button" class="btn btn-primary ui-icon-button" aria-label="Применить" data-ui-tooltip="Применить"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">Применить</span></button>
+                <span class="ui-filter-status" id="passportFilterStatus" role="status" aria-live="polite"></span></div></section>
 
     <div class="passport-summary-panel mb-3 ops-list-toolbar">
 		<div class="passport-summary-metrics">
@@ -159,8 +205,7 @@
                                     type="button"
                                     class="passport-title-thumb"
                                     data-passport-title-photo
-                                    th:attr="data-photo-url=${item.title_photo_url},aria-label=${'Показать титульное фото: ' + (item.department != null ? item.department : 'паспорт')}"
-                                    title="Титульное фото">
+                                    th:attr="data-photo-url=${item.title_photo_url},aria-label=${'Показать титульное фото: ' + (item.department != null ? item.department : 'паспорт')}" data-ui-tooltip="Титульное фото">
                                 <img th:src="${item.title_photo_url}" alt="" loading="lazy">
                             </button>
                             <span th:unless="${item.title_photo_url != null and !#strings.isEmpty(item.title_photo_url)}"
@@ -195,62 +240,7 @@
         <img id="passportPhotoPreviewImage" alt="Увеличенное титульное фото">
     </div>
 
-    <div class="modal fade ops-task-modal" id="passportsFiltersModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-lg">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title">Фильтры паспортов</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body">
-                    <div class="row g-3 align-items-end">
-                        <div class="col-12 col-md-6">
-                            <label class="form-label" for="departmentFilter">Департамент</label>
-                            <select id="departmentFilter" class="form-select" multiple size="4">
-                                <option value="">Все</option>
-                            </select>
-                        </div>
-                        <div class="col-12 col-md-6">
-                            <label class="form-label" for="cityFilter">Город</label>
-                            <select id="cityFilter" class="form-select" multiple size="4">
-                                <option value="">Все</option>
-                            </select>
-                        </div>
-                        <div class="col-12 col-md-6">
-                            <label class="form-label" for="businessFilter">Бизнес</label>
-                            <select id="businessFilter" class="form-select" multiple size="4">
-                                <option value="">Все</option>
-                            </select>
-                        </div>
-                        <div class="col-12 col-md-6">
-                            <label class="form-label" for="statusFilter">Статус</label>
-                            <select id="statusFilter" class="form-select" multiple size="4">
-                                <option value="">Все</option>
-                            </select>
-                        </div>
-                        <div class="col-12 col-md-8">
-                            <label class="form-label" for="addressFilter">Адрес</label>
-                            <input id="addressFilter" type="search" class="form-control" placeholder="Фильтр по адресу">
-                        </div>
-                        <div class="col-12 col-md-4">
-                            <label class="form-label" for="appealsMinFilter">Обращений не меньше</label>
-                            <input id="appealsMinFilter" type="number" min="0" step="1" class="form-control" placeholder="0">
-                        </div>
-                        <div class="col-12">
-                            <div class="form-check form-switch passport-show-deleted-filter">
-                                <input class="form-check-input" type="checkbox" role="switch" id="showDeletedFilter">
-                                <label class="form-check-label" for="showDeletedFilter">Показывать удалённые</label>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button id="passportsResetFiltersBtn" type="button" class="btn btn-outline-secondary me-auto">Сбросить</button>
-                    <button id="passportsApplyFiltersBtn" type="button" class="btn btn-primary" data-bs-dismiss="modal">Применить</button>
-                </div>
-            </div>
-        </div>
-    </div>
+
 </main>
 <script src="/vendor/bootstrap/5.3.3/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
 <script>
@@ -291,6 +281,8 @@
             sortKey: 'department',
             sortDirection: 'asc',
         };
+
+        let appliedFilters = null;
 
         function normalize(value) {
             return String(value || '').trim().toLowerCase().replace(/ё/g, 'е');
@@ -348,17 +340,26 @@
 
         function selected(select) { return Array.from(select?.selectedOptions || [], option => normalize(option.value)).filter(Boolean); }
 
+        function readFilters() {
+            return { search: normalize(searchInput?.value), address: normalize(addressFilter?.value),
+                department: selected(departmentFilter), city: selected(cityFilter), business: selected(businessFilter),
+                status: selected(statusFilter), minAppeals: appealsMinFilter?.value || '', showDeleted: !!showDeletedFilter?.checked };
+        }
+
+        function updateFilterDraft(message) {
+            const changed = JSON.stringify(readFilters()) !== JSON.stringify(appliedFilters);
+            const node = document.getElementById('passportFilterStatus');
+            if (node) node.textContent = message || (changed ? 'Есть неприменённые изменения' : 'Показаны данные по применённым условиям');
+        }
+
         function matchesFilters(row) {
-            const searchNeedle = normalize(searchInput ? searchInput.value : '');
-            const addressNeedle = normalize(addressFilter ? addressFilter.value : '');
-            const departmentValue = selected(departmentFilter);
-            const cityValue = selected(cityFilter);
-            const businessValue = selected(businessFilter);
-            const statusValue = selected(statusFilter);
-            const minAppealsRaw = appealsMinFilter ? appealsMinFilter.value : '';
-            const minAppeals = minAppealsRaw === '' ? null : Number(minAppealsRaw);
+            const values = appliedFilters;
+            const searchNeedle = values.search, addressNeedle = values.address;
+            const departmentValue = values.department, cityValue = values.city;
+            const businessValue = values.business, statusValue = values.status;
+            const minAppeals = values.minAppeals === '' ? null : Number(values.minAppeals);
             const deletedExplicit = statusValue.includes('удален');
-            const showDeleted = Boolean(showDeletedFilter && showDeletedFilter.checked);
+            const showDeleted = values.showDeleted;
             const deleted = row.dataset.deleted === 'true';
 
             if (deleted && !showDeleted && !deletedExplicit) return false;
@@ -485,9 +486,9 @@
         }
 
         function applyState() {
-            const statusValue = selected(statusFilter);
+            const statusValue = appliedFilters.status;
             const deletedExplicit = statusValue.includes('удален');
-            const showDeleted = Boolean(showDeletedFilter && showDeletedFilter.checked);
+            const showDeleted = appliedFilters.showDeleted;
             const visibilityRows = rows.filter((row) => row.dataset.deleted !== 'true' || showDeleted || deletedExplicit);
             const filteredRows = visibilityRows.filter(matchesFilters).sort(compareRows);
             rows.forEach((row) => {
@@ -512,9 +513,9 @@
             if (noResultsRow) {
                 noResultsRow.classList.toggle('d-none', filteredRows.length > 0);
             }
-            const activeCount = [departmentFilter, cityFilter, businessFilter, statusFilter].reduce((count, select) => count + selected(select).length, 0)
-                + Number(Boolean(searchInput?.value.trim())) + Number(Boolean(addressFilter?.value.trim()))
-                + Number(Boolean(appealsMinFilter?.value)) + Number(Boolean(showDeletedFilter?.checked));
+            const activeCount = [appliedFilters.department, appliedFilters.city, appliedFilters.business, appliedFilters.status].reduce((count, values) => count + values.length, 0)
+                + Number(Boolean(appliedFilters.search)) + Number(Boolean(appliedFilters.address))
+                + Number(Boolean(appliedFilters.minAppeals)) + Number(appliedFilters.showDeleted);
             const filterButton = document.getElementById('passportsFiltersBtn');
             filterButton?.classList.toggle('has-active-filter', activeCount > 0);
             const filterLabel = activeCount ? `Фильтры · выбрано: ${activeCount}` : 'Фильтры';
@@ -589,15 +590,15 @@
         }
 
         function bindFilterEvents() {
-            [searchInput, departmentFilter, cityFilter, businessFilter, statusFilter, addressFilter, appealsMinFilter, showDeletedFilter]
+            [departmentFilter, cityFilter, businessFilter, statusFilter, addressFilter, appealsMinFilter, showDeletedFilter]
                 .filter(Boolean)
                 .forEach((element) => {
-                    element.addEventListener('input', applyState);
-                    element.addEventListener('change', applyState);
+                    element.addEventListener('input', () => updateFilterDraft());
+                    element.addEventListener('change', () => updateFilterDraft());
                 });
 
             if (applyFiltersBtn) {
-                applyFiltersBtn.addEventListener('click', applyState);
+                applyFiltersBtn.addEventListener('click', () => { appliedFilters = readFilters(); applyState(); updateFilterDraft('Фильтры применены'); });
             }
 
             if (resetFiltersBtn) {
@@ -610,7 +611,7 @@
                     if (addressFilter) addressFilter.value = '';
                     if (appealsMinFilter) appealsMinFilter.value = '';
                     if (showDeletedFilter) showDeletedFilter.checked = false;
-                    applyState();
+                    appliedFilters = readFilters(); applyState(); updateFilterDraft('Фильтры сброшены');
                 });
             }
 
@@ -640,10 +641,14 @@
         }
 
         populateFilters();
+        appliedFilters = readFilters();
+        searchInput?.addEventListener('input', () => { appliedFilters.search = normalize(searchInput.value); applyState(); updateFilterDraft(); });
+        document.getElementById('passportsFiltersPanel')?.addEventListener('keydown', event => { if (event.key === 'Enter' && event.target instanceof HTMLInputElement) { event.preventDefault(); applyFiltersBtn?.click(); } });
         bindFilterEvents();
         bindPhotoPreview();
         bindTableHorizontalScroll();
         applyState();
+        updateFilterDraft();
     })();
 </script>
 </body>

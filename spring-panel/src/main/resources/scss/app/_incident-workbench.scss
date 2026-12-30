@@ -1,12 +1,9 @@
 body[data-ui-page='incidents'] {
   .incident-shell { max-width: none; }
   #incidentWorkbenchDetail {
-    --incident-section-border: color-mix(in srgb, var(--color-text-muted) 35%, var(--color-border));
     transition-property: none;
     background: var(--surface-soft);
-    .card, .incident-kpi-card { border: 1px solid var(--incident-section-border); background: var(--surface-card); }
-    .card > .card-header { padding: .75rem 1rem; border-bottom: 1px solid var(--incident-section-border); background: var(--surface-soft); }
-    .card > .card-body { padding: 1rem; }
+    .incident-kpi-card { border: 1px solid var(--ui-panel-border); background: var(--surface-card); }
   }
   .incident-grid { gap: 1.25rem; padding: 1rem; border: 1px solid var(--color-border); border-radius: var(--ui-panel-radius); background: var(--surface-soft); }
   .incident-list-shell, .incident-detail-shell { border: 1px solid color-mix(in srgb, var(--color-text-muted) 45%, var(--color-border)); }

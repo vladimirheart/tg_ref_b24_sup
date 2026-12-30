@@ -1233,7 +1233,7 @@ function restoreIncidentDetailFocus(
 		</td>
         <td><span class="badge ${badgeClass(item.severity)}">${escapeHtml(incidentSeverityLabel(item.severity))}</span></td>
         <td><span class="badge ${badgeClass(item.status)}">${escapeHtml(incidentStatusLabel(item.status))}</span></td>
-        <td class="small text-muted">${escapeHtml(formatDate(item.updated_at))}</td>
+        <td class="small text-muted">${window.iguanaUiTime?.renderDateTime(item.updated_at, { fallback: formatDate(item.updated_at) }) || escapeHtml(formatDate(item.updated_at))}</td>
       </tr>
     `;
     }).join('');
@@ -1588,7 +1588,7 @@ function restoreIncidentDetailFocus(
           </section>
           <details class="ui-disclosure-native card incident-timeline">
             <summary>Хронология (${events.length})</summary>
-            <div class="px-3"><button type="button" class="btn btn-sm btn-outline-secondary" id="incidentAddEventButton">Добавить комментарий</button></div>
+            <div class="px-3"><button type="button" class="btn btn-sm btn-outline-secondary ui-icon-button" id="incidentAddEventButton" aria-label="Добавить комментарий" data-ui-tooltip="Добавить комментарий"><i class="bi bi-plus-lg" aria-hidden="true"></i><span class="visually-hidden">Добавить комментарий</span></button></div>
             <div class="card-body">
               <div class="incident-create-grid mb-3">
                 <input type="text"
@@ -1638,7 +1638,7 @@ function restoreIncidentDetailFocus(
 					   id="incidentWatcherInput"
 					   placeholder="username"
 					   aria-label="Username нового наблюдателя">
-                <button type="button" class="btn btn-outline-secondary" id="incidentAddWatcherButton">Добавить</button>
+                <button type="button" class="btn btn-outline-secondary ui-icon-button" id="incidentAddWatcherButton" aria-label="Добавить" data-ui-tooltip="Добавить"><i class="bi bi-plus-lg" aria-hidden="true"></i><span class="visually-hidden">Добавить</span></button>
               </div>
               <div class="incident-watcher-list">
                 ${watchers.length ? watchers.map((watcher) => `
@@ -1647,7 +1647,7 @@ function restoreIncidentDetailFocus(
                       <div class="fw-semibold">${escapeHtml(watcher.watcher_identity || '')}</div>
                       <div class="small text-muted">${escapeHtml(formatDate(watcher.added_at))}</div>
                     </div>
-                    <button type="button" class="btn btn-sm btn-outline-danger" data-incident-remove-watcher="">Удалить</button>
+                    <button type="button" class="btn btn-sm btn-outline-danger ui-icon-button" data-incident-remove-watcher="" aria-label="Удалить" data-ui-tooltip="Удалить"><i class="bi bi-trash" aria-hidden="true"></i><span class="visually-hidden">Удалить</span></button>
                   </div>
                 `).join('') : '<div class="text-muted">Наблюдателей пока нет.</div>'}
               </div>
@@ -1677,7 +1677,7 @@ function restoreIncidentDetailFocus(
 					   id="incidentRouteNote"
 					   placeholder="note"
 					   aria-label="Комментарий к маршруту incident">
-                <button type="button" class="btn btn-sm btn-outline-secondary" id="incidentAddRouteButton">Добавить route</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary ui-icon-button" id="incidentAddRouteButton" aria-label="Добавить route" data-ui-tooltip="Добавить route"><i class="bi bi-plus-lg" aria-hidden="true"></i><span class="visually-hidden">Добавить route</span></button>
               </div>
               <div class="incident-route-list">
                 ${routes.length ? routes.map((route) => `

@@ -304,7 +304,7 @@
       const usage = Number.isFinite(Number(item && item.usage_count)) ? Number(item.usage_count) : 0;
       const url = `/object_passports?${filterKey}=${encodeURIComponent(trimmedValue)}`;
       const btnClass = usage > 0 ? 'btn btn-outline-primary' : 'btn btn-outline-secondary';
-      return `<a class="${btnClass}" data-param-role="usage" href="${url}" title="Открыть паспорта с этим значением">${usage}</a>`;
+      return `<a class="${btnClass}" data-param-role="usage" href="${url}" data-ui-tooltip="Открыть паспорта с этим значением" aria-label="Открыть паспорта с этим значением">${usage}</a>`;
     }
 
     function buildParameterItem(type, item) {
@@ -339,10 +339,10 @@
       const valueInput = `<input type="text" class="form-control" data-param-field="value"${valuePlaceholder ? ` placeholder="${valuePlaceholder}"` : ''} value="${escapeHtml(value)}"${disabled ? ' disabled' : ''}>`;
       const stateSelect = buildStateSelect(type, item ? item.state : undefined, disabled, { forInput: false });
       const usageControl = buildUsageControl(type, item);
-      const saveButton = `<button class="btn btn-outline-success" type="button" data-param-action="save" data-param-id="${id}" data-param-type="${type}" title="Сохранить"${disabled ? ' disabled' : ''}>💾</button>`;
+      const saveButton = `<button class="btn btn-outline-success" type="button" data-param-action="save" data-param-id="${id}" data-param-type="${type}"${disabled ? ' disabled' : ''} data-ui-tooltip="Сохранить" aria-label="Сохранить">💾</button>`;
       const deleteButton = disabled
-        ? `<button class="btn btn-outline-secondary" type="button" data-param-action="restore" data-param-id="${id}" data-param-type="${type}" title="Восстановить">↩️</button>`
-        : `<button class="btn btn-outline-danger" type="button" data-param-action="delete" data-param-id="${id}" data-param-type="${type}" title="Удалить">🗑</button>`;
+        ? `<button class="btn btn-outline-secondary" type="button" data-param-action="restore" data-param-id="${id}" data-param-type="${type}" data-ui-tooltip="Восстановить" aria-label="Восстановить">↩️</button>`
+        : `<button class="btn btn-outline-danger" type="button" data-param-action="delete" data-param-id="${id}" data-param-type="${type}" data-ui-tooltip="Удалить" aria-label="Удалить">🗑</button>`;
       const deletedHint = disabled ? '<div class="form-text text-danger small">Запись помечена как удалённая</div>' : '';
       return `
         <div class="param-entry${disabled ? ' param-entry--deleted' : ''}" data-param-id="${id}" data-param-type="${type}" data-param-dependency-group="entry">

@@ -4,7 +4,7 @@ body[data-ui-page='knowledge'] {
   .kb-article-surface, .kb-article-content-card, .kb-source-panel,
   .kb-notion-sync-card, .kb-editor-meta-card, .kb-edit-source-card,
   .kb-markdown-editor-surface, .kb-notion-preview {
-    border-color: var(--color-border);
+    border-color: var(--ui-panel-border);
     border-radius: var(--ui-panel-radius);
     background: var(--surface-card);
     box-shadow: none;
@@ -25,7 +25,7 @@ body[data-ui-page='tasks'], body[data-ui-page='projects'] {
   .tasks-sticky-bar, .tasks-board-toolbar, .tasks-editor-panel,
   .tasks-history-panel, .tasks-analytics-panel, .tasks-analytics-metric,
   .projects-toolbar, .project-card, .tasks-kanban-card {
-    border-color: var(--color-border);
+    border-color: var(--ui-panel-border);
     border-radius: var(--ui-panel-radius);
     background: var(--surface-card);
     box-shadow: none;
@@ -49,7 +49,7 @@ body[data-ui-page='passports'] {
   .passport-card, .passport-section, .passport-workspace-panel,
   .passport-detail-card, .passport-edit-panel, .passport-edit-equipment-card,
   .passport-summary-panel, .passport-table-card, .passport-asset-card, .passport-record-card {
-    border-color: var(--color-border);
+    border-color: var(--ui-panel-border);
     border-radius: var(--ui-panel-radius);
     background: var(--surface-card);
     box-shadow: none;

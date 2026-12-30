@@ -123,7 +123,7 @@
     toggle.dataset.bsToggle = 'dropdown';
     toggle.setAttribute('aria-label', `Действия бизнеса ${name}`);
     toggle.setAttribute('aria-expanded', 'false');
-    toggle.title = 'Действия';
+    toggle.dataset.uiTooltip = 'Действия';
     const icon = document.createElement('i');
     icon.className = 'bi bi-three-dots';
     icon.setAttribute('aria-hidden', 'true');

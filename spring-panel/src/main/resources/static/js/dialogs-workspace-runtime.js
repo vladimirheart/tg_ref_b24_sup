@@ -913,13 +913,13 @@
 
       if (elements.workspaceNavPrevBtn) {
         elements.workspaceNavPrevBtn.disabled = !navigationEnabled || !previous;
-        elements.workspaceNavPrevBtn.title = previous
+        elements.workspaceNavPrevBtn.dataset.uiTooltip = previous
           ? `${previous.ticketId}${previous.clientName ? ` · ${previous.clientName}` : ''}${previous.status ? ` · ${previous.status}` : ''}`
           : 'Предыдущий диалог недоступен';
       }
       if (elements.workspaceNavNextBtn) {
         elements.workspaceNavNextBtn.disabled = !navigationEnabled || !next;
-        elements.workspaceNavNextBtn.title = next
+        elements.workspaceNavNextBtn.dataset.uiTooltip = next
           ? `${next.ticketId}${next.clientName ? ` · ${next.clientName}` : ''}${next.status ? ` · ${next.status}` : ''}`
           : 'Следующий диалог недоступен';
       }

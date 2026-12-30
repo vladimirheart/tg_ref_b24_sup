@@ -203,7 +203,7 @@
                 </div>
                 ${(quickItems || hasDetails) ? `<div class="passport-asset-card__quick-line">
                     <div class="passport-asset-card__quick">${quickItems}</div>
-                    ${hasDetails ? `<button class="page-header-info__toggle passport-asset-details__toggle" type="button" data-equipment-details-toggle aria-haspopup="dialog" aria-expanded="false" aria-controls="${detailsId}" aria-label="Показать сведения об оборудовании" title="Показать сведения"><i class="bi bi-info-circle" aria-hidden="true"></i></button>` : ''}
+                    ${hasDetails ? `<button class="page-header-info__toggle passport-asset-details__toggle" type="button" data-equipment-details-toggle aria-haspopup="dialog" aria-expanded="false" aria-controls="${detailsId}" aria-label="Показать сведения об оборудовании" data-ui-tooltip="Показать сведения"><i class="bi bi-info-circle" aria-hidden="true"></i></button>` : ''}
                 </div>` : ''}
                 ${hasDetails ? `<div class="passport-asset-details passport-equipment-popover" id="${detailsId}" data-equipment-details role="dialog" aria-label="Сведения: ${escapeHtml(view.name)}" hidden>
                     <div class="passport-equipment-popover__header"><strong>${escapeHtml(view.name)}</strong><button type="button" class="btn btn-sm btn-outline-secondary" data-equipment-details-close aria-label="Закрыть сведения">&times;</button></div>

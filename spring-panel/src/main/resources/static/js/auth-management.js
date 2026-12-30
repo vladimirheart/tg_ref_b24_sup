@@ -600,7 +600,7 @@
       toggle.dataset.bsToggle = 'dropdown';
       toggle.setAttribute('aria-expanded', 'false');
       toggle.setAttribute('aria-label', `Действия пользователя ${displayName}`);
-      toggle.title = 'Действия';
+      toggle.dataset.uiTooltip = 'Действия';
       toggle.innerHTML = '<i class="bi bi-three-dots" aria-hidden="true"></i>';
       actionsWrapper.appendChild(toggle);
       const menu = document.createElement('div');
@@ -629,7 +629,7 @@
         revokeBtn.className = 'dropdown-item';
         revokeBtn.dataset.action = 'revoke-sessions';
         revokeBtn.textContent = 'Завершить сеансы';
-        revokeBtn.title = 'Завершить сеансы этого пользователя на всех устройствах';
+        revokeBtn.dataset.uiTooltip = 'Завершить сеансы этого пользователя на всех устройствах';
         menu.appendChild(revokeBtn);
       }
 
@@ -674,7 +674,7 @@
         const indicator = document.createElement('span');
         indicator.className = `auth-user-state auth-user-state--${variant}`;
         indicator.tabIndex = 0;
-        indicator.title = title;
+        indicator.dataset.uiTooltip = title;
         indicator.setAttribute('aria-label', title);
         indicator.innerHTML = `<i class="bi bi-${icon}" aria-hidden="true"></i>`;
         icons.appendChild(indicator);
@@ -682,7 +682,7 @@
       const time = document.createElement('span');
       time.className = 'auth-user-last-activity';
       time.textContent = relative;
-      time.title = activityText;
+      time.dataset.uiTooltip = activityText;
       container.append(icons, time);
     }
 

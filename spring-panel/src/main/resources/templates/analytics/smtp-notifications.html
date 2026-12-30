@@ -28,9 +28,9 @@
         </div>
 
         <div class="analytics-page-actions ops-page-actions">
-            <a class="btn btn-outline-secondary" th:href="@{/analytics}">Назад в аналитику</a>
-            <button class="btn btn-primary" id="openSmtpMonitorCreateModalBtn" type="button">Добавить relay</button>
-            <button class="btn btn-outline-secondary" id="refreshAllSmtpMonitorsBtn" type="button">Обновить все</button>
+            <a class="btn btn-outline-secondary ui-icon-button" th:href="@{/analytics}" aria-label="Назад в аналитику" data-ui-tooltip="Назад в аналитику"><i class="bi bi-arrow-left" aria-hidden="true"></i><span class="visually-hidden">Назад в аналитику</span></a>
+            <button class="btn btn-primary ui-icon-button" id="openSmtpMonitorCreateModalBtn" type="button" aria-label="Добавить relay" data-ui-tooltip="Добавить relay"><i class="bi bi-plus-lg" aria-hidden="true"></i><span class="visually-hidden">Добавить relay</span></button>
+            <button class="btn btn-outline-secondary ui-icon-button" id="refreshAllSmtpMonitorsBtn" type="button" aria-label="Обновить все" data-ui-tooltip="Обновить все"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i><span class="visually-hidden">Обновить все</span></button>
         </div>
     </div>
 
@@ -117,7 +117,7 @@
                 <h2 class="h5 mb-1">Incident notification delivery health</h2>
                 <p class="text-muted mb-0">Live view over incident route outbox: backlog, failures and route-type breakdown.</p>
             </div>
-            <button class="btn btn-sm btn-outline-primary" id="refreshRouteHealthBtn" type="button">Обновить delivery health</button>
+            <button class="btn btn-sm btn-outline-primary ui-icon-button" id="refreshRouteHealthBtn" type="button" aria-label="Обновить delivery health" data-ui-tooltip="Обновить delivery health"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i><span class="visually-hidden">Обновить delivery health</span></button>
         </div>
         <div class="card-body">
             <div class="row g-3 mb-4">
@@ -264,7 +264,7 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">Отмена</button>
+                <button class="btn btn-outline-secondary ui-icon-button" type="button" data-bs-dismiss="modal" aria-label="Отмена" data-ui-tooltip="Отмена"><i class="bi bi-x-lg" aria-hidden="true"></i><span class="visually-hidden">Отмена</span></button>
                 <button class="btn btn-primary" type="submit">Создать</button>
             </div>
         </form>
@@ -314,8 +314,8 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">Отмена</button>
-                <button class="btn btn-primary" type="submit">Сохранить</button>
+                <button class="btn btn-outline-secondary ui-icon-button" type="button" data-bs-dismiss="modal" aria-label="Отмена" data-ui-tooltip="Отмена"><i class="bi bi-x-lg" aria-hidden="true"></i><span class="visually-hidden">Отмена</span></button>
+                <button class="btn btn-primary ui-icon-button" type="submit" aria-label="Сохранить" data-ui-tooltip="Сохранить"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">Сохранить</span></button>
             </div>
         </form>
     </div>

@@ -6,7 +6,6 @@
     <title>AI-источники — iguana</title>
     <th:block th:replace="~{fragments/ui-head :: uiHead}"></th:block>
     <link rel="stylesheet" href="/vendor/bootstrap/5.3.3/bootstrap.min.css">
-    <link rel="stylesheet" href="/vendor/bootstrap-icons/1.10.5/bootstrap-icons.css">
     <link rel="stylesheet" th:href="@{/css/style.css(v='20261210-wide-363')}">
     <link rel="stylesheet" th:href="@{/css/app.css(v='20261211-verified-381')}">
     <link rel="stylesheet" th:href="@{/css/sidebar.css(v='20261210-audit-377')}">
@@ -52,8 +51,8 @@
             <h2 class="h4 mb-0" id="sourceCatalogTitle" th:text="${business.displayName}"></h2>
             <a th:if="${canConfigure}" class="btn btn-outline-secondary" data-ai-source-orphans
                th:href="@{/business-ai-sources/orphans(businessId=${business.id})}">Материалы без обращения</a>
-            <a th:if="${canConfigure}" class="btn btn-primary" data-ai-source-create
-               th:href="@{/business-ai-sources/new(businessId=${business.id})}">Добавить материал</a>
+            <a th:if="${canConfigure}" class="btn btn-primary ui-icon-button" data-ai-source-create
+               th:href="@{/business-ai-sources/new(businessId=${business.id})}" aria-label="Добавить материал" data-ui-tooltip="Добавить материал"><i class="bi bi-plus-lg" aria-hidden="true"></i><span class="visually-hidden">Добавить материал</span></a>
         </div>
         <p class="text-muted">Одобряйте материалы после проверки содержания. Автоматические ответы пока выключены.</p>
         <div class="card"><div class="table-responsive"><table class="table align-middle mb-0">

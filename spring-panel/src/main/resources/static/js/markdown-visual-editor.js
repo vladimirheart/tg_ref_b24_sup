@@ -867,7 +867,7 @@
     const compact = root.dataset.htmlEditor === 'compact';
     const commands = [['undo','arrow-counterclockwise','Отменить'],['redo','arrow-clockwise','Повторить'],['bold','type-bold','Жирный'],['italic','type-italic','Курсив'],['strikeThrough','type-strikethrough','Зачёркнутый'],['insertUnorderedList','list-ul','Маркированный список'],['insertOrderedList','list-ol','Нумерованный список'],['createLink','link-45deg','Добавить ссылку'],['unlink','link','Удалить ссылку'],['removeFormat','eraser','Очистить форматирование']];
     const types = [['p','Текст'],['h1','Заголовок 1'],['h2','Заголовок 2'],['h3','Заголовок 3'],['ul','Маркированный список'],['ol','Нумерованный список'],['blockquote','Цитата'],['pre','Код']];
-    const buttons = list => list.map(([command,icon,label]) => `<button type="button" class="kb-editor-tool" data-editor-command="${command}" title="${label}" aria-label="${label}"><i class="bi bi-${icon}" aria-hidden="true"></i></button>`).join('');
+    const buttons = list => list.map(([command,icon,label]) => `<button type="button" class="kb-editor-tool" data-editor-command="${command}" data-ui-tooltip="${label}" aria-label="${label}"><i class="bi bi-${icon}" aria-hidden="true"></i></button>`).join('');
     const toolbar = document.createElement('div'); toolbar.className = 'tasks-rich-tools'; toolbar.setAttribute('role','toolbar'); toolbar.setAttribute('aria-label','Форматирование текста');
     toolbar.innerHTML = '<select class="kb-editor-block-select" data-editor-block-select aria-label="Тип текущего блока">' + types.map(([value,label]) => '<option value="' + value + '">' + label + '</option>').join('') + '</select>' + buttons(commands);
     surface.before(toolbar);

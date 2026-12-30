@@ -36,9 +36,7 @@
                     </div>
                     <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mt-3">
                       <button class="btn btn-sm btn-outline-primary ui-icon-button" type="button" data-network-profiles-add aria-label="Добавить профиль" data-ui-tooltip="Добавить профиль" data-ui-tooltip-dismiss-on-click><i class="bi bi-plus-lg" aria-hidden="true"></i></button>
-                      <button class="btn btn-sm btn-primary" type="button" data-network-profiles-save>
-                        Сохранить изменения
-                      </button>
+                      <button class="btn btn-sm btn-primary ui-icon-button" type="button" data-network-profiles-save aria-label="Сохранить изменения" data-ui-tooltip="Сохранить изменения"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">Сохранить изменения</span></button>
                     </div>
                     <div class="form-text text-muted mt-2">Эти данные будут автоматически подставляться в паспорт объекта.</div>
                   </div>
@@ -104,10 +102,10 @@
               </div>
             </div>
             <div class="modal-footer justify-content-between flex-wrap gap-2">
-              <button type="button" class="btn btn-outline-danger d-none" data-network-profile-delete>Удалить профиль</button>
+              <button type="button" class="btn btn-outline-danger d-none ui-icon-button" data-network-profile-delete aria-label="Удалить профиль" data-ui-tooltip="Удалить профиль"><i class="bi bi-trash" aria-hidden="true"></i><span class="visually-hidden">Удалить профиль</span></button>
               <div class="d-flex gap-2 ms-auto">
-                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Отмена</button>
-                <button type="submit" class="btn btn-primary">Сохранить</button>
+                <button type="button" class="btn btn-outline-secondary ui-icon-button" data-bs-dismiss="modal" aria-label="Отмена" data-ui-tooltip="Отмена"><i class="bi bi-x-lg" aria-hidden="true"></i><span class="visually-hidden">Отмена</span></button>
+                <button type="submit" class="btn btn-primary ui-icon-button" aria-label="Сохранить" data-ui-tooltip="Сохранить"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">Сохранить</span></button>
               </div>
             </div>
           </form>

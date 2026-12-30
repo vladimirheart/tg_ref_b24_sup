@@ -296,7 +296,7 @@
     }
     historyTableBody.innerHTML = items.map((item) => `
       <tr>
-        <td>${escapeHtml(formatDateTime(item.created_at))}</td>
+        <td>${window.iguanaUiTime?.renderDateTime(item.created_at, { fallback: formatDateTime(item.created_at) }) || escapeHtml(formatDateTime(item.created_at))}</td>
         <td><span class="badge ${statusBadgeClass(item.status)}">${escapeHtml(item.status || 'unknown')}</span></td>
         <td>${escapeHtml(item.summary || '—')}</td>
         <td>${escapeHtml(formatDuration(item.duration_ms))}</td>

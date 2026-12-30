@@ -6,7 +6,7 @@
   <div data-work-grants class="card card-body mt-2" hidden>
     <h2 class="h5">Общие права раздела</h2>
     <p class="text-muted">При доступе к странице «Задачи» сотрудник видит выбранные для него задачи и проекты без дополнительного допуска. Здесь можно явно запретить чтение или разрешить создание. Эти настройки не открывают чужие объекты. Системный администратор имеет полный доступ.</p>
-    <button type="button" data-work-reload class="btn btn-sm btn-outline-secondary align-self-start">Обновить</button>
+    <button type="button" data-work-reload class="btn btn-sm btn-outline-secondary align-self-start ui-icon-button" aria-label="Обновить" data-ui-tooltip="Обновить"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i><span class="visually-hidden">Обновить</span></button>
     <div data-work-accounts class="mt-2"></div>
     <details class="ui-disclosure-native mt-3"><summary>Журнал изменений доступа</summary>
       <ul data-work-history class="list-group mt-2"></ul>
@@ -24,14 +24,14 @@
     <p class="small text-muted mt-2">Найдите сотрудника, выберите права и нажмите «Добавить / изменить». Изменение сохраняется сразу.</p>
     <div class="input-group mb-2">
       <input data-work-search class="form-control" type="search" maxlength="100" placeholder="ФИО или логин сотрудника" aria-label="ФИО или логин сотрудника">
-      <button data-work-find class="btn btn-outline-secondary" type="button">Найти</button>
+      <button data-work-find class="btn btn-outline-secondary ui-icon-button" type="button" aria-label="Найти" data-ui-tooltip="Найти"><i class="bi bi-search" aria-hidden="true"></i><span class="visually-hidden">Найти</span></button>
     </div>
     <div class="d-flex gap-2 flex-wrap">
       <select data-work-person class="form-select" aria-label="Пользователь"></select>
       <select data-work-role class="form-select" aria-label="Права участника">
         <option value="VIEWER">Чтение</option><option value="EDITOR">Редактирование</option>
       </select>
-      <button data-work-add class="btn btn-outline-primary" type="button" disabled>Добавить / изменить</button>
+      <button data-work-add class="btn btn-outline-primary ui-icon-button" type="button" disabled aria-label="Добавить / изменить" data-ui-tooltip="Добавить / изменить"><i class="bi bi-plus-lg" aria-hidden="true"></i><span class="visually-hidden">Добавить / изменить</span></button>
     </div>
     <p class="small text-muted mt-2 mb-0">В списке — активные сотрудники с доступом к странице «Задачи», без явного запрета чтения раздела. Добавление открывает только выбранный объект.</p>
     </details>

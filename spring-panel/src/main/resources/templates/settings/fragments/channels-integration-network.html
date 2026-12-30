@@ -9,7 +9,7 @@
                             <div class="d-flex gap-2 flex-wrap">
                               <button type="button" class="btn btn-outline-primary btn-sm ui-icon-button" data-integration-network-profile-add aria-label="Добавить профиль" data-ui-tooltip="Добавить профиль" data-ui-tooltip-dismiss-on-click><i class="bi bi-plus-lg" aria-hidden="true"></i></button>
                               <button type="button" class="btn btn-outline-secondary btn-sm" data-integration-network-profiles-probe-all>Проверить доступность</button>
-                              <button type="button" class="btn btn-outline-primary btn-sm" data-integration-network-profiles-save>Сохранить профили</button>
+                              <button type="button" class="btn btn-outline-primary btn-sm ui-icon-button" data-integration-network-profiles-save aria-label="Сохранить профили" data-ui-tooltip="Сохранить профили"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">Сохранить профили</span></button>
                             </div>
                           </div>
                           <div class="table-responsive">
@@ -38,7 +38,7 @@
                               <h5 class="card-title mb-1">Сетевые маршруты интеграций</h5>
                               <p class="text-muted mb-0">Задайте отдельные прокси/VPN для всего проекта и отдельно для подсистемы ботов. Можно использовать как ручные настройки, так и готовые профили.</p>
                             </div>
-                            <button type="button" class="btn btn-outline-primary btn-sm" id="integrationNetworkSaveBtn">Сохранить сеть</button>
+                            <button type="button" class="btn btn-outline-primary btn-sm ui-icon-button" id="integrationNetworkSaveBtn" aria-label="Сохранить сеть" data-ui-tooltip="Сохранить сеть"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">Сохранить сеть</span></button>
                           </div>
                           <div class="row g-4">
                             <div class="col-12 col-xl-6">
@@ -287,9 +287,9 @@
               </div>
             </div>
             <div class="modal-footer">
-              <button type="button" class="btn btn-outline-danger d-none" data-integration-network-profile-delete>Удалить профиль</button>
-              <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Закрыть</button>
-              <button type="submit" class="btn btn-primary">Сохранить профиль</button>
+              <button type="button" class="btn btn-outline-danger d-none ui-icon-button" data-integration-network-profile-delete aria-label="Удалить профиль" data-ui-tooltip="Удалить профиль"><i class="bi bi-trash" aria-hidden="true"></i><span class="visually-hidden">Удалить профиль</span></button>
+              <button type="button" class="btn btn-outline-secondary ui-icon-button" data-bs-dismiss="modal" aria-label="Закрыть" data-ui-tooltip="Закрыть"><i class="bi bi-x-lg" aria-hidden="true"></i><span class="visually-hidden">Закрыть</span></button>
+              <button type="submit" class="btn btn-primary ui-icon-button" aria-label="Сохранить профиль" data-ui-tooltip="Сохранить профиль"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">Сохранить профиль</span></button>
             </div>
           </form>
         </div>

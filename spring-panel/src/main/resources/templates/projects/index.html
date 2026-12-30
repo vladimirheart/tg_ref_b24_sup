@@ -27,12 +27,12 @@
           <p class="page-subtitle mb-0">Проекты, участники и связанные задачи.</p>
         </div>
         <div class="ops-page-actions">
-          <a class="btn btn-outline-secondary" th:href="@{/tasks}"><i class="bi bi-list-task"></i><span>Задачи</span></a>
-          <button id="createProjectBtn" data-work-create="PROJECT" disabled class="btn btn-primary" type="button"><i class="bi bi-plus-lg"></i><span>Создать проект</span></button>
+          <a class="btn btn-outline-secondary ui-icon-button" th:href="@{/tasks}" aria-label="Задачи" data-ui-tooltip="Задачи"><i class="bi bi-list-task" aria-hidden="true"></i><span class="visually-hidden">Задачи</span></a>
+          <button id="createProjectBtn" data-work-create="PROJECT" disabled class="btn btn-primary ui-icon-button" type="button" aria-label="Создать проект" data-ui-tooltip="Создать проект"><i class="bi bi-plus-lg" aria-hidden="true"></i><span class="visually-hidden">Создать проект</span></button>
         </div>
       </div>
 
-      <nav class="work-management-tabs" aria-label="Раздел задач">
+      <nav class="work-management-tabs ui-tabs" aria-label="Раздел задач">
         <a class="work-management-tab" th:href="@{/tasks}">Список задач</a>
         <a class="work-management-tab active" th:href="@{/projects}" aria-current="page">Проекты</a>
       </nav>
@@ -58,7 +58,7 @@
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
           </div>
           <div class="modal-body">
-            <nav class="nav nav-tabs project-settings-tabs" role="tablist" aria-label="Настройки проекта">
+            <nav class="nav nav-tabs project-settings-tabs ui-tabs" role="tablist" aria-label="Настройки проекта">
               <button class="nav-link active" id="project-info-tab" data-bs-toggle="tab" data-bs-target="#project-info" role="tab" aria-controls="project-info" aria-selected="true" type="button">Сведения</button>
               <button class="nav-link" id="project-members-tab" data-bs-toggle="tab" data-bs-target="#project-members" role="tab" aria-controls="project-members" aria-selected="false" tabindex="-1" type="button">Участники <span id="projectMemberCount" class="badge text-bg-secondary" hidden></span></button>
             </nav>
@@ -84,8 +84,8 @@
           </div>
           <div class="modal-footer">
             <span id="projectSaveHint" class="small text-muted me-auto" role="status" aria-live="polite"></span>
-            <button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">Закрыть</button>
-            <button id="saveProjectBtn" data-work-write disabled class="btn btn-primary" type="button">Сохранить</button>
+            <button class="btn btn-outline-secondary ui-icon-button" type="button" data-bs-dismiss="modal" aria-label="Закрыть" data-ui-tooltip="Закрыть"><i class="bi bi-x-lg" aria-hidden="true"></i><span class="visually-hidden">Закрыть</span></button>
+            <button id="saveProjectBtn" data-work-write disabled class="btn btn-primary ui-icon-button" type="button" aria-label="Сохранить" data-ui-tooltip="Сохранить"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">Сохранить</span></button>
           </div>
         </div>
       </div>

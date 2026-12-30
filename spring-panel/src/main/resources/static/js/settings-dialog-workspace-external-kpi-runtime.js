@@ -436,7 +436,7 @@
       if (thresholdInput) {
         thresholdInput.disabled = !previewState.optionalCoverageConfigured;
         thresholdInput.setAttribute('aria-disabled', thresholdInput.disabled ? 'true' : 'false');
-        thresholdInput.title = previewState.optionalCoverageConfigured
+        thresholdInput.dataset.uiTooltip = previewState.optionalCoverageConfigured
           ? 'Порог optional coverage участвует в rollout gate.'
           : 'Порог не используется, пока optional coverage gate выключен.';
       }

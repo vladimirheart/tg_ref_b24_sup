@@ -430,7 +430,7 @@
         <article class="it-equipment-catalog-card ${discovered ? 'is-discovered' : ''}" data-id="${Number.isFinite(id) ? id : ''}" data-item-index="${itemIndex}">
           <div class="it-equipment-catalog-card__visual ${cover ? 'has-image' : ''}">
             <span class="it-equipment-catalog-card__visual-placeholder" aria-hidden="true"><i class="bi bi-image"></i></span>
-            ${cover ? `<button class="it-equipment-catalog-card__photo-button" type="button" data-it-equipment-action="preview-photo" aria-label="Открыть фото модели: ${escapeHtml(title)}" title="Открыть фото"><img src="${escapeHtml(cover)}" alt="${escapeHtml(title)}" loading="lazy" onerror="this.closest('.it-equipment-catalog-card__visual').classList.remove('has-image');this.parentElement.remove();"></button>` : ''}
+            ${cover ? `<button class="it-equipment-catalog-card__photo-button" type="button" data-it-equipment-action="preview-photo" aria-label="Открыть фото модели: ${escapeHtml(title)}" data-ui-tooltip="Открыть фото"><img src="${escapeHtml(cover)}" alt="${escapeHtml(title)}" loading="lazy" onerror="this.closest('.it-equipment-catalog-card__visual').classList.remove('has-image');this.parentElement.remove();"></button>` : ''}
           </div>
           <span class="it-equipment-catalog-card__type-center">${escapeHtml(type)}</span>
           <div class="it-equipment-catalog-card__body">
@@ -441,7 +441,7 @@
               </div>
               ${discovered
                 ? ''
-                : '<div class="it-equipment-catalog-card__quick-actions"><button class="it-equipment-catalog-card__icon-action" type="button" data-it-equipment-action="edit" aria-label="Изменить модель" title="Изменить"><i class="bi bi-pencil" aria-hidden="true"></i></button><button class="it-equipment-catalog-card__icon-action is-danger" type="button" data-it-equipment-action="delete" aria-label="Удалить модель" title="Удалить"><i class="bi bi-trash" aria-hidden="true"></i></button></div>'}
+                : '<div class="it-equipment-catalog-card__quick-actions"><button class="it-equipment-catalog-card__icon-action" type="button" data-it-equipment-action="edit" aria-label="Изменить модель" data-ui-tooltip="Изменить"><i class="bi bi-pencil" aria-hidden="true"></i></button><button class="it-equipment-catalog-card__icon-action is-danger" type="button" data-it-equipment-action="delete" aria-label="Удалить модель" data-ui-tooltip="Удалить"><i class="bi bi-trash" aria-hidden="true"></i></button></div>'}
             </div>
             <div class="it-equipment-catalog-card__meta">
               <span class="it-equipment-catalog-card__usage"><small>Используется у объектов</small><strong>${objectCount}</strong></span>
@@ -520,13 +520,13 @@
         const typeBranch = findBranch('type', type);
         const vendors = buildEquipmentHierarchy(getItems(), { type }, getBranches()).vendors;
         const typeActions = typeBranch
-          ? `<button class="btn btn-sm btn-outline-secondary" type="button" data-it-equipment-hierarchy-action="rename" data-branch-id="${typeBranch.id}">Переименовать</button><button class="btn btn-sm btn-outline-danger" type="button" data-it-equipment-hierarchy-action="delete" data-branch-id="${typeBranch.id}">Удалить</button>`
+          ? `<button class="btn btn-sm btn-outline-secondary" type="button" data-it-equipment-hierarchy-action="rename" data-branch-id="${typeBranch.id}">Переименовать</button><button class="btn btn-sm btn-outline-danger ui-icon-button" type="button" data-it-equipment-hierarchy-action="delete" data-branch-id="${typeBranch.id}" aria-label="Удалить" data-ui-tooltip="Удалить"><i class="bi bi-trash" aria-hidden="true"></i><span class="visually-hidden">Удалить</span></button>`
           : '<button class="btn btn-sm btn-outline-secondary" type="button" data-it-equipment-hierarchy-action="manage-type">Сделать локальным</button>';
         const vendorRows = vendors.filter((vendor) => vendor.value !== NO_VENDOR_VALUE).map((vendorOption) => {
           const vendor = vendorOption.value;
           const vendorBranch = findBranch('vendor', type, vendor);
           const vendorActions = vendorBranch
-            ? `<button class="btn btn-sm btn-outline-secondary" type="button" data-it-equipment-hierarchy-action="rename" data-branch-id="${vendorBranch.id}">Переименовать</button><button class="btn btn-sm btn-outline-danger" type="button" data-it-equipment-hierarchy-action="delete" data-branch-id="${vendorBranch.id}">Удалить</button>`
+            ? `<button class="btn btn-sm btn-outline-secondary" type="button" data-it-equipment-hierarchy-action="rename" data-branch-id="${vendorBranch.id}">Переименовать</button><button class="btn btn-sm btn-outline-danger ui-icon-button" type="button" data-it-equipment-hierarchy-action="delete" data-branch-id="${vendorBranch.id}" aria-label="Удалить" data-ui-tooltip="Удалить"><i class="bi bi-trash" aria-hidden="true"></i><span class="visually-hidden">Удалить</span></button>`
             : '<button class="btn btn-sm btn-outline-secondary" type="button" data-it-equipment-hierarchy-action="manage-vendor">Сделать локальным</button>';
           return `<div class="d-flex flex-wrap align-items-center gap-2 ms-3 mt-2"><strong class="small">${escapeHtml(vendor)}</strong>${vendorActions}<button class="btn btn-sm btn-outline-primary ui-icon-button" type="button" data-it-equipment-hierarchy-action="add-model" data-equipment-type="${escapeHtml(type)}" data-equipment-vendor="${escapeHtml(vendor)}" aria-label="Добавить модель" data-ui-tooltip="Добавить модель" data-ui-tooltip-dismiss-on-click><i class="bi bi-plus-lg" aria-hidden="true"></i></button></div>`;
         }).join('');
@@ -663,8 +663,8 @@
                   <span class="it-equipment-photo-thumb__comment">${escapeHtml(comment || 'Описание не указано')}</span>
                 </div>
                 <div class="it-equipment-photo-thumb__actions">
-                  <button type="button" class="it-equipment-photo-thumb__action" data-it-equipment-photo-edit="${escapeHtml(id)}" aria-label="Редактировать фото" title="Редактировать"><i class="bi bi-pencil" aria-hidden="true"></i></button>
-                  <button type="button" class="it-equipment-photo-thumb__action is-danger" data-it-equipment-photo-delete="${escapeHtml(id)}" aria-label="Удалить фото" title="Удалить"><i class="bi bi-trash" aria-hidden="true"></i></button>
+                  <button type="button" class="it-equipment-photo-thumb__action" data-it-equipment-photo-edit="${escapeHtml(id)}" aria-label="Редактировать фото" data-ui-tooltip="Редактировать"><i class="bi bi-pencil" aria-hidden="true"></i></button>
+                  <button type="button" class="it-equipment-photo-thumb__action is-danger" data-it-equipment-photo-delete="${escapeHtml(id)}" aria-label="Удалить фото" data-ui-tooltip="Удалить"><i class="bi bi-trash" aria-hidden="true"></i></button>
                 </div>
               </div>`;
             }).join('')

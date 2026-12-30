@@ -7,7 +7,7 @@
                     <h2 id="passportEditTitle">Изменить объект</h2>
                     <p>Изменения сохраняются как ручные и не будут перезаписаны NetBox.</p>
                 </div>
-                <button type="button" class="btn btn-sm btn-outline-secondary" data-passport-edit-close>Закрыть</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary ui-icon-button" data-passport-edit-close aria-label="Закрыть" data-ui-tooltip="Закрыть"><i class="bi bi-x-lg" aria-hidden="true"></i><span class="visually-hidden">Закрыть</span></button>
             </header>
 
             <nav class="passport-edit-tabs" id="passportEditTabs" aria-label="Разделы редактора">
@@ -52,7 +52,7 @@
                             <label class="form-label" for="passportPhotoUploadCaption">Подпись</label>
                             <input class="form-control form-control-sm" id="passportPhotoUploadCaption" placeholder="Например: серверный шкаф">
                         </div>
-                        <button class="btn btn-sm btn-primary" type="submit">Добавить фото</button>
+                        <button class="btn btn-sm btn-primary ui-icon-button" type="submit" aria-label="Добавить фото" data-ui-tooltip="Добавить фото"><i class="bi bi-plus-lg" aria-hidden="true"></i><span class="visually-hidden">Добавить фото</span></button>
                     </form>
                     <div class="passport-edit-photo-list" id="passportEditPhotoList"></div>
                 </section>
@@ -61,8 +61,8 @@
             <footer class="passport-edit-drawer__footer">
                 <div class="passport-edit-status" id="passportEditStatus"></div>
                 <div>
-                    <button type="button" class="btn btn-sm btn-outline-secondary" data-passport-edit-close>Отмена</button>
-                    <button type="button" class="btn btn-sm btn-primary" id="passportEditSave">Сохранить изменения</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary ui-icon-button" data-passport-edit-close aria-label="Отмена" data-ui-tooltip="Отмена"><i class="bi bi-x-lg" aria-hidden="true"></i><span class="visually-hidden">Отмена</span></button>
+                    <button type="button" class="btn btn-sm btn-primary ui-icon-button" id="passportEditSave" aria-label="Сохранить изменения" data-ui-tooltip="Сохранить изменения"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">Сохранить изменения</span></button>
                 </div>
             </footer>
         </aside>

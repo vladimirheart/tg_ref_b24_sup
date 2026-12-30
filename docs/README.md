@@ -63,6 +63,7 @@ README и текущие руководства описывают контра�
 | [Каталог переменных окружения](reference/environment-catalog.md) | `reference/environment-catalog.md` |
 | [Права страниц и блоков настроек](settings-access-audit-2026-11-12.md) | `settings-access-audit-2026-11-12.md` |
 | [Оформление Iguana: палитры и режимы](ui/refined-palettes.md) | `ui/refined-palettes.md` |
+| [Матрица единого интерфейса — проект стандарта](ui/interface-standard-matrix.md) | `ui/interface-standard-matrix.md` |
 | [UI Preferences Ownership](UI_PREFERENCES_OWNERSHIP.md) | `UI_PREFERENCES_OWNERSHIP.md` |
 
 ## Архитектура и разработка

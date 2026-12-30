@@ -35,9 +35,6 @@
 	<link href="/vendor/flatpickr/4.6.13/flatpickr.min.css"
 		  rel="stylesheet" />
 
-	<link href="/vendor/bootstrap-icons/1.10.0/bootstrap-icons.css"
-		  rel="stylesheet">
-
 	<link rel="stylesheet" th:href="@{/css/style.css(v='20261210-wide-363')}">
 	<link rel="stylesheet" th:href="@{/css/app.css(v='20261211-verified-381')}">
 	<link rel="stylesheet" th:href="@{/css/sidebar.css(v='20261210-audit-377')}">
@@ -67,7 +64,7 @@
 		  </p>
 		</div>
 
-		<ul class="nav nav-tabs reports-tab-nav ops-tab-nav" id="reportsTabs" role="tablist">
+		<ul class="nav nav-tabs reports-tab-nav ops-tab-nav ui-tabs" id="reportsTabs" role="tablist">
       <li class="nav-item" role="presentation">
         <button class="nav-link active" id="tab-dashboard" data-bs-toggle="tab" data-bs-target="#reports-dashboard" type="button" role="tab">Дашборд</button>
       </li>
@@ -88,11 +85,11 @@
                 <label for="dateRange">Период</label>
                 <input type="text" id="dateRange" class="form-control" placeholder="Выберите период">
                 <div class="period-presets">
-                  <button class="period-preset-btn" data-preset="week">Текущая неделя</button>
-                  <button class="period-preset-btn" data-preset="month">Текущий месяц</button>
-                  <button class="period-preset-btn" data-preset="quarter">Текущий квартал</button>
-                  <button class="period-preset-btn" data-preset="year">Текущий год</button>
-                  <button class="period-preset-btn" data-preset="all">За всё время</button>
+                  <button class="period-preset-btn ui-shortcut-control" data-preset="week" type="button" aria-label="Текущая неделя" data-ui-tooltip="Текущая неделя"><span aria-hidden="true">W</span></button>
+                  <button class="period-preset-btn ui-shortcut-control" data-preset="month" type="button" aria-label="Текущий месяц" data-ui-tooltip="Текущий месяц"><span aria-hidden="true">M</span></button>
+                  <button class="period-preset-btn ui-shortcut-control" data-preset="quarter" type="button" aria-label="Текущий квартал" data-ui-tooltip="Текущий квартал"><span aria-hidden="true">Q</span></button>
+                  <button class="period-preset-btn ui-shortcut-control" data-preset="year" type="button" aria-label="Текущий год" data-ui-tooltip="Текущий год"><span aria-hidden="true">Y</span></button>
+                  <button class="period-preset-btn ui-shortcut-control" data-preset="all" type="button" aria-label="За всё время" data-ui-tooltip="За всё время"><span aria-hidden="true">∞</span></button>
                 </div>
               </div>
               <div class="filter-block filter-block--restaurants">
@@ -108,8 +105,8 @@
                 </select>
               </div>
               <div class="filter-buttons">
-                <button id="applyFilters" class="btn btn-primary">Применить</button>
-                <button id="resetFilters" class="btn btn-outline-secondary">Сбросить</button>
+                <button id="applyFilters" class="btn btn-primary ui-icon-button" aria-label="Применить" data-ui-tooltip="Применить"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">Применить</span></button>
+                <button id="resetFilters" class="btn btn-outline-secondary ui-icon-button" aria-label="Сбросить" data-ui-tooltip="Сбросить"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i><span class="visually-hidden">Сбросить</span></button>
                 <span id="dashboardFilterStatus" role="status" aria-live="polite"></span>
               </div>
             </div>
@@ -118,7 +115,7 @@
           <div class="metrics-panel control-panel ops-panel">
             <div class="panel-head">
               <div>
-                <span class="section-kicker">Control center</span>
+
                 <div class="panel-title-row">
                   <h3>Ключевые метрики смены</h3>
                   <button type="button" class="panel-info-button" aria-label="Описание блока ключевых метрик">
@@ -455,7 +452,7 @@
                 <input type="text" id="managerDateRange" class="form-control" placeholder="Выберите период">
               </div>
               <div class="col-md-3">
-                <button class="btn btn-primary w-100" id="applyManagerFilters">Применить период</button>
+                <button class="btn btn-primary ui-icon-button" id="applyManagerFilters" aria-label="Применить период" data-ui-tooltip="Применить период"><i class="bi bi-check-lg" aria-hidden="true"></i></button>
               </div>
               <div class="col-md-3">
                 <button class="btn btn-outline-secondary w-100" id="resetManagerFilters">Текущий месяц</button>
@@ -864,6 +861,23 @@
       endDate: null,
       restaurants: []
     };
+    let appliedDashboardFilters = null, initialDashboardFilters = null;
+    let restaurantOptionsGeneration = 0;
+    const snapshotDashboardFilters = () => ({ ...currentFilters, restaurants: [...currentFilters.restaurants] });
+    function updateDashboardFilterState(preserveMessage = false) {
+      const applied = appliedDashboardFilters || currentFilters;
+      const changed = JSON.stringify(snapshotDashboardFilters()) !== JSON.stringify(applied);
+      const changedPeriod = initialDashboardFilters && (applied.startDate !== initialDashboardFilters.startDate || applied.endDate !== initialDashboardFilters.endDate);
+      const count = applied.restaurants.length + Number(!!changedPeriod);
+      const toggle = document.getElementById('dashboardFiltersToggle');
+      toggle?.classList.toggle('has-active-filter', count > 0);
+      toggle?.setAttribute('data-ui-tooltip', count ? `Фильтры отчёта · условий: ${count}` : 'Фильтры отчёта');
+      const status = document.getElementById('dashboardFilterStatus');
+      if (!preserveMessage && status && status.dataset.state !== 'loading') {
+        status.dataset.state = changed ? 'draft' : 'idle';
+        status.textContent = changed ? 'Есть неприменённые изменения' : count ? `Применено условий: ${count}` : '';
+      }
+    }
     let managerFilters = {
       startDate: null,
       endDate: null
@@ -938,9 +952,11 @@
           ? `Выбрано: ${selectedRestaurants.length}`
           : 'Все рестораны';
       }
+      updateDashboardFilterState();
     }
 
     async function refreshRestaurantFilterOptions(preserveSelection = true) {
+      const generation = ++restaurantOptionsGeneration;
       const selectedRestaurants = preserveSelection ? ($('#restaurantFilter').val() || []) : [];
       try {
         const response = await fetch('/api/dashboard/restaurant-options', {
@@ -956,7 +972,7 @@
         if (!response.ok || data.success === false) {
           throw new Error(data.error || ('HTTP ' + response.status));
         }
-        applyRestaurantFilterOptions(data.restaurants, selectedRestaurants);
+        if (generation === restaurantOptionsGeneration) applyRestaurantFilterOptions(data.restaurants, selectedRestaurants);
       } catch (error) {
         console.error('Ошибка обновления списка ресторанов:', error);
       }
@@ -1533,6 +1549,7 @@
           if (selectedDates.length === 2 || selectedDates.length === 0) {
             clearActivePeriodPreset();
             refreshRestaurantFilterOptions(true);
+      updateDashboardFilterState();
           }
         }
       });
@@ -1586,6 +1603,9 @@
 
       // Загрузка данных
       initializeDashboardPanels();
+      initialDashboardFilters = snapshotDashboardFilters();
+      appliedDashboardFilters = snapshotDashboardFilters();
+      updateDashboardFilterState();
       loadDashboardData();
       loadManagerReport();
 
@@ -1595,8 +1615,7 @@
         setPeriodPreset('month'); // Сброс к текущему месяцу
         currentFilters.restaurants = [];
         await refreshRestaurantFilterOptions(false);
-        loadDashboardData();
-        loadManagerReport();
+        await applyDashboardFilters();
       });
 
       document.getElementById('applyManagerFilters')?.addEventListener('click', () => loadManagerReport(true));
@@ -1617,7 +1636,6 @@
         }
       });
       document.getElementById('resetDashboardLayout')?.addEventListener('click', resetDashboardPanelLayout);
-      decorateReportsCompactControls();
       document.getElementById('buildOlap')?.addEventListener('click', buildOlapReport);
       ['olapDimension', 'olapAppeals', 'olapTasks', 'olapChanges'].forEach((id) => {
         document.getElementById(id)?.addEventListener('change', updateOlapBuilderSummary);
@@ -1684,6 +1702,7 @@
       suppressDateRangePresetReset = false;
       setActivePeriodPreset(preset);
       refreshRestaurantFilterOptions(true);
+      updateDashboardFilterState();
     }
 
     // Загрузка данных дашборда
@@ -1702,7 +1721,7 @@ async function loadManagerReport(showError = false) {
       body: JSON.stringify({
         startDate: managerFilters.startDate,
         endDate: managerFilters.endDate,
-        restaurants: currentFilters.restaurants || []
+        restaurants: (appliedDashboardFilters || currentFilters).restaurants || []
       })
     });
     const data = await response.json();
@@ -1776,12 +1795,12 @@ function updateOlapContext() {
   const period = document.getElementById('olapContextPeriod');
   const restaurants = document.getElementById('olapContextRestaurants');
   if (period) {
-    const start = formatOlapDate(currentFilters.startDate);
-    const end = formatOlapDate(currentFilters.endDate);
+    const start = formatOlapDate((appliedDashboardFilters || currentFilters).startDate);
+    const end = formatOlapDate((appliedDashboardFilters || currentFilters).endDate);
     period.textContent = start && end ? `Период: ${start} — ${end}` : 'Период: за всё время';
   }
   if (restaurants) {
-    const values = Array.isArray(currentFilters.restaurants) ? currentFilters.restaurants.filter(Boolean) : [];
+    const values = (appliedDashboardFilters || currentFilters).restaurants.filter(Boolean);
     const full = values.length ? values.join(', ') : 'Все рестораны';
     restaurants.textContent = values.length > 2 ? `${values.slice(0, 2).join(", ")} + ещё ${values.length - 2}` : full;
     restaurants.title = full;
@@ -1842,7 +1861,7 @@ async function buildOlapReport() {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        filters: { startDate: currentFilters.startDate, endDate: currentFilters.endDate, restaurants: currentFilters.restaurants || [] },
+        filters: { startDate: (appliedDashboardFilters || currentFilters).startDate, endDate: (appliedDashboardFilters || currentFilters).endDate, restaurants: (appliedDashboardFilters || currentFilters).restaurants || [] },
         olap: {
           dimension: document.getElementById('olapDimension')?.value || 'location',
           includeAppeals: document.getElementById('olapAppeals')?.checked !== false,
@@ -1878,46 +1897,12 @@ async function buildOlapReport() {
   }
 }
 
-function decorateReportsCompactControls() {
-  const shortcuts = new Map([
-    ['Текущая неделя', 'W'],
-    ['Текущий месяц', 'M'],
-    ['Текущий квартал', 'Q'],
-    ['Текущий год', 'Y'],
-    ['За всё время', '∞'],
-  ]);
-  const actions = new Map([
-    ['Применить', { icon: 'bi-check2', label: 'Применить фильтры' }],
-    ['Применить период', { icon: 'bi-check2', label: 'Применить период' }],
-    ['Сбросить', { icon: 'bi-arrow-counterclockwise', label: 'Сбросить фильтры' }],
-  ]);
-  document.querySelectorAll('button').forEach((button) => {
-    const label = (button.textContent || '').replace(/\s+/g, ' ').trim();
-    if (!label) return;
-    const shortcut = shortcuts.get(label);
-    if (shortcut) {
-      button.classList.add('ui-shortcut-control');
-      button.title = label;
-      button.setAttribute('aria-label', label);
-      button.innerHTML = `<span class="ui-shortcut-control__glyph" aria-hidden="true">${shortcut}</span><span class="visually-hidden">${label}</span>`;
-      return;
-    }
-    const action = actions.get(label);
-    if (action) {
-      button.classList.add('ui-icon-button');
-      button.dataset.uiTooltip = action.label;
-      button.removeAttribute('title');
-      button.setAttribute('aria-label', action.label);
-      button.innerHTML = `<i class="bi ${action.icon}" aria-hidden="true"></i><span class="visually-hidden">${action.label}</span>`;
-    }
-  });
-}
-
 let dashboardRequestGeneration = 0;
 let applyingDashboardFilters = false;
 async function applyDashboardFilters() {
   if (applyingDashboardFilters) return;
   applyingDashboardFilters = true;
+  appliedDashboardFilters = snapshotDashboardFilters();
   const button = document.getElementById('applyFilters'), reset = document.getElementById('resetFilters');
   const status = document.getElementById('dashboardFilterStatus');
   button.disabled = true; reset.disabled = true; button.setAttribute('aria-busy', 'true');
@@ -1933,23 +1918,16 @@ async function applyDashboardFilters() {
   } catch (_) { status.dataset.state = 'error'; status.textContent = 'Не удалось применить фильтры. Повторите попытку.'; }
   finally {
     applyingDashboardFilters = false; button.disabled = false; reset.disabled = false; button.removeAttribute('aria-busy');
-    button.innerHTML = '<i class="bi bi-check2" aria-hidden="true"></i><span class="visually-hidden">Применить фильтры</span>';
+    updateDashboardFilterState(true);
+    button.innerHTML = '<i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">Применить фильтры</span>';
   }
 }
 
 async function loadDashboardData() {
   const generation = ++dashboardRequestGeneration;
   try {
-    // Обновляем фильтры
-    const selectedRestaurants = $('#restaurantFilter').val();
-    currentFilters.restaurants = selectedRestaurants ? selectedRestaurants : [];
-
-    // Формируем данные для отправки
-    const requestData = {
-      startDate: currentFilters.startDate,
-      endDate: currentFilters.endDate,
-      restaurants: currentFilters.restaurants
-    };
+    const requestData = { ...(appliedDashboardFilters || snapshotDashboardFilters()),
+      restaurants: [...(appliedDashboardFilters || currentFilters).restaurants] };
 
     // Используем POST запрос
     const response = await fetch('/api/dashboard/data', {
@@ -1973,7 +1951,7 @@ async function loadDashboardData() {
 
     const data = await response.json();
     if (generation !== dashboardRequestGeneration) return false;
-    applyRestaurantFilterOptions(data.available_restaurants, requestData.restaurants);
+    if (JSON.stringify(snapshotDashboardFilters()) === JSON.stringify(requestData)) applyRestaurantFilterOptions(data.available_restaurants, requestData.restaurants);
 
     // Обновляем статистику
     updateStats(data.stats, data.time_stats, data.activity_stats);

@@ -11,7 +11,7 @@
               <i class="bi bi-geo-alt-fill" aria-hidden="true"></i>
               <div class="settings-modal-lead__text">В одной вкладке редактируйте дерево бизнес → тип → город → локации, в другой управляйте live-синхронизацией из <code>iikoServer API</code>.</div>
             </div>
-            <ul class="nav nav-tabs settings-menu-tabs" id="locationsModalTabs" role="tablist">
+            <ul class="nav nav-tabs settings-menu-tabs ui-tabs" id="locationsModalTabs" role="tablist">
               <li class="nav-item" role="presentation">
                 <button class="nav-link active" id="locations-structure-tab" data-bs-toggle="tab" data-bs-target="#locations-structure-pane" type="button" role="tab" aria-controls="locations-structure-pane" aria-selected="true">
                   <i class="bi bi-diagram-3"></i>
@@ -100,7 +100,7 @@
             </div>
           </div>
           <div class="modal-footer justify-content-end">
-            <button class="btn btn-primary" type="button" data-save-settings data-settings-save-scope="locations">Сохранить изменения</button>
+            <button class="btn btn-primary ui-icon-button" type="button" data-save-settings data-settings-save-scope="locations" aria-label="Сохранить изменения" data-ui-tooltip="Сохранить изменения"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">Сохранить изменения</span></button>
           </div>
         </div>
       </div>
@@ -147,10 +147,10 @@
           </div>
           <div class="modal-footer justify-content-between">
             <div>
-              <button type="button" class="btn btn-outline-secondary" id="wizardPrevStep">Назад</button>
+              <button type="button" class="btn btn-outline-secondary ui-icon-button" id="wizardPrevStep" aria-label="Назад" data-ui-tooltip="Назад"><i class="bi bi-arrow-left" aria-hidden="true"></i><span class="visually-hidden">Назад</span></button>
             </div>
             <div class="d-flex gap-2">
-              <button type="button" class="btn btn-primary" id="wizardNextStep">Далее</button>
+              <button type="button" class="btn btn-primary ui-icon-button" id="wizardNextStep" aria-label="Далее" data-ui-tooltip="Далее"><i class="bi bi-chevron-right" aria-hidden="true"></i><span class="visually-hidden">Далее</span></button>
               <button type="button" class="btn btn-primary d-none ui-icon-button" id="wizardFinish" aria-label="Создать запись" data-ui-tooltip="Создать запись" data-ui-tooltip-dismiss-on-click><i class="bi bi-plus-lg" aria-hidden="true"></i></button>
             </div>
           </div>

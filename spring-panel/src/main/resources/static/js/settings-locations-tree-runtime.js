@@ -418,7 +418,7 @@
         button.setAttribute('aria-expanded', isCollapsed ? 'false' : 'true');
         button.innerHTML = isCollapsed ? EXPAND_ICON_HTML : COLLAPSE_ICON_HTML;
         const title = isCollapsed ? 'Развернуть ветку' : 'Свернуть ветку';
-        button.title = title;
+        button.dataset.uiTooltip = title;
         button.setAttribute('aria-label', title);
       };
 
@@ -486,7 +486,7 @@
       editButton.dataset.mode = 'view';
       editButton.setAttribute('data-no-toggle', 'true');
       editButton.innerHTML = EDIT_ICON_HTML;
-      editButton.title = 'Редактировать';
+      editButton.dataset.uiTooltip = 'Редактировать';
 
       if (deleteButton) {
         deleteButton.disabled = true;
@@ -501,7 +501,7 @@
         statusBadge?.classList.add('d-none');
         editButton.dataset.mode = 'edit';
         editButton.innerHTML = SAVE_ICON_HTML;
-        editButton.title = 'Сохранить';
+        editButton.dataset.uiTooltip = 'Сохранить';
         editButton.classList.remove('btn-outline-secondary');
         editButton.classList.add('btn-outline-success');
         if (deleteButton) {
@@ -525,7 +525,7 @@
         }
         editButton.dataset.mode = 'view';
         editButton.innerHTML = EDIT_ICON_HTML;
-        editButton.title = 'Редактировать';
+        editButton.dataset.uiTooltip = 'Редактировать';
         editButton.classList.remove('btn-outline-success');
         editButton.classList.add('btn-outline-secondary');
         if (deleteButton) {
@@ -675,7 +675,7 @@
         toggleButton.type = 'button';
         toggleButton.className = 'btn btn-sm btn-outline-secondary btn-icon location-tree-toggle';
         toggleButton.innerHTML = COLLAPSE_ICON_HTML;
-        toggleButton.title = 'Свернуть ветку';
+        toggleButton.dataset.uiTooltip = 'Свернуть ветку';
         toggleButton.setAttribute('aria-expanded', 'true');
         row.appendChild(toggleButton);
       }
@@ -714,7 +714,7 @@
       editButton.type = 'button';
       editButton.className = 'btn btn-sm btn-outline-secondary btn-icon';
       editButton.innerHTML = EDIT_ICON_HTML;
-      editButton.title = 'Редактировать';
+      editButton.dataset.uiTooltip = 'Редактировать';
       actions.appendChild(editButton);
 
       let deleteButton = null;
@@ -723,7 +723,7 @@
         deleteButton.type = 'button';
         deleteButton.className = 'btn btn-sm btn-outline-danger btn-icon';
         deleteButton.innerHTML = DELETE_ICON_HTML;
-        deleteButton.title = 'Удалить';
+        deleteButton.dataset.uiTooltip = 'Удалить';
         deleteButton.addEventListener('click', () => onDelete());
         actions.appendChild(deleteButton);
       }

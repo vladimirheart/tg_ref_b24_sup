@@ -41,12 +41,17 @@ async function main(){
  try{
   browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_BROWSER_EXECUTABLE});
   for(const uiPage of ['settings','users','dialogs','dashboard','tasks','clients','analytics','knowledge_base'])for(const theme of ['light','dark'])for(const width of [1440,390]){
-   const snapshots={},errors=[];
+   const snapshots={},standards={},errors=[];
    for(const side of ['base','next']){
     const context=await browser.newContext({viewport:{width,height:900},reducedMotion:'reduce'});
     await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
     const page=await context.newPage();page.on('pageerror',error=>errors.push(error.message));page.on('response',response=>{if(response.status()===404)errors.push(response.url());});
     await page.goto(`${origin}/fixture?side=${side}&page=${uiPage}&width=${width}`);await page.evaluate(theme=>{ThemeRuntime.setPalette('neo');ThemeRuntime.setTheme(theme);},theme);
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    standards[side]=await page.evaluate(()=>{
+     const probe=document.createElement('span');probe.style.borderColor='color-mix(in srgb, var(--color-text-muted) 35%, var(--color-border))';probe.style.backgroundColor='var(--surface-soft)';document.body.appendChild(probe);
+     const result={border:getComputedStyle(probe).borderColor,soft:getComputedStyle(probe).backgroundColor,rem:parseFloat(getComputedStyle(document.documentElement).fontSize)};probe.remove();return result;
+    });
     snapshots[side]=await page.evaluate(props=>Object.fromEntries([...document.querySelectorAll('[id]')].map(node=>{
      const style=getComputedStyle(node),values=Object.fromEntries(props.map(prop=>[prop,style.getPropertyValue(prop)]));
      if(node.id==='accordionButton'){const pseudo=getComputedStyle(node,'::after');values['arrow-content']=pseudo.content;values['arrow-transform']=pseudo.transform;}
@@ -63,7 +68,25 @@ async function main(){
     const titleContainer=id==='hero'&&prop==='height'&&Math.abs(parseFloat(value)-parseFloat(snapshots.next[id][prop]))<3;
     const cardChrome=['cardHeader','cardFooter'].includes(id)&&prop==='background-color'&&snapshots.next[id][prop]==='rgba(0, 0, 0, 0)';
     const neutralAction=id==='outlinePrimary'&&['color','border-top-color','background-color','outline-color'].includes(prop)&&snapshots.next[id][prop]===snapshots.next.secondary[prop];
-    if(quietTitle||titleContainer||cardChrome||neutralAction||id==='close'&&theme==='dark'&&['background-image','filter'].includes(prop)||id==='questionCard'&&uiPage==='settings'&&prop==='box-shadow')permitted.push(difference);else differences.push(difference);
+    // 01-409: only the reviewed section chrome and tab geometry may change.
+    const near=(a,b)=>Math.abs(parseFloat(a)-b)<.08;
+    const number=(node,key,side='next')=>parseFloat(snapshots[side][node][key]);
+    const delta=(node,key)=>number(node,key)-number(node,key,'base');
+    const sectionBorder=['card','cardHeader','cardFooter','questionCard'].includes(id)&&prop==='border-top-color'&&snapshots.next[id][prop]===standards.next.border;
+    const sectionBackground=id==='cardHeader'&&prop==='background-color'&&snapshots.next[id][prop]===standards.next.soft;
+    const sectionPadding=id==='cardHeader'&&['padding-top','padding-bottom'].includes(prop)&&near(snapshots.next[id][prop],standards.next.rem*.75);
+    const sectionHeight=id==='cardHeader'&&prop==='height'&&Math.abs(delta(id,prop)-delta(id,'padding-top')-delta(id,'padding-bottom'))<.08;
+    const cardFlow=prop==='height'&&((id==='cardBody'&&Math.abs(delta(id,prop)-delta('tabs','height'))<.08)||(id==='card'&&Math.abs(delta(id,prop)-delta('cardHeader','height')-delta('cardBody','height'))<.08));
+    const tabFlow=id==='tabs'&&prop==='height'&&Math.abs(delta(id,prop)-delta('tab','height'))<.08;
+    const tabStandard=id==='tab'&&(
+     prop==='border-radius'&&snapshots.next[id][prop]===snapshots.next.input[prop]||
+     prop==='font-size'&&snapshots.next[id][prop]===snapshots.next.input[prop]||
+     prop==='min-height'&&snapshots.next[id][prop]==='34px'||
+     ['padding-left','padding-right'].includes(prop)&&near(snapshots.next[id][prop],standards.next.rem*.85)||
+     prop==='line-height'&&near(snapshots.next[id][prop],number(id,'font-size')*1.4)||
+     prop==='height'&&number(id,prop)>=34&&number(id,prop)<=44||
+     prop==='width'&&number(id,prop)>=34&&number(id,prop)<=number(id,prop,'base'));
+    if(quietTitle||titleContainer||cardChrome||neutralAction||sectionBorder||sectionBackground||sectionPadding||sectionHeight||cardFlow||tabFlow||tabStandard||id==='close'&&theme==='dark'&&['background-image','filter'].includes(prop)||id==='questionCard'&&uiPage==='settings'&&prop==='box-shadow')permitted.push(difference);else differences.push(difference);
    }
    report.push({page:uiPage,theme,width,properties:Object.values(snapshots.base).reduce((n,v)=>n+Object.keys(v).length,0),differences,permitted,errors,sha256:crypto.createHash('sha256').update(JSON.stringify(snapshots.next)).digest('hex')});
    if(differences.length||errors.length)console.log(JSON.stringify(report.at(-1),null,2));

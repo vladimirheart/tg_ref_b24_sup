@@ -281,7 +281,7 @@
           <label class="form-check-label small">
             <input type="checkbox" class="form-check-input me-1" data-memory-auto-reply ${autoReplyAllowed ? 'checked' : ''} ${reviewRequired ? 'disabled' : ''}> разрешить автоответ этой записью
           </label>
-          <button class="btn btn-sm btn-ai-soft" type="button" data-memory-save="${key}">Сохранить / активировать</button>
+          <button class="btn btn-sm btn-ai-soft ui-icon-button" type="button" data-memory-save="${key}" aria-label="Сохранить / активировать" data-ui-tooltip="Сохранить / активировать"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">Сохранить / активировать</span></button>
           <button class="btn btn-sm btn-outline-secondary" type="button" data-memory-history="${key}">История</button>
           <button class="btn btn-sm btn-outline-danger" type="button" data-memory-delete="${key}">Отключить</button>
           <span class="small text-muted" data-memory-row-state></span>

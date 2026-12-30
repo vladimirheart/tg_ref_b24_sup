@@ -29,15 +29,11 @@
         </div>
 
         <div class="analytics-page-actions ops-page-actions">
-            <a class="btn btn-outline-secondary"
-               th:href="@{/analytics}">
-                Назад в аналитику
-            </a>
-            <button class="btn btn-primary"
+            <a class="btn btn-outline-secondary ui-icon-button"
+               th:href="@{/analytics}" aria-label="Назад в аналитику" data-ui-tooltip="Назад в аналитику"><i class="bi bi-arrow-left" aria-hidden="true"></i><span class="visually-hidden">Назад в аналитику</span></a>
+            <button class="btn btn-primary ui-icon-button"
                     id="openIikoCreateModalBtn"
-                    type="button">
-                Добавить монитор
-            </button>
+                    type="button" aria-label="Добавить монитор" data-ui-tooltip="Добавить монитор"><i class="bi bi-plus-lg" aria-hidden="true"></i><span class="visually-hidden">Добавить монитор</span></button>
             <button class="btn btn-outline-secondary"
                     id="refreshIikoBtn"
                     type="button">
@@ -191,8 +187,8 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">Отмена</button>
-                <button class="btn btn-primary" type="submit">Добавить</button>
+                <button class="btn btn-outline-secondary ui-icon-button" type="button" data-bs-dismiss="modal" aria-label="Отмена" data-ui-tooltip="Отмена"><i class="bi bi-x-lg" aria-hidden="true"></i><span class="visually-hidden">Отмена</span></button>
+                <button class="btn btn-primary ui-icon-button" type="submit" aria-label="Добавить" data-ui-tooltip="Добавить"><i class="bi bi-plus-lg" aria-hidden="true"></i><span class="visually-hidden">Добавить</span></button>
             </div>
         </form>
     </div>
@@ -291,8 +287,8 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">Отмена</button>
-                <button class="btn btn-primary" type="submit">Сохранить</button>
+                <button class="btn btn-outline-secondary ui-icon-button" type="button" data-bs-dismiss="modal" aria-label="Отмена" data-ui-tooltip="Отмена"><i class="bi bi-x-lg" aria-hidden="true"></i><span class="visually-hidden">Отмена</span></button>
+                <button class="btn btn-primary ui-icon-button" type="submit" aria-label="Сохранить" data-ui-tooltip="Сохранить"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">Сохранить</span></button>
             </div>
         </form>
     </div>
@@ -323,7 +319,7 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">Закрыть</button>
+                <button class="btn btn-outline-secondary ui-icon-button" type="button" data-bs-dismiss="modal" aria-label="Закрыть" data-ui-tooltip="Закрыть"><i class="bi bi-x-lg" aria-hidden="true"></i><span class="visually-hidden">Закрыть</span></button>
             </div>
         </div>
     </div>

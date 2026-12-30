@@ -283,7 +283,7 @@
       removeButton.className = 'btn btn-outline-danger';
       removeButton.setAttribute('data-remove-restaurant-id', 'true');
       removeButton.innerHTML = '&times;';
-      removeButton.title = 'Удалить';
+      removeButton.dataset.uiTooltip = 'Удалить';
       group.appendChild(removeButton);
 
       return group;
@@ -395,7 +395,7 @@
           <td class="text-nowrap">
             <div class="btn-group btn-group-sm">
               <button class="btn btn-outline-primary" type="button" data-action="edit-profile" data-network-profile-index="${index}">Открыть</button>
-              <button class="btn btn-outline-danger" type="button" data-action="remove-profile">Удалить</button>
+              <button class="btn btn-outline-danger ui-icon-button" type="button" data-action="remove-profile" aria-label="Удалить" data-ui-tooltip="Удалить"><i class="bi bi-trash" aria-hidden="true"></i><span class="visually-hidden">Удалить</span></button>
             </div>
           </td>
         `;
@@ -496,10 +496,11 @@
         return;
       }
       const button = elements.networkProfilesSaveButton;
-      const originalText = button ? button.textContent : '';
+      const originalHtml = button?.innerHTML;
       if (button) {
         button.disabled = true;
-        button.textContent = '...';
+        button.setAttribute('aria-busy', 'true');
+        button.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span>';
       }
       try {
         const payload = { network_profiles: collectNetworkProfilesPayload() };
@@ -518,7 +519,8 @@
       } finally {
         if (button) {
           button.disabled = false;
-          button.textContent = originalText || 'Сохранить изменения';
+          button.innerHTML = originalHtml;
+          button.removeAttribute('aria-busy');
         }
       }
     }

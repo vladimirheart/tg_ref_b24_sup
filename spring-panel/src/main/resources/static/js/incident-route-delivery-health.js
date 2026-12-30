@@ -159,7 +159,7 @@
         </div>
         <div class="d-flex align-items-center gap-2">
           <span class="badge ${statusBadge(overallStatus)}">${escapeHtml(overallStatus)}</span>
-          <button type="button" class="btn btn-sm btn-outline-secondary" data-route-health-refresh>Обновить</button>
+          <button type="button" class="btn btn-sm btn-outline-secondary ui-icon-button" data-route-health-refresh aria-label="Обновить" data-ui-tooltip="Обновить"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i><span class="visually-hidden">Обновить</span></button>
         </div>
       </div>
       <div class="card-body">

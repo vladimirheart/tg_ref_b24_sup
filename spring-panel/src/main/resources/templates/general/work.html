@@ -57,7 +57,7 @@
                 </select>
                 <p class="form-text">Показаны первые 200 сотрудников с действующими GENERAL READ и OPERATE.
                     Назначение само по себе не выдаёт доступ. Для открытия обращения сотруднику нужна страница «Диалоги».</p>
-                <button type="submit" class="btn btn-primary">Сохранить ответственного</button>
+                <button type="submit" class="btn btn-primary ui-icon-button" aria-label="Сохранить ответственного" data-ui-tooltip="Сохранить ответственного"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">Сохранить ответственного</span></button>
             </form>
         </th:block>
         <h3 class="h5 mt-3">Последние 10 назначений</h3>
@@ -82,7 +82,7 @@
                 <input type="hidden" name="revision" th:value="${revision}">
                 <input type="hidden" name="participantRevision" th:value="${participantRevision}">
                 <input type="hidden" name="memberId" th:value="${member.id}">
-                <button class="btn btn-outline-danger btn-sm" type="submit">Удалить участника</button>
+                <button class="btn btn-outline-danger btn-sm ui-icon-button" type="submit" aria-label="Удалить участника" data-ui-tooltip="Удалить участника"><i class="bi bi-trash" aria-hidden="true"></i><span class="visually-hidden">Удалить участника</span></button>
             </form>
         </li></ul>
         <form th:if="${canOperate and (status == 'pending' or status == 'open') and participantRevision != null}" method="post"
@@ -93,7 +93,7 @@
             <select id="generalParticipant" name="memberId" class="form-select">
                 <option th:each="candidate : ${participantCandidates}" th:value="${candidate.id}" th:text="${candidate.username}"></option>
             </select>
-            <button type="submit" class="btn btn-outline-primary mt-2" th:disabled="${#lists.isEmpty(participantCandidates)}">Добавить участника</button>
+            <button type="submit" class="btn btn-outline-primary mt-2 ui-icon-button" th:disabled="${#lists.isEmpty(participantCandidates)}" aria-label="Добавить участника" data-ui-tooltip="Добавить участника"><i class="bi bi-plus-lg" aria-hidden="true"></i><span class="visually-hidden">Добавить участника</span></button>
         </form>
         <h3 class="h5 mt-3">Последние 10 изменений списка</h3>
         <ul><li th:each="event : ${participantEvents}"><span th:text="${event.revision + ' · ' + event.action + ' · '}"></span><th:block th:replace="~{fragments/employee-identity :: identity(${event.actor})}"></th:block> → <th:block th:replace="~{fragments/employee-identity :: identity(${event.member})}"></th:block><span th:text="${' · ' + event.createdAt}"></span></li></ul>
@@ -168,7 +168,7 @@
                 <label class="form-label">Новый текст
                     <textarea name="message" maxlength="4000" required rows="4" class="form-control" th:text="${target.message}"></textarea>
                 </label>
-                <button type="submit" class="btn btn-primary">Сохранить в Telegram</button>
+                <button type="submit" class="btn btn-primary ui-icon-button" aria-label="Сохранить в Telegram" data-ui-tooltip="Сохранить в Telegram"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">Сохранить в Telegram</span></button>
             </form>
             <form method="post" th:action="@{/general-dialog-work/{id}/reply-change(id=${publicId})}" data-general-reply-delete class="mt-2">
                 <input type="hidden" name="revision" th:value="${revision}">
@@ -177,7 +177,7 @@
                 <input type="hidden" name="expected" th:value="${target.fingerprint}">
                 <input type="hidden" name="action" value="DELETE">
                 <label class="form-check"><input type="checkbox" required class="form-check-input"> Подтверждаю удаление сообщения у клиента</label>
-                <button type="submit" class="btn btn-outline-danger">Удалить в Telegram</button>
+                <button type="submit" class="btn btn-outline-danger ui-icon-button" aria-label="Удалить в Telegram" data-ui-tooltip="Удалить в Telegram"><i class="bi bi-trash" aria-hidden="true"></i><span class="visually-hidden">Удалить в Telegram</span></button>
             </form>
         </article>
         <h3 class="h5 mt-3">Последние изменения отправок</h3>

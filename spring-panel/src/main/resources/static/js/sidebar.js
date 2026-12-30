@@ -298,7 +298,7 @@
       const label = expanded ? 'Свернуть боковую панель' : 'Развернуть боковую панель';
       const icon = collapseToggleBtn.querySelector('.sidebar-collapse-toggle__icon');
       collapseToggleBtn.hidden = !desktop;
-      collapseToggleBtn.title = label;
+      collapseToggleBtn.dataset.uiTooltip = label;
       collapseToggleBtn.setAttribute('aria-label', label);
       collapseToggleBtn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
       if (icon) icon.textContent = expanded ? '‹' : '›';
@@ -336,7 +336,7 @@
     }
     if (actionMenuTrigger) {
       actionMenuTrigger.setAttribute('aria-expanded', nextState ? 'true' : 'false');
-      actionMenuTrigger.title = nextState ? 'Скрыть быстрые действия' : 'Быстрые действия';
+      actionMenuTrigger.dataset.uiTooltip = nextState ? 'Скрыть быстрые действия' : 'Быстрые действия';
     }
     if (actionMenuList) {
       actionMenuList.hidden = !nextState;
@@ -1782,7 +1782,7 @@
     } else {
       dot.classList.add('sidebar-bot-mini-dot--error');
     }
-    dot.title = title || '';
+    dot.dataset.uiTooltip = title || '';
     return dot;
   }
 
@@ -1800,7 +1800,7 @@
       const more = document.createElement('span');
       more.className = 'sidebar-bot-mini-more';
       more.textContent = `+${overflowCount}`;
-      more.title = `Ещё ботов: ${overflowCount}`;
+      more.dataset.uiTooltip = `Ещё ботов: ${overflowCount}`;
       botMiniIndicatorsEl.appendChild(more);
     }
     botMiniIndicatorsEl.hidden = false;

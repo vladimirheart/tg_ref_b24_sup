@@ -4,10 +4,11 @@
 
   const tbody = document.getElementById('tasksBody') || table.querySelector('tbody');
   const filters = document.getElementById('filters');
-  const filtersModalEl = document.getElementById('filtersModal');
-  const filtersModal = (filtersModalEl && typeof bootstrap !== 'undefined' && bootstrap.Modal)
-    ? bootstrap.Modal.getOrCreateInstance(filtersModalEl)
-    : null;
+  const filtersPanel = document.getElementById('taskFiltersPanel');
+  const filterButton = document.getElementById('filtersBtn');
+  const filterStatus = document.getElementById('taskFilterStatus');
+  let appliedFilters = new URLSearchParams(filters ? new FormData(filters) : undefined);
+  let listGeneration = 0, listLoading = false;
   const pageSizeSel = document.getElementById('pageSizeSel');
   const pager = document.getElementById('pagination');
   const totalCounter = document.getElementById('tasksTotal');
@@ -210,7 +211,7 @@
   }
 
   function activeFiltersQuery() {
-    const query = new URLSearchParams(filters ? new FormData(filters) : undefined);
+    const query = new URLSearchParams(appliedFilters);
     query.set('page', String(state.page));
     query.set('page_size', String(state.pageSize));
     query.set('sort_by', state.sortBy);
@@ -220,11 +221,20 @@
     return query;
   }
 
+  function updateFilterState(message) {
+    const draft = new URLSearchParams(filters ? new FormData(filters) : undefined);
+    const changed = draft.toString() !== appliedFilters.toString();
+    const count = Array.from(appliedFilters.values()).filter(value => value.trim()).length;
+    filterButton?.classList.toggle('has-active-filter', count > 0);
+    filterButton?.setAttribute('data-ui-tooltip', count ? `Фильтры задач · условий: ${count}` : 'Фильтры задач');
+    if (filterStatus) filterStatus.textContent = changed ? 'Есть неприменённые изменения' : message || (count ? `Применено условий: ${count}` : 'Показаны все задачи в выбранной области');
+  }
+
   function renderProjectChips(projects) {
     const list = Array.isArray(projects) ? projects : [];
     if (!list.length) return '<span class="text-muted">—</span>';
     const shown = list.slice(0, 2).map(project => (
-      `<span class="tasks-project-chip" title="${escapeHtml(project.project_key || '')}">${escapeHtml(project.name || project.project_key || 'Проект')}</span>`
+      `<span class="tasks-project-chip" data-ui-tooltip="${escapeHtml(project.project_key || '')}">${escapeHtml(project.name || project.project_key || 'Проект')}</span>`
     ));
     if (list.length > 2) shown.push(`<span class="tasks-project-chip tasks-project-chip--more">+${list.length - 2}</span>`);
     return shown.join(' ');
@@ -284,12 +294,12 @@
         <td><div class="tasks-chip-stack">${renderProjectChips(task.projects)}</div></td>
         <td>${employeeLink(task.assignee)}</td>
         <td>
-          <div>${deadline.text}</div>
+          <div>${window.iguanaUiTime?.renderDateTime?.(task.due_at, { fallback: deadline.text }) || escapeHtml(deadline.text)}</div>
           <div class="small ${deadline.rowClass === 'overdue' ? 'text-danger fw-semibold' : 'text-muted'}">${escapeHtml(deadline.meta)}</div>
         </td>
         <td><div class="tasks-chip-stack">${renderTagChips(task.tags)}</div></td>
         <td><span class="badge task-status-badge" data-task-status="${escapeHtml(task.status || '')}">${escapeHtml(task.status || '—')}</span></td>
-        <td class="text-muted small">${fmtDateTime(task.last_activity_at)}</td>
+        <td class="text-muted small">${window.iguanaUiTime?.renderDateTime?.(task.last_activity_at, { fallback: fmtDateTime(task.last_activity_at) }) || escapeHtml(fmtDateTime(task.last_activity_at))}</td>
         <td class="text-end"><button class="btn btn-sm btn-outline-secondary tasks-row-open" type="button" data-open-task="${escapeHtml(task.id)}" aria-label="Открыть задачу"><i class="bi bi-chevron-right" aria-hidden="true"></i></button></td>
       `;
       tbody.appendChild(row);
@@ -301,30 +311,25 @@
     if (!pager) return;
     pager.innerHTML = '';
     const totalPages = Math.max(1, Math.ceil(state.total / state.pageSize));
-    if (totalPages <= 1) return;
-
-    const append = (page, label, disabled, active) => {
-      const item = document.createElement('li');
-      item.className = `page-item${disabled ? ' disabled' : ''}${active ? ' active' : ''}`;
+    const append = (page, label, icon, disabled) => {
       const link = document.createElement('button');
       link.type = 'button';
-      link.className = 'page-link';
-      link.textContent = label;
-      link.disabled = disabled;
+      link.className = 'btn btn-sm btn-outline-secondary ui-icon-button';
+      link.setAttribute('aria-label', label); link.dataset.uiTooltip = label;
+      link.innerHTML = `<i class="bi bi-${icon}" aria-hidden="true"></i>`;
+      link.disabled = disabled || listLoading;
       link.addEventListener('click', () => {
         if (disabled) return;
         state.page = page;
         loadTasks();
       });
-      item.appendChild(link);
-      pager.appendChild(item);
+      pager.appendChild(link);
     };
-
-    append(Math.max(1, state.page - 1), '‹', state.page <= 1, false);
-    const start = Math.max(1, state.page - 2);
-    const end = Math.min(totalPages, start + 4);
-    for (let page = start; page <= end; page += 1) append(page, String(page), false, page === state.page);
-    append(Math.min(totalPages, state.page + 1), '›', state.page >= totalPages, false);
+    append(Math.max(1, state.page - 1), 'Предыдущая страница', 'chevron-left', state.page <= 1);
+    const info = document.createElement('span'); info.className = 'ui-pagination-info';
+    info.setAttribute('aria-label', `Страница ${state.page} из ${totalPages}`);
+    info.textContent = `${state.page} / ${totalPages}`; pager.appendChild(info);
+    append(Math.min(totalPages, state.page + 1), 'Следующая страница', 'chevron-right', state.page >= totalPages);
   }
 
   function markSort() {
@@ -338,9 +343,13 @@
   }
 
   async function loadTasks() {
+    const generation = ++listGeneration;
+    listLoading = true;
+    tbody?.setAttribute('aria-busy', 'true'); renderPagination();
     try {
       const response = await httpJson(`/api/tasks?${activeFiltersQuery().toString()}`);
       const payload = await response.json();
+      if (generation !== listGeneration) return false;
       const items = Array.isArray(payload.items) ? payload.items : [];
       state.total = Number(payload.total || 0);
       state.page = Number(payload.page || state.page || 1);
@@ -351,14 +360,23 @@
       markSort();
       if (totalCounter) totalCounter.textContent = String(state.total);
       if (shownCounter) shownCounter.textContent = String(items.length);
+      const info = document.getElementById('paginationInfo');
+      if (info) info.textContent = state.total ? `Показано ${(state.page - 1) * state.pageSize + 1}–${(state.page - 1) * state.pageSize + items.length} из ${state.total}` : 'Показано 0 из 0';
+      updateFilterState();
       if (summaryEl) {
         const pages = Math.max(1, Math.ceil(Math.max(state.total, 1) / state.pageSize));
         summaryEl.textContent = state.total
           ? `Показано ${items.length} из ${state.total} · Страница ${state.page}/${pages}`
           : 'Нет задач, подходящих под текущий срез.';
       }
+      return true;
     } catch (error) {
+      if (generation !== listGeneration) return false;
+      updateFilterState('Не удалось обновить задачи. Повторите применение.');
       showError('Не удалось загрузить задачи', error);
+      return false;
+    } finally {
+      if (generation === listGeneration) { listLoading = false; tbody?.setAttribute('aria-busy', 'false'); renderPagination(); }
     }
   }
 
@@ -460,11 +478,11 @@
     const oldHeight = comments.scrollHeight, oldTop = comments.scrollTop;
     if (scroll === 'bottom') stickCommentsToLatest = true;
     const hint = commentsLoading ? '<div class="tasks-chat-history-state" role="status">Загрузка предыдущих сообщений…</div>'
-      : commentsError ? '<div class="tasks-chat-history-state" role="status">Не удалось загрузить сообщения. <button type="button" class="btn btn-sm btn-link" data-task-comments-retry>Повторить</button></div>'
+      : commentsError ? '<div class="tasks-chat-history-state" role="status">Не удалось загрузить сообщения. <button type="button" class="btn btn-sm btn-link ui-icon-button" data-task-comments-retry aria-label="Повторить" data-ui-tooltip="Повторить"><i class="bi bi-arrow-repeat" aria-hidden="true"></i><span class="visually-hidden">Повторить</span></button></div>'
       : commentsMore ? '<div class="tasks-chat-history-state">Предыдущие сообщения — выше</div>' : '';
     comments.innerHTML = '<div class="tasks-comments-content">' + hint + (list.length ? list.map(item => `
       <article class="tasks-comment" data-comment-id="${escapeHtml(item.id)}">
-        <div class="tasks-comment-meta">${employeeLink(item.author)} <time>${escapeHtml(fmtDateTime(item.created_at))}</time>${item.can_edit ? `<button type="button" class="tasks-comment-edit" data-edit-task-comment="${escapeHtml(item.id)}" aria-label="Редактировать комментарий" title="Редактировать комментарий"><i class="bi bi-pencil" aria-hidden="true"></i></button>` : ''}</div>
+        <div class="tasks-comment-meta">${employeeLink(item.author)} <time>${escapeHtml(fmtDateTime(item.created_at))}</time>${item.can_edit ? `<button type="button" class="tasks-comment-edit" data-edit-task-comment="${escapeHtml(item.id)}" aria-label="Редактировать комментарий" data-ui-tooltip="Редактировать комментарий"><i class="bi bi-pencil" aria-hidden="true"></i></button>` : ''}</div>
         <div class="tasks-comment-body">${window.TaskAttachments?.compactComment(item.html) ?? item.html ?? ''}</div>
       </article>
     `).join('') : `<div class="text-muted small">${taskId?.value ? 'Комментариев пока нет.' : 'Чат будет доступен после создания задачи.'}</div>`) + '</div>';
@@ -876,24 +894,23 @@
     showTaskModal();
   }
 
-  document.getElementById('filtersBtn')?.addEventListener('click', () => filtersModal?.show());
-  document.getElementById('applyFiltersBtn')?.addEventListener('click', () => {
+  const applyFilterButton = document.getElementById('applyFiltersBtn');
+  async function applyTaskFilters() {
+    if (applyFilterButton?.disabled) return;
+    appliedFilters = new URLSearchParams(filters ? new FormData(filters) : undefined);
     state.page = 1;
-    filtersModal?.hide();
-    loadTasks();
-  });
-  document.getElementById('resetFiltersBtn')?.addEventListener('click', () => {
-    filters?.reset();
-    state.page = 1;
-    filtersModal?.hide();
-    loadTasks();
-  });
-  filters?.addEventListener('submit', event => {
-    event.preventDefault();
-    state.page = 1;
-    filtersModal?.hide();
-    loadTasks();
-  });
+    const content = applyFilterButton?.innerHTML;
+    if (applyFilterButton) { applyFilterButton.disabled = true; applyFilterButton.setAttribute('aria-busy', 'true'); applyFilterButton.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span>'; }
+    updateFilterState('Применение фильтров…');
+    try { if (await loadTasks()) updateFilterState('Фильтры применены'); }
+    finally { if (applyFilterButton) { applyFilterButton.innerHTML = content; applyFilterButton.disabled = false; applyFilterButton.removeAttribute('aria-busy'); } }
+  }
+  applyFilterButton?.addEventListener('click', () => void applyTaskFilters());
+  document.getElementById('resetFiltersBtn')?.addEventListener('click', () => { if (!applyFilterButton?.disabled) { filters?.reset(); void applyTaskFilters(); } });
+  filters?.addEventListener('submit', event => { event.preventDefault(); void applyTaskFilters(); });
+  filters?.addEventListener('input', () => updateFilterState());
+  filters?.addEventListener('change', () => updateFilterState());
+  filtersPanel?.addEventListener('shown.bs.collapse', () => filters?.querySelector('input')?.focus());
 
   pageSizeSel?.addEventListener('change', () => {
     state.pageSize = Number.parseInt(pageSizeSel.value, 10) || 20;

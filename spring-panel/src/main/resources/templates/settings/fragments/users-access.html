@@ -23,7 +23,7 @@
             >
               <div class="alert alert-danger d-none" role="alert" data-auth-message></div>
 
-              <ul class="nav nav-tabs settings-menu-tabs" role="tablist" data-auth-tabs>
+              <ul class="nav nav-tabs settings-menu-tabs ui-tabs" role="tablist" data-auth-tabs>
                 <li class="nav-item" role="presentation">
                   <button class="nav-link active" id="auth-users-tab" data-bs-toggle="tab" data-bs-target="#settingsAuthUsers" type="button" role="tab">Пользователи</button>
                 </li>
@@ -45,7 +45,7 @@
                     <div class="d-flex flex-wrap gap-2">
                       <button type="button" class="btn btn-primary btn-sm ui-icon-button" data-auth-user-create-trigger aria-label="Создать пользователя" data-ui-tooltip="Создать пользователя" data-ui-tooltip-dismiss-on-click><i class="bi bi-plus-lg" aria-hidden="true"></i></button>
                       <div class="dropdown d-none" data-auth-sessions-menu>
-                        <button type="button" class="btn btn-sm auth-user-menu-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Общие действия с пользователями" title="Действия"><i class="bi bi-three-dots" aria-hidden="true"></i></button>
+                        <button type="button" class="btn btn-sm auth-user-menu-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Общие действия с пользователями" data-ui-tooltip="Действия"><i class="bi bi-three-dots" aria-hidden="true"></i></button>
                         <div class="dropdown-menu dropdown-menu-end">
                           <button type="button" class="dropdown-item text-danger d-none" data-auth-sessions-revoke-all disabled>Завершить все сеансы</button>
                         </div>
@@ -144,8 +144,8 @@
                               <label class="form-check-label">Должность активна</label>
                             </div>
                             <div class="d-flex gap-2">
-                              <button type="button" class="btn btn-outline-secondary btn-sm d-none" data-workforce-position-cancel>Отмена</button>
-                              <button type="submit" class="btn btn-primary btn-sm">Сохранить должность</button>
+                              <button type="button" class="btn btn-outline-secondary btn-sm d-none ui-icon-button" data-workforce-position-cancel aria-label="Отмена" data-ui-tooltip="Отмена"><i class="bi bi-x-lg" aria-hidden="true"></i><span class="visually-hidden">Отмена</span></button>
+                              <button type="submit" class="btn btn-primary btn-sm ui-icon-button" aria-label="Сохранить должность" data-ui-tooltip="Сохранить должность"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">Сохранить должность</span></button>
                             </div>
                           </div>
                           <div class="col-12 small d-none" data-workforce-position-status role="status" aria-live="polite"></div>
@@ -172,7 +172,7 @@
                         </div>
                         <div class="d-flex flex-wrap gap-2 justify-content-end">
                           <button type="button" class="btn btn-outline-primary btn-sm ui-icon-button" data-org-action="add-root" aria-label="Добавить корневую ветку" data-ui-tooltip="Добавить корневую ветку" data-ui-tooltip-dismiss-on-click><i class="bi bi-plus-lg" aria-hidden="true"></i></button>
-                          <button type="button" class="btn btn-primary btn-sm" data-org-save disabled>Сохранить оргструктуру</button>
+                          <button type="button" class="btn btn-primary btn-sm ui-icon-button" data-org-save disabled aria-label="Сохранить оргструктуру" data-ui-tooltip="Сохранить оргструктуру"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">Сохранить оргструктуру</span></button>
                         </div>
                       </div>
                       <div class="org-tree-wrapper" data-org-tree-wrapper>
@@ -256,7 +256,7 @@
                           <div class="auth-user-photo-icon mb-2">
                             <i class="bi bi-image"></i>
                           </div>
-                          <button type="button" class="btn btn-sm auth-user-photo-add" data-auth-user-photo-trigger title="Добавить фото: PNG, JPG, WebP до 5 МБ" aria-label="Добавить фото"><i class="bi bi-plus" aria-hidden="true"></i></button>
+                          <button type="button" class="btn btn-sm auth-user-photo-add" data-auth-user-photo-trigger aria-label="Добавить фото" data-ui-tooltip="Добавить фото: PNG, JPG, WebP до 5 МБ"><i class="bi bi-plus" aria-hidden="true"></i></button>
                         </div>
                         <div class="auth-user-photo-preview d-none" data-auth-user-photo-preview>
                           <img
@@ -277,7 +277,7 @@
                         </div>
                       </div>
                       <div class="dropdown auth-user-photo-actions">
-                        <button type="button" class="btn btn-sm auth-user-menu-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Действия с фото" title="Действия с фото"><i class="bi bi-three-dots" aria-hidden="true"></i></button>
+                        <button type="button" class="btn btn-sm auth-user-menu-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Действия с фото" data-ui-tooltip="Действия с фото"><i class="bi bi-three-dots" aria-hidden="true"></i></button>
                         <div class="dropdown-menu dropdown-menu-end">
                           <button type="button" class="dropdown-item" data-auth-user-photo-change>Заменить фото</button>
                           <button type="button" class="dropdown-item text-danger" data-auth-user-photo-remove>Удалить фото</button>
@@ -431,7 +431,7 @@
                           </details>
 
                           <div class="d-flex justify-content-end mt-3">
-                            <button type="button" class="btn btn-outline-primary btn-sm" data-workforce-user-settings-save>Сохранить настройки работы</button>
+                            <button type="button" class="btn btn-outline-primary btn-sm ui-icon-button" data-workforce-user-settings-save aria-label="Сохранить настройки работы" data-ui-tooltip="Сохранить настройки работы"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">Сохранить настройки работы</span></button>
                           </div>
 
                           <details class="ui-disclosure-native workforce-sub-disclosure workforce-schedule-block">
@@ -458,7 +458,7 @@
                               </div>
                               <div class="text-muted small" data-workforce-schedule-empty>Расписание пока не задано.</div>
                               <div class="d-flex justify-content-end mt-2">
-                                <button type="button" class="btn btn-primary btn-sm" data-workforce-schedule-save>Сохранить расписание</button>
+                                <button type="button" class="btn btn-primary btn-sm ui-icon-button" data-workforce-schedule-save aria-label="Сохранить расписание" data-ui-tooltip="Сохранить расписание"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">Сохранить расписание</span></button>
                               </div>
                             </div>
                           </details>
@@ -554,7 +554,7 @@
             <div class="modal-footer">
               <div class="small text-muted me-auto d-none" role="status" aria-live="polite" data-auth-user-save-status></div>
               <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Отменить</button>
-              <button type="submit" class="btn btn-primary" data-auth-user-submit title="Сохраняет профиль и настройки работы; недельное расписание сохраняется отдельно">Сохранить</button>
+              <button type="submit" class="btn btn-primary ui-icon-button" data-auth-user-submit data-ui-tooltip="Сохраняет профиль и настройки работы; недельное расписание сохраняется отдельно" aria-label="Сохраняет профиль и настройки работы; недельное расписание сохраняется отдельно"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">Сохранить</span></button>
             </div>
         </form>
       </div>
@@ -585,8 +585,8 @@
               <p class="small text-muted mb-0">Пароль должен соответствовать корпоративной политике безопасности.</p>
             </div>
             <div class="modal-footer">
-              <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Отмена</button>
-              <button type="submit" class="btn btn-primary" data-auth-user-password-submit>Сохранить</button>
+              <button type="button" class="btn btn-outline-secondary ui-icon-button" data-bs-dismiss="modal" aria-label="Отмена" data-ui-tooltip="Отмена"><i class="bi bi-x-lg" aria-hidden="true"></i><span class="visually-hidden">Отмена</span></button>
+              <button type="submit" class="btn btn-primary ui-icon-button" data-auth-user-password-submit aria-label="Сохранить" data-ui-tooltip="Сохранить"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">Сохранить</span></button>
             </div>
           </form>
         </div>
@@ -628,7 +628,7 @@
               <div class="org-members-list" data-org-members-list></div>
             </div>
             <div class="modal-footer justify-content-end">
-              <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Отмена</button>
+              <button type="button" class="btn btn-outline-secondary btn-sm ui-icon-button" data-bs-dismiss="modal" aria-label="Отмена" data-ui-tooltip="Отмена"><i class="bi bi-x-lg" aria-hidden="true"></i><span class="visually-hidden">Отмена</span></button>
               <button type="submit" class="btn btn-primary btn-sm">Применить состав</button>
             </div>
         </form>

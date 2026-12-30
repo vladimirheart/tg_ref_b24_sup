@@ -600,7 +600,7 @@
           el.value = option.value;
           const indent = option.depth > 0 ? `${'\u00A0'.repeat(option.depth * 2)}↳ ` : '';
           el.textContent = `${indent}${option.pathParts?.join(' / ') || option.label}`;
-          el.title = option.pathParts ? option.pathParts.join(' / ') : option.label;
+          el.dataset.uiTooltip = option.pathParts ? option.pathParts.join(' / ') : option.label;
           select.appendChild(el);
         });
         select.value = selectedValue;

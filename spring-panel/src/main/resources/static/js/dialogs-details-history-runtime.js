@@ -836,8 +836,8 @@
 					id="${actionMenuId}"
 				>
               <button class="btn btn-sm btn-outline-secondary" type="button" data-action="reply" data-message-id="${message.telegramMessageId}" data-message-preview="${escapeAttribute(messagePreviewText)}">Ответить</button>
-              ${isSupport ? `<button class="btn btn-sm btn-outline-secondary" type="button" data-action="edit" data-message-id="${message.telegramMessageId}" ${isDeleted ? 'disabled' : ''}>Изменить</button>` : ''}
-              ${isSupport ? `<button class="btn btn-sm btn-outline-danger" type="button" data-action="delete" data-message-id="${message.telegramMessageId}" ${isDeleted ? 'disabled' : ''}>Удалить</button>` : ''}
+              ${isSupport ? `<button class="btn btn-sm btn-outline-secondary ui-icon-button" type="button" data-action="edit" data-message-id="${message.telegramMessageId}" ${isDeleted ? 'disabled' : ''} aria-label="Изменить" data-ui-tooltip="Изменить"><i class="bi bi-pencil" aria-hidden="true"></i><span class="visually-hidden">Изменить</span></button>` : ''}
+              ${isSupport ? `<button class="btn btn-sm btn-outline-danger ui-icon-button" type="button" data-action="delete" data-message-id="${message.telegramMessageId}" ${isDeleted ? 'disabled' : ''} aria-label="Удалить" data-ui-tooltip="Удалить"><i class="bi bi-trash" aria-hidden="true"></i><span class="visually-hidden">Удалить</span></button>` : ''}
             </div>
           </div>`
         : '';
@@ -1364,9 +1364,7 @@
                     <div class="dialog-pending-media-name">${escapeHtml(fileName)}</div>
                     <div class="dialog-pending-media-details">${escapeHtml(details)}</div>
                   </div>
-                  <button class="btn btn-sm btn-link text-danger p-0 dialog-pending-media-remove" type="button" data-pending-media-remove="${index}">
-                    Убрать
-                  </button>
+                  <button class="btn btn-sm btn-link text-danger p-0 dialog-pending-media-remove ui-icon-button" type="button" data-pending-media-remove="${index}" aria-label="Убрать" data-ui-tooltip="Убрать"><i class="bi bi-trash" aria-hidden="true"></i><span class="visually-hidden">Убрать</span></button>
                 </div>
               `;
             }).join('')}

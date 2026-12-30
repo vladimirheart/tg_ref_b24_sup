@@ -45,7 +45,6 @@
   box-shadow: none !important;
 }
 
-.ops-page-head,
 .ops-list-toolbar {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
@@ -54,6 +53,9 @@
 }
 
 .ops-page-head {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   padding: 0.78rem 0.95rem;
 }
 

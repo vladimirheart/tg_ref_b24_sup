@@ -66,7 +66,7 @@
         input.addEventListener('input', () => { dirty = true; }); cell.appendChild(input); item.appendChild(cell);
       }
       const cell = doc.createElement('td'), button = doc.createElement('button');
-      button.type = 'button'; button.className = 'btn btn-outline-danger btn-sm'; button.textContent = 'Удалить поле';
+      button.type = 'button'; button.className = 'btn btn-outline-danger btn-sm ui-icon-button'; button.setAttribute('aria-label', 'Удалить поле'); button.dataset.uiTooltip = 'Удалить поле'; button.innerHTML = '<i class="bi bi-trash" aria-hidden="true"></i>';
       button.addEventListener('click', () => { if (!saving) { item.remove(); dirty = true; } });
       cell.appendChild(button); item.appendChild(cell); rows.appendChild(item);
     }

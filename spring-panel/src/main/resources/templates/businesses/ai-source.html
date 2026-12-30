@@ -6,7 +6,6 @@
     <title>Материал — iguana</title>
     <th:block th:replace="~{fragments/ui-head :: uiHead}"></th:block>
     <link rel="stylesheet" href="/vendor/bootstrap/5.3.3/bootstrap.min.css">
-    <link rel="stylesheet" href="/vendor/bootstrap-icons/1.10.5/bootstrap-icons.css">
     <link rel="stylesheet" th:href="@{/css/style.css(v='20261210-wide-363')}">
     <link rel="stylesheet" th:href="@{/css/app.css(v='20261211-verified-381')}">
     <link rel="stylesheet" th:href="@{/css/sidebar.css(v='20261210-audit-377')}">
@@ -40,7 +39,7 @@
         <p th:if="${isNew}" class="text-muted">Новый материал будет сохранён как черновик.</p>
         <p th:if="${!isNew}" class="text-muted">Сохранение черновика снимает одобрение. Одобряйте только проверенный текст для выбранного бизнеса; автоответы при этом не включаются.</p>
         <div class="d-flex flex-wrap gap-2">
-            <button class="btn btn-primary" type="submit" name="status" value="DRAFT" data-ai-source-draft>Сохранить черновик</button>
+            <button class="btn btn-primary ui-icon-button" type="submit" name="status" value="DRAFT" data-ai-source-draft aria-label="Сохранить черновик" data-ui-tooltip="Сохранить черновик"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">Сохранить черновик</span></button>
             <button th:if="${!isNew}" class="btn btn-outline-success" type="submit" name="status" value="APPROVED" data-ai-source-approve>Одобрить</button>
             <button th:if="${!isNew}" class="btn btn-outline-secondary" type="submit" name="status" value="ARCHIVED" data-ai-source-archive>В архив</button>
         </div>

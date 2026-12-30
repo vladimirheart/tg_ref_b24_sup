@@ -18,7 +18,7 @@
               </div>
             </div>
 
-            <ul class="nav nav-tabs settings-menu-tabs channel-editor-tabs" id="channelEditorTabs" role="tablist">
+            <ul class="nav nav-tabs settings-menu-tabs channel-editor-tabs ui-tabs" id="channelEditorTabs" role="tablist">
               <li class="nav-item" role="presentation">
                 <button class="nav-link active" id="channel-editor-general-tab" data-bs-toggle="tab" data-bs-target="#channel-editor-general" type="button" role="tab" aria-controls="channel-editor-general" aria-selected="true">
                   <i class="bi bi-sliders2" aria-hidden="true"></i>
@@ -416,7 +416,7 @@
                       <input class="form-control" id="channelEditorNewToken" placeholder="Оставьте пустым, если менять токен не нужно" />
                       <div class="form-text">Введите новый токен только если действительно хотите заменить текущие учётные данные канала.</div>
                     </div>
-                    <button type="button" class="btn btn-sm btn-outline-primary" id="channelEditorBotRefreshBtn">Обновить информацию о боте</button>
+                    <button type="button" class="btn btn-sm btn-outline-primary ui-icon-button" id="channelEditorBotRefreshBtn" aria-label="Обновить информацию о боте" data-ui-tooltip="Обновить информацию о боте"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i><span class="visually-hidden">Обновить информацию о боте</span></button>
                     <div class="form-text small mt-2">Принудительно обновляет имя и username через Telegram API. После смены токена можно сразу синхронизировать карточку бота.</div>
                   </section>
                   <section class="channel-editor-section">
@@ -514,8 +514,8 @@
           </div>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn btn-outline-danger me-auto" id="channelEditorDeleteBtn">Удалить канал</button>
-          <button type="button" class="btn btn-primary" id="channelEditorSaveBtn">Сохранить</button>
+          <button type="button" class="btn btn-outline-danger me-auto ui-icon-button" id="channelEditorDeleteBtn" aria-label="Удалить канал" data-ui-tooltip="Удалить канал"><i class="bi bi-trash" aria-hidden="true"></i><span class="visually-hidden">Удалить канал</span></button>
+          <button type="button" class="btn btn-primary ui-icon-button" id="channelEditorSaveBtn" aria-label="Сохранить" data-ui-tooltip="Сохранить"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">Сохранить</span></button>
         </div>
       </div>
     </div>
@@ -553,8 +553,8 @@
             </div>
           </div>
           <div class="modal-footer">
-            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Отмена</button>
-            <button type="submit" class="btn btn-primary" id="vkWebhookSaveBtn">Сохранить</button>
+            <button type="button" class="btn btn-outline-secondary ui-icon-button" data-bs-dismiss="modal" aria-label="Отмена" data-ui-tooltip="Отмена"><i class="bi bi-x-lg" aria-hidden="true"></i><span class="visually-hidden">Отмена</span></button>
+            <button type="submit" class="btn btn-primary ui-icon-button" id="vkWebhookSaveBtn" aria-label="Сохранить" data-ui-tooltip="Сохранить"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">Сохранить</span></button>
           </div>
         </form>
       </div>

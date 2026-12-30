@@ -156,7 +156,7 @@
       }
       const url = `/object_passports?${filterKey}=${encodeURIComponent(value)}`;
       const className = 'btn btn-link btn-sm p-0' + (usage > 0 ? '' : ' text-muted');
-      return `<a href="${url}" class="${className}" title="Открыть паспорта с этим значением">${usage}</a>`;
+      return `<a href="${url}" class="${className}" data-ui-tooltip="Открыть паспорта с этим значением" aria-label="Открыть паспорта с этим значением">${usage}</a>`;
     }
 
     function buildRows() {
@@ -273,14 +273,14 @@
             : '';
           const actions = isDraft
             ? `
-                <button class="btn btn-sm btn-outline-success" type="button" data-it-connection-action="save">Сохранить</button>
+                <button class="btn btn-sm btn-outline-success ui-icon-button" type="button" data-it-connection-action="save" aria-label="Сохранить" data-ui-tooltip="Сохранить"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">Сохранить</span></button>
                 <button class="btn btn-sm btn-outline-secondary" type="button" data-it-connection-action="discard">Отменить</button>
               `
             : disabled
               ? '<button class="btn btn-sm btn-outline-secondary" type="button" data-it-connection-action="restore">Восстановить</button>'
               : `
-                <button class="btn btn-sm btn-outline-success" type="button" data-it-connection-action="save">Сохранить</button>
-                <button class="btn btn-sm btn-outline-danger" type="button" data-it-connection-action="delete">Удалить</button>
+                <button class="btn btn-sm btn-outline-success ui-icon-button" type="button" data-it-connection-action="save" aria-label="Сохранить" data-ui-tooltip="Сохранить"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">Сохранить</span></button>
+                <button class="btn btn-sm btn-outline-danger ui-icon-button" type="button" data-it-connection-action="delete" aria-label="Удалить" data-ui-tooltip="Удалить"><i class="bi bi-trash" aria-hidden="true"></i><span class="visually-hidden">Удалить</span></button>
               `;
           row.innerHTML = `
             <td>

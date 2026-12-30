@@ -791,14 +791,14 @@
       if (probeState.reachable) {
         const title = escapeHtml(probeState.message || 'Маршрут доступен');
         const suffix = checkedAtText ? `<div class="small text-muted">${escapeHtml(checkedAtText)}</div>` : '';
-        return `<span class="badge bg-success-subtle text-success" title="${title}">доступен</span>${suffix}${endpointText}`;
+        return `<span class="badge bg-success-subtle text-success" data-ui-tooltip="${title}">доступен</span>${suffix}${endpointText}`;
       }
       if (probeState.cooldownSeconds > 0) {
         const title = escapeHtml(probeState.message || 'Маршрут недоступен');
-        return `<span class="badge bg-warning-subtle text-warning-emphasis" title="${title}">cooldown ${probeState.cooldownSeconds} сек</span>${endpointText}`;
+        return `<span class="badge bg-warning-subtle text-warning-emphasis" data-ui-tooltip="${title}">cooldown ${probeState.cooldownSeconds} сек</span>${endpointText}`;
       }
       const title = escapeHtml(probeState.message || 'Маршрут недоступен');
-      return `<span class="badge bg-danger-subtle text-danger" title="${title}">недоступен</span>${endpointText}`;
+      return `<span class="badge bg-danger-subtle text-danger" data-ui-tooltip="${title}">недоступен</span>${endpointText}`;
     }
 
     function cleanupIntegrationNetworkProfileProbeState() {
@@ -845,7 +845,7 @@
             <div class="btn-group btn-group-sm">
               <button type="button" class="btn btn-outline-secondary" data-action="probe-integration-network-profile">Проверить</button>
               <button type="button" class="btn btn-outline-primary" data-action="edit-integration-network-profile" data-integration-network-profile-index="${index}">Открыть</button>
-              <button type="button" class="btn btn-outline-danger" data-action="remove-integration-network-profile">Удалить</button>
+              <button type="button" class="btn btn-outline-danger ui-icon-button" data-action="remove-integration-network-profile" aria-label="Удалить" data-ui-tooltip="Удалить"><i class="bi bi-trash" aria-hidden="true"></i><span class="visually-hidden">Удалить</span></button>
             </div>
           </td>
         `;

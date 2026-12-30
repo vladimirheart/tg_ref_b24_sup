@@ -150,7 +150,7 @@
             badge.textContent = user.full_name || user.username || `ID ${user.id}`;
             badge.dataset.employeeId = String(user.id);
             badge.dataset.employeeCompact = 'true';
-            badge.title = this.isOrgDepartmentMember(node, user) ? 'Отдел указан в карточке сотрудника' : 'Назначен в состав ветки';
+            badge.dataset.uiTooltip = this.isOrgDepartmentMember(node, user) ? 'Отдел указан в карточке сотрудника' : 'Назначен в состав ветки';
             membersContainer.appendChild(badge);
           });
           info.appendChild(membersContainer);

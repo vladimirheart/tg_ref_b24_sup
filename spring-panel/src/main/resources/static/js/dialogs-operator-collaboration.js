@@ -161,7 +161,7 @@
         indicator = document.createElement('span');
         indicator.dataset.internalListUnread = '';
         indicator.className = 'badge bg-warning text-dark ms-2';
-        indicator.title = 'Непрочитанные внутренние сообщения';
+        indicator.dataset.uiTooltip = 'Непрочитанные внутренние сообщения';
         cell.append(indicator);
       }
       if (indicator) setBadge(indicator, count);

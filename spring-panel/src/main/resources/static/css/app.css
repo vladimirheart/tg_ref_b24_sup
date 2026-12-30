@@ -7231,8 +7231,8 @@ body[data-ui-page=clients] .client-profile-page-header {
 /* Read-only detail */
 [data-ui-page=passports].passport-detail-page .passport-detail-card {
   overflow: hidden;
-  border: 1px solid var(--color-border) !important;
-  border-radius: var(--radius-xl) !important;
+  border: 1px solid var(--ui-panel-border) !important;
+  border-radius: var(--ui-panel-radius) !important;
   background: var(--surface-card) !important;
   box-shadow: none !important;
 }
@@ -14964,7 +14964,6 @@ body[data-ui-page=users] .admin-empty-cell {
   box-shadow: none !important;
 }
 
-.ops-page-head,
 .ops-list-toolbar {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
@@ -14973,6 +14972,9 @@ body[data-ui-page=users] .admin-empty-cell {
 }
 
 .ops-page-head {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   padding: 0.78rem 0.95rem;
 }
 
@@ -17053,7 +17055,7 @@ body[data-ui-page=knowledge] .kb-index-card, body[data-ui-page=knowledge] .kb-im
 body[data-ui-page=knowledge] .kb-article-surface, body[data-ui-page=knowledge] .kb-article-content-card, body[data-ui-page=knowledge] .kb-source-panel,
 body[data-ui-page=knowledge] .kb-notion-sync-card, body[data-ui-page=knowledge] .kb-editor-meta-card, body[data-ui-page=knowledge] .kb-edit-source-card,
 body[data-ui-page=knowledge] .kb-markdown-editor-surface, body[data-ui-page=knowledge] .kb-notion-preview {
-  border-color: var(--color-border);
+  border-color: var(--ui-panel-border);
   border-radius: var(--ui-panel-radius);
   background: var(--surface-card);
   box-shadow: none;
@@ -17095,7 +17097,7 @@ body[data-ui-page=tasks] .tasks-history-panel, body[data-ui-page=tasks] .tasks-a
 body[data-ui-page=tasks] .projects-toolbar, body[data-ui-page=tasks] .project-card, body[data-ui-page=tasks] .tasks-kanban-card, body[data-ui-page=projects] .tasks-sticky-bar, body[data-ui-page=projects] .tasks-board-toolbar, body[data-ui-page=projects] .tasks-editor-panel,
 body[data-ui-page=projects] .tasks-history-panel, body[data-ui-page=projects] .tasks-analytics-panel, body[data-ui-page=projects] .tasks-analytics-metric,
 body[data-ui-page=projects] .projects-toolbar, body[data-ui-page=projects] .project-card, body[data-ui-page=projects] .tasks-kanban-card {
-  border-color: var(--color-border);
+  border-color: var(--ui-panel-border);
   border-radius: var(--ui-panel-radius);
   background: var(--surface-card);
   box-shadow: none;
@@ -17138,7 +17140,7 @@ body[data-ui-page=passports] .passport-workspace-header, body[data-ui-page=passp
 body[data-ui-page=passports] .passport-card, body[data-ui-page=passports] .passport-section, body[data-ui-page=passports] .passport-workspace-panel,
 body[data-ui-page=passports] .passport-detail-card, body[data-ui-page=passports] .passport-edit-panel, body[data-ui-page=passports] .passport-edit-equipment-card,
 body[data-ui-page=passports] .passport-summary-panel, body[data-ui-page=passports] .passport-table-card, body[data-ui-page=passports] .passport-asset-card, body[data-ui-page=passports] .passport-record-card {
-  border-color: var(--color-border);
+  border-color: var(--ui-panel-border);
   border-radius: var(--ui-panel-radius);
   background: var(--surface-card);
   box-shadow: none;
@@ -18454,7 +18456,7 @@ body[data-ui-page] {
   --surface-selected: color-mix(in srgb, var(--foreground) 7%, var(--card));
   --surface-soft: var(--color-surface-soft);
   --ui-panel-bg: var(--surface-card);
-  --ui-panel-border: var(--color-border);
+  --ui-panel-border: color-mix(in srgb, var(--color-text-muted) 35%, var(--color-border));
   --ui-form-border: var(--input);
   --ui-form-focus-border: var(--ring);
   --radius-xs: 0.3rem;
@@ -18554,11 +18556,20 @@ body[data-ui-page] .page-section-kicker {
 body[data-ui-page] .card {
   --bs-card-bg: var(--surface-card);
   --bs-card-color: var(--color-text);
-  --bs-card-border-color: var(--color-border);
+  --bs-card-border-color: var(--ui-panel-border);
+  --bs-card-border-radius: var(--ui-panel-radius);
+  border-color: var(--ui-panel-border);
 }
 body[data-ui-page] .card-header, body[data-ui-page] .card-footer {
-  border-color: var(--color-border);
+  border-color: var(--ui-panel-border);
   background: transparent;
+}
+body[data-ui-page] .card-header {
+  padding: 0.75rem 1rem;
+  background: var(--surface-soft);
+}
+body[data-ui-page] .card-body {
+  padding: var(--ui-panel-padding);
 }
 body[data-ui-page] .btn, body[data-ui-page] .form-control, body[data-ui-page] .form-select, body[data-ui-page] .input-group-text {
   min-height: 32px;
@@ -18604,6 +18615,54 @@ body[data-ui-page] .ui-icon-button.has-active-filter::after {
     height: 44px;
   }
 }
+body[data-ui-page] .ui-filter-panel {
+  padding: 1rem;
+  margin-block: 1rem;
+  border: 1px solid var(--ui-panel-border);
+  border-radius: var(--ui-panel-radius);
+  background: var(--surface-card);
+}
+body[data-ui-page] .ui-filter-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+body[data-ui-page] .ui-filter-status {
+  flex: 1 1 12rem;
+  min-height: 1.4em;
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+}
+body[data-ui-page] .ui-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+body[data-ui-page] .ui-pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+body[data-ui-page] .ui-pagination-info {
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+body[data-ui-page] .ui-date-time {
+  display: inline-flex;
+  flex-direction: column;
+  white-space: nowrap;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+body[data-ui-page] .ui-date-time > small {
+  color: var(--color-text-muted);
+  font-size: 0.85em;
+}
 body[data-ui-page] .btn:disabled, body[data-ui-page] .btn.disabled {
   opacity: 0.55;
 }
@@ -18618,6 +18677,14 @@ body[data-ui-page] .form-control::placeholder {
 }
 body[data-ui-page] .form-control:disabled, body[data-ui-page] .form-select:disabled {
   background-color: var(--surface-soft);
+}
+body[data-ui-page] .form-select[multiple] option {
+  padding: 0.25rem 0.4rem;
+  border-radius: var(--control-radius);
+}
+body[data-ui-page] .form-select[multiple] option:checked {
+  background: var(--surface-selected);
+  color: var(--color-text);
 }
 body[data-ui-page] .form-control:focus, body[data-ui-page] .form-select:focus {
   border-color: var(--ring);
@@ -18860,8 +18927,47 @@ body[data-ui-page] .table thead th {
   text-transform: none;
   letter-spacing: 0;
 }
-body[data-ui-page] :is(.nav-tabs, .ops-tab-nav, .reports-tab-nav) .nav-link {
+body[data-ui-page] :is(.nav-tabs, .ops-tab-nav, .reports-tab-nav) .nav-link,
+body[data-ui-page] .work-management-tab, body[data-ui-page] .passport-workspace-tab {
+  min-height: 34px;
+  padding: 0.5rem 0.85rem;
+  border-radius: var(--control-radius);
+  font-size: 0.9375rem;
   font-weight: 500;
+  line-height: 1.4;
+}
+body[data-ui-page] .ui-tabs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid var(--color-border);
+}
+body[data-ui-page] .ui-tabs :is(.nav-link, .work-management-tab, .passport-workspace-tab) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--color-text-muted);
+  text-decoration: none;
+  box-shadow: none;
+}
+body[data-ui-page] .ui-tabs :is(.nav-link, .work-management-tab, .passport-workspace-tab):hover {
+  background: var(--surface-interactive);
+  color: var(--color-text);
+}
+body[data-ui-page] .ui-tabs :is(.nav-link, .work-management-tab, .passport-workspace-tab):is(.active, [aria-selected=true]) {
+  background: var(--surface-selected);
+  color: var(--primary);
+  border-color: transparent;
+}
+@media (pointer: coarse) {
+  body[data-ui-page] .ui-tabs :is(.nav-link, .work-management-tab, .passport-workspace-tab) {
+    min-height: 44px;
+  }
 }
 body[data-ui-page] :is(.modal-content, .dropdown-menu) {
   background: var(--popover);
@@ -19183,21 +19289,12 @@ body[data-ui-page=incidents] .incident-shell {
   max-width: none;
 }
 body[data-ui-page=incidents] #incidentWorkbenchDetail {
-  --incident-section-border: color-mix(in srgb, var(--color-text-muted) 35%, var(--color-border));
   transition-property: none;
   background: var(--surface-soft);
 }
-body[data-ui-page=incidents] #incidentWorkbenchDetail .card, body[data-ui-page=incidents] #incidentWorkbenchDetail .incident-kpi-card {
-  border: 1px solid var(--incident-section-border);
+body[data-ui-page=incidents] #incidentWorkbenchDetail .incident-kpi-card {
+  border: 1px solid var(--ui-panel-border);
   background: var(--surface-card);
-}
-body[data-ui-page=incidents] #incidentWorkbenchDetail .card > .card-header {
-  padding: 0.75rem 1rem;
-  border-bottom: 1px solid var(--incident-section-border);
-  background: var(--surface-soft);
-}
-body[data-ui-page=incidents] #incidentWorkbenchDetail .card > .card-body {
-  padding: 1rem;
 }
 body[data-ui-page=incidents] .incident-grid {
   gap: 1.25rem;
@@ -20174,7 +20271,7 @@ body #managerAccordion .accordion-button:not(.collapsed) {
 
 body .accordion .accordion-button::after,
 body #managerAccordion .accordion-button::after,
-body .card > .card-header > button[data-bs-toggle=collapse]::after,
+body .card > .card-header > button[data-bs-toggle=collapse]:only-child::after,
 details.ui-disclosure-native > summary::after {
   flex: 0 0 auto;
   width: 0.55rem;
@@ -20192,7 +20289,7 @@ details.ui-disclosure-native > summary::after {
 
 body .accordion .accordion-button:not(.collapsed)::after,
 body #managerAccordion .accordion-button:not(.collapsed)::after,
-body .card > .card-header > button[data-bs-toggle=collapse][aria-expanded=true]::after,
+body .card > .card-header > button[data-bs-toggle=collapse]:only-child[aria-expanded=true]::after,
 details.ui-disclosure-native[open] > summary::after {
   transform: rotate(225deg);
 }
@@ -20204,7 +20301,7 @@ body #managerAccordion .accordion-body {
   color: var(--color-text) !important;
 }
 
-body .card:has(> .card-header > button[data-bs-toggle=collapse]) {
+body .card:has(> .card-header > button[data-bs-toggle=collapse]:only-child) {
   overflow: hidden;
   border-color: var(--color-border) !important;
   border-radius: var(--radius-md) !important;
@@ -20212,14 +20309,14 @@ body .card:has(> .card-header > button[data-bs-toggle=collapse]) {
   box-shadow: none !important;
 }
 
-body .card > .card-header:has(> button[data-bs-toggle=collapse]) {
+body .card > .card-header:has(> button[data-bs-toggle=collapse]:only-child) {
   padding: 0 !important;
   border-color: var(--color-border) !important;
   background: var(--surface-raised) !important;
   color: var(--color-text) !important;
 }
 
-body .card > .card-header > button[data-bs-toggle=collapse] {
+body .card > .card-header > button[data-bs-toggle=collapse]:only-child {
   width: 100%;
   min-height: 3rem;
   display: flex;
@@ -20235,13 +20332,13 @@ body .card > .card-header > button[data-bs-toggle=collapse] {
   text-align: left;
 }
 
-body .card > .card-header > button[data-bs-toggle=collapse]:hover,
-body .card > .card-header > button[data-bs-toggle=collapse]:focus-visible {
+body .card > .card-header > button[data-bs-toggle=collapse]:only-child:hover,
+body .card > .card-header > button[data-bs-toggle=collapse]:only-child:focus-visible {
   background: var(--surface-interactive) !important;
   color: var(--color-text) !important;
 }
 
-body .card > .card-header > button[data-bs-toggle=collapse][aria-expanded=true] {
+body .card > .card-header > button[data-bs-toggle=collapse]:only-child[aria-expanded=true] {
   background: var(--surface-selected) !important;
 }
 
@@ -20304,7 +20401,7 @@ details.ui-disclosure-native .dialog-details-disclosure-caret {
 @media (prefers-reduced-motion: reduce) {
   body .accordion .accordion-button::after,
   body #managerAccordion .accordion-button::after,
-  body .card > .card-header > button[data-bs-toggle=collapse]::after,
+  body .card > .card-header > button[data-bs-toggle=collapse]:only-child::after,
   details.ui-disclosure-native > summary::after {
     transition: none;
   }
