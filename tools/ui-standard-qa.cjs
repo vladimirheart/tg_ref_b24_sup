@@ -68,6 +68,7 @@ async function main(){await new Promise(r=>server.listen(0,'127.0.0.1',r));const
     assert(!(await page.locator('#filtersBtn').evaluate(e=>e.classList.contains('has-active-filter'))));
     for(const view of ['board','analytics']){await page.locator(`[data-task-view="${view}"]`).click();assert(!(await page.locator('#taskFiltersPanel').isVisible()),'List filters hidden in '+view);await page.locator('[data-task-view="list"]').click();assert(await page.locator('#taskFiltersPanel').isVisible(),'Expanded filters retained on return to list');}
    }else if(screen==='passports'){
+    await page.addScriptTag({url:origin+'/js/passport-status-presentation.js'});
     await page.evaluate(()=>{document.getElementById('passportsTableBody').innerHTML=[['Первый','Москва','Нет'],['Второй','Адлер','Нет'],['Удалённый','Москва','Да']].map(([name,city,deleted])=>`<tr data-passport-row data-department="${name}" data-city="${city}" data-business="Бизнес" data-status="Работает" data-location-address="Адрес" data-appeals-count="2" data-deleted="${deleted==='Да'}"><td>${name}</td></tr>`).join('');});
     for(const match of source.passports.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi))if(!/\bsrc=|th:src=/.test(match[1]))await page.addScriptTag({content:match[2]});
     const visible=()=>page.locator('[data-passport-row]:not(.d-none)').count();assert.equal(await visible(),2);

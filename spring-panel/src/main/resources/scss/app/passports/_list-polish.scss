@@ -116,12 +116,6 @@
     color: var(--color-text-muted);
 }
 
-[data-ui-page='passports'].passports-list-page .passport-row--deleted .passport-status-badge {
-    border-color: var(--state-danger-border);
-    background: var(--state-danger-bg);
-    color: var(--state-danger-text, var(--color-text));
-}
-
 [data-ui-page='passports'].passports-list-page .passport-show-deleted-filter {
     padding-top: 0.25rem;
 }

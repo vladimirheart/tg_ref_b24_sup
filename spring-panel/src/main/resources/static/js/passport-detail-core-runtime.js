@@ -9,6 +9,11 @@
     if (!equipmentMediaRuntime || typeof equipmentMediaRuntime.parse !== 'function' || typeof equipmentMediaRuntime.coverUrl !== 'function') {
       throw new Error('PassportDetailCoreRuntime requires EquipmentMediaRuntime');
     }
+    const statusPresentation = options.statusPresentation || window.PassportStatusPresentation;
+    if (!statusPresentation || typeof statusPresentation.statusTone !== 'function' || typeof statusPresentation.setStatus !== 'function') {
+      throw new Error('PassportDetailCoreRuntime requires PassportStatusPresentation');
+    }
+    const { statusTone, setStatus } = statusPresentation;
 
     const DAY_LABELS = {
         mon: 'Пн', tue: 'Вт', wed: 'Ср', thu: 'Чт', fri: 'Пт', sat: 'Сб', sun: 'Вс'
@@ -37,21 +42,6 @@
             if (normalized) return normalized;
         }
         return '';
-    }
-
-    function statusTone(value) {
-        const normalized = normalizeKey(value);
-        if (!normalized) return 'neutral';
-        if (normalized.includes('актив') || normalized === 'active' || normalized.includes('online') || normalized.includes('работ')) return 'ok';
-        if (normalized.includes('удал') || normalized.includes('закры') || normalized.includes('retired')) return 'danger';
-        if (normalized.includes('заморож') || normalized.includes('приост') || normalized.includes('стро') || normalized.includes('repair') || normalized.includes('attention')) return 'warn';
-        return 'neutral';
-    }
-
-    function setStatus(element, value) {
-        if (!element) return;
-        element.textContent = text(value) || '—';
-        element.dataset.tone = statusTone(value);
     }
 
     function renderProperties(targetId, items) {

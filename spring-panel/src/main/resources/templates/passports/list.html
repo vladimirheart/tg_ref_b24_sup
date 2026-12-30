@@ -221,7 +221,7 @@
                     <td th:text="${item.city} ?: '—'"></td>
                     <td th:text="${item.business} ?: '—'"></td>
                     <td>
-                        <span class="badge passport-status-badge" th:text="${item.status} ?: '—'"></span>
+                        <span class="passport-status-badge" data-passport-status th:text="${item.status} ?: '—'"></span>
                     </td>
                     <td th:text="${item.location_address} ?: '—'"></td>
                     <td class="text-center">
@@ -243,6 +243,7 @@
 
 </main>
 <script src="/vendor/bootstrap/5.3.3/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+<script src="/js/passport-status-presentation.js?v=20261230-status-411"></script>
 <script>
     (() => {
         const tableBody = document.getElementById('passportsTableBody');
@@ -253,6 +254,7 @@
         if (!tableBody || !rows.length) {
             return;
         }
+        window.PassportStatusPresentation.refresh(tableBody);
 
         const searchInput = document.getElementById('passportsSearchInput');
         const departmentFilter = document.getElementById('departmentFilter');

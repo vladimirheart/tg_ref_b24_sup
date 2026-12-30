@@ -113,40 +113,6 @@
     margin-top: 0.3rem;
 }
 
-[data-ui-page='passports'].passport-detail-page .passport-workspace-status,
-[data-ui-page='passports'].passport-detail-page .passport-asset-status,
-[data-ui-page='passports'].passport-detail-page .passport-record-status {
-    display: inline-flex;
-    align-items: center;
-    min-height: 24px;
-    padding: 0.18rem 0.5rem;
-    border: 1px solid var(--state-neutral-border);
-    border-radius: var(--radius-pill);
-    background: var(--state-neutral-bg);
-    color: var(--color-text);
-    font-size: 0.73rem;
-    font-weight: 700;
-    white-space: nowrap;
-}
-
-[data-ui-page='passports'].passport-detail-page [data-tone='ok'] {
-    border-color: var(--state-success-border);
-    background: var(--state-success-bg);
-    color: var(--state-success-text, var(--color-text));
-}
-
-[data-ui-page='passports'].passport-detail-page [data-tone='warn'] {
-    border-color: var(--state-warning-border);
-    background: var(--state-warning-bg);
-    color: var(--state-warning-text, var(--color-text));
-}
-
-[data-ui-page='passports'].passport-detail-page [data-tone='danger'] {
-    border-color: var(--state-danger-border);
-    background: var(--state-danger-bg);
-    color: var(--state-danger-text, var(--color-text));
-}
-
 [data-ui-page='passports'].passport-detail-page .passport-workspace-header__actions {
     display: flex;
     flex: 0 0 auto;

@@ -185,14 +185,6 @@
 /* Data badges */
 
 [data-ui-page='passports'].passports-list-page
-.passport-status-badge {
-    border: 1px solid var(--state-neutral-border);
-
-    background: var(--state-neutral-bg);
-    color: var(--color-text);
-}
-
-[data-ui-page='passports'].passports-list-page
 .passport-count-badge {
     border:
         1px solid color-mix(

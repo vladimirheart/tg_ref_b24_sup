@@ -9,7 +9,7 @@ const fixture = `<!doctype html><html lang="ru"><head><meta charset="utf-8"><met
 <link rel="stylesheet" href="/vendor/bootstrap/5.3.3/bootstrap.min.css"><link rel="stylesheet" href="/vendor/bootstrap-icons/1.10.5/bootstrap-icons.css"><link rel="stylesheet" href="/css/style.css"><link rel="stylesheet" href="/css/app.css"><link rel="stylesheet" href="/css/passport-ui-polish.css"><link rel="stylesheet" href="/css/passport-documents.css"></head>
 <body class="passport-detail-page" data-ui-page="passports"><main class="container-fluid passport-workspace-shell p-3"><button id="overviewTab">Обзор</button><button id="networkTab">IT и сеть</button>
 ${fragment('detail-overview')}${fragment('detail-network')}${fragment('detail-edit')}${fragment('detail-documents')}</main>
-${['equipment-media-runtime','passport-detail-core-runtime','passport-detail-editor-runtime','passport-detail-network-runtime','passport-documents-runtime'].map(runtime).join('')}
+${['equipment-media-runtime','passport-status-presentation','passport-detail-core-runtime','passport-detail-editor-runtime','passport-detail-network-runtime','passport-documents-runtime'].map(runtime).join('')}
 <script>
 window.alert=window.confirm=window.prompt=()=>{throw Error('Native browser dialog is forbidden');};
 let passport={id:17,department:'Объект',network:'192.0.2.0/24',network_provider:'Провайдер до изменения',network_contract_number:'123',network_connection_params:'Исходные параметры',equipment:[],photos:[],schedule:[]};
