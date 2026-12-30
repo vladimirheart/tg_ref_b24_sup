@@ -490,7 +490,10 @@
           options.bindAvatar?.(elements.detailsAvatar, clientUserId, clientName);
         }
         if (elements.detailsClientName) elements.detailsClientName.textContent = clientName;
-        if (elements.detailsClientStatus) elements.detailsClientStatus.textContent = clientStatus;
+        if (elements.detailsClientStatus) {
+          if (options.clientStatusPresentation) options.clientStatusPresentation.apply(elements.detailsClientStatus, clientStatus);
+          else elements.detailsClientStatus.textContent = clientStatus;
+        }
         options.updateDetailsLocationLabel?.(locationLabel);
         if (elements.detailsOpenClientCard) {
           if (clientUserId) {

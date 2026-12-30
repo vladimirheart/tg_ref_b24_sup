@@ -1801,6 +1801,8 @@
   }) || null;
 
   const dialogsDetailsHistoryRuntime = window.DialogsDetailsHistoryRuntime?.createRuntime({
+    renderStatusIcon,
+    formatStatusLabel,
     elements: {
       detailsHistory,
       detailsHistoryActionMenuPortal,
@@ -1928,7 +1930,7 @@
     clearSnooze,
     setRowUnreadCount: (row, unreadCount) => dialogsNotificationsRuntime?.setRowUnreadCount(row, unreadCount),
     statusClassByKey,
-    updateStatusIcon: (...args) => dialogsPresentationRuntime?.updateStatusIcon(...args),
+    updateStatusIcon: (node, key, label) => dialogsPresentationRuntime?.updateStatusIcon(node, key, label, resolveSummaryBadgeStyle('status', label)),
     renderResponsibleCell,
     isOwnedByCurrentOperator,
     operatorAvatarUrl: OPERATOR_AVATAR_URL,
@@ -2387,7 +2389,7 @@
             </div>
             <div class="dialog-client-meta">
               <div class="fw-semibold" data-ui-ellipsis-reveal tabindex="0">${escapeHtml(clientName)}</div>
-              <div class="small text-muted">${escapeHtml(clientStatus)}</div>
+              <span class="client-status-badge" data-client-status-label="${escapeHtml(clientStatus)}">${escapeHtml(clientStatus)}</span>
             </div>
           </div>
         </td>
@@ -2406,7 +2408,7 @@
           <span class="text-truncate dialog-problem-cell d-block" data-ui-ellipsis-reveal tabindex="0">${escapeHtml(problemLabel)}</span>
         </td>
         <td data-column-key="location">${escapeHtml(locationLabel)}</td>
-        <td data-column-key="categories">${escapeHtml(categories)}</td>
+        <td data-column-key="categories">${renderCategoryBadges(categories)}</td>
         <td data-column-key="responsible">${renderResponsibleCell(responsible, responsibleAvatarUrl, responsibleRaw)}</td>
         <td data-column-key="created">
           <div class="small text-muted" data-dialog-created-date>${escapeHtml(created.date)}</div>
@@ -2688,6 +2690,7 @@
     createDialogRowElement,
     applyColumnState,
     applyBusinessCellStyles,
+    decorateRowLabels: decorateDialogRowLabels,
     restoreColumnWidths,
     updateAllSlaBadges,
     escapeSelectorValue,
@@ -3292,6 +3295,7 @@
   const SUMMARY_BADGE_STYLES = normalizeSummaryBadgeSettings(SUMMARY_BADGE_SETTINGS);
 
   const BUSINESS_STYLE_MAP = window.BusinessBadgeRuntime.normalize(BUSINESS_STYLES);
+  const CLIENT_STATUS_PRESENTATION = window.ClientStatusPresentation.create(window.CLIENT_STATUS_COLORS);
 
   dialogsDetailsRuntime = window.DialogsDetailsRuntime?.createRuntime({
     showNotification,
@@ -3348,6 +3352,7 @@
     renderStatusIcon,
     resolveSummaryBadgeStyle,
     renderCategoryBadges,
+    clientStatusPresentation: CLIENT_STATUS_PRESENTATION,
     businessStyleMap: BUSINESS_STYLE_MAP,
     summaryBadgeStyles: SUMMARY_BADGE_STYLES,
     canTakeDialogOwnership,
@@ -3405,7 +3410,18 @@
   }
 
   function renderStatusIcon(key, label, style) {
-    return dialogsPresentationRuntime?.renderStatusIcon(key, label, style) || escapeHtml(label || '—');
+    return dialogsPresentationRuntime?.renderStatusIcon(key, label, style || resolveSummaryBadgeStyle('status', label)) || escapeHtml(label || '—');
+  }
+
+  function decorateDialogRowLabels() {
+    rowsList().forEach(row => {
+      const categories = row.querySelector('[data-column-key="categories"]');
+      if (categories) categories.innerHTML = renderCategoryBadges(row.dataset.categories);
+      const clientStatus = row.querySelector('[data-client-status-label]');
+      if (clientStatus) CLIENT_STATUS_PRESENTATION.apply(clientStatus, row.dataset.clientStatus);
+      const badge = row.querySelector('.dialog-status-badge');
+      if (badge) dialogsPresentationRuntime?.updateStatusIcon(badge, row.dataset.statusKey, row.dataset.status, resolveSummaryBadgeStyle('status', row.dataset.status));
+    });
   }
 
   function applyBusinessCellStyles() {
@@ -4533,6 +4549,7 @@
   applyColumnOrder();
   applyColumnState();
   applyBusinessCellStyles();
+  decorateDialogRowLabels();
   applyDialogListCreatedTimeZone();
   rowsList().forEach(applyDialogCompactCellTitles);
   hydrateAvatars(table);

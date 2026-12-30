@@ -429,7 +429,11 @@
         const title = document.getElementById('passportEditTitle');
         if (title) title.textContent = createMode ? 'Создать объект' : 'Изменить объект';
         const saveButton = document.getElementById('passportEditSave');
-        if (saveButton) saveButton.textContent = createMode ? 'Создать паспорт' : 'Сохранить изменения';
+        if (saveButton) {
+            const label = createMode ? 'Создать паспорт' : 'Сохранить изменения';
+            saveButton.classList.add('ui-icon-button'); saveButton.setAttribute('aria-label', label); saveButton.dataset.uiTooltip = label;
+            saveButton.innerHTML = `<i class="bi bi-${createMode ? 'plus-lg' : 'check-lg'}" aria-hidden="true"></i>`;
+        }
         setEditorTab(tab);
         document.getElementById('passportEditStatus').textContent = '';
         layer.hidden = false;

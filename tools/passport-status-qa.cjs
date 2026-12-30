@@ -33,6 +33,7 @@ async function main(){await new Promise(r=>server.listen(0,'127.0.0.1',r));const
   const comparisons=[];
   for(let i=0;i<states.length;i++){
    const [status,tone]=states[i];await pages.detail.evaluate(status=>{fixturePassport.status=status;fixtureHeader.renderHeader();},status);
+   for(const p of Object.values(pages))await p.evaluate(async()=>{await document.fonts.ready;await Promise.all(document.getAnimations().filter(a=>a.effect.getTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>{})));});
    const list=pages.list.locator(`#sample-${i} .passport-status-badge`),detail=pages.detail.locator('#passportWorkspaceStatus');
    assert(await detail.isVisible(),'Compare a visible workspace badge');
    if(tone!=='danger'){assert(await list.isVisible());assert(Math.abs((await list.boundingBox()).height-(await detail.boundingBox()).height)<1,'Visible badge heights match');}

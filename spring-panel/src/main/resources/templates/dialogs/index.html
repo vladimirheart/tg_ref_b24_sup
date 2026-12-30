@@ -531,7 +531,7 @@
                                 </div>
                                 <div class="dialog-client-meta">
                                     <div class="fw-semibold" data-ui-ellipsis-reveal tabindex="0" th:text="${dialog.displayClientName()}">Клиент</div>
-                                    <div class="small text-muted" th:text="${dialog.clientStatusLabel()}">статус</div>
+                                    <span class="client-status-badge" th:attr="data-client-status-label=${dialog.clientStatusLabel()}" th:text="${dialog.clientStatusLabel()}">статус</span>
                                 </div>
                             </div>
                         </td>
@@ -690,7 +690,7 @@
                             <button class="dialog-details-client-link" id="dialogDetailsOpenClientCard" type="button" disabled>
                                 <span class="fw-semibold" id="dialogDetailsClientName">—</span>
                             </button>
-                            <span class="text-muted" id="dialogDetailsClientStatus">—</span>
+                            <span class="client-status-badge" id="dialogDetailsClientStatus">—</span>
                             <div class="small text-muted dialog-details-categories" id="dialogDetailsCategories">Категории: —</div>
                         </div>
                     </div>
@@ -1315,6 +1315,7 @@
   const RAW_DIALOG_CONFIG = /*[[${settingsPayload['dialog_config']}]]*/ {};
   window.DIALOG_CONFIG = RAW_DIALOG_CONFIG && typeof RAW_DIALOG_CONFIG === 'object' ? RAW_DIALOG_CONFIG : {};
   const RAW_BUSINESS_CELL_STYLES = /*[[${settingsPayload['business_cell_styles']}]]*/ {};
+  window.CLIENT_STATUS_COLORS = /*[[${settingsPayload['client_status_colors']}]]*/ {};
   window.BUSINESS_CELL_STYLES = RAW_BUSINESS_CELL_STYLES && typeof RAW_BUSINESS_CELL_STYLES === 'object'
     ? RAW_BUSINESS_CELL_STYLES
     : {};
@@ -1345,6 +1346,7 @@
 <script th:src="@{/js/dialogs-details-history-runtime.js(v='20261209-dialog-360')}"></script>
 <script th:src="@{/js/knowledge-note-content.js(v='20261124-note-viewer')}"></script>
 <script th:src="@{/js/business-badge-runtime.js(v='20261209-settings-359')}"></script>
+<script th:src="@{/js/client-status-presentation.js(v='20261230-ui-412')}"></script>
 <script th:src="@{/js/dialogs-details-runtime.js(v='20261209-settings-359')}"></script>
 <script th:src="@{/js/dialogs-workspace-runtime.js(v='20261209-settings-359')}"></script>
 <script th:src="@{/js/dialogs-operator-collaboration.js(v='20261208-controls-353')}"></script>

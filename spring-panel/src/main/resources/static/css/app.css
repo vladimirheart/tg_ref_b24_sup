@@ -2661,6 +2661,31 @@ html:has(#dialogDetailsModal.show), body:has(#dialogDetailsModal.show) {
   cursor: grabbing;
 }
 
+.client-status-badge {
+  --client-status-color: var(--color-text-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 24px;
+  padding: 0.18rem 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--client-status-color) 45%, var(--color-border));
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--client-status-color) 12%, var(--surface-card));
+  color: var(--color-text);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.client-status-badge::before {
+  content: "";
+  flex: 0 0 0.4rem;
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 50%;
+  background: var(--client-status-color);
+}
+
 .client-avatar-ring {
   position: relative;
   display: inline-flex;
@@ -14990,8 +15015,8 @@ body[data-ui-page=users] .admin-empty-cell {
 
 .ops-table-card {
   overflow: hidden;
-  border: 1px solid var(--color-border) !important;
-  border-radius: var(--radius-lg) !important;
+  border: 1px solid var(--ui-panel-border) !important;
+  border-radius: var(--ui-panel-radius) !important;
   background: var(--surface-card) !important;
   box-shadow: none !important;
 }
@@ -15137,7 +15162,7 @@ body[data-ui-page=users] .admin-empty-cell {
 }
 
 [data-ui-page=clients] .clients-table-card.ops-table-card {
-  border-radius: var(--radius-lg);
+  border-radius: var(--ui-panel-radius);
   box-shadow: none;
 }
 
@@ -15351,14 +15376,14 @@ body[data-ui-page=users] .admin-empty-cell {
 }
 
 [data-ui-page=passports].passports-list-page .passport-table-card.ops-table-card {
-  border-radius: var(--radius-lg) !important;
+  border-radius: var(--ui-panel-radius) !important;
 }
 
 [data-ui-page=passports].passport-detail-page .passport-detail-card.ops-section-card,
 [data-ui-page=passports].passport-editor-page .passport-card.ops-section-card,
 [data-ui-page=passports].passport-editor-page .equipment-card.ops-section-card,
 [data-ui-page=passports].passport-editor-page .photo-card.ops-section-card {
-  border-radius: var(--radius-lg) !important;
+  border-radius: var(--ui-panel-radius) !important;
   box-shadow: none !important;
 }
 
@@ -16510,7 +16535,7 @@ body[data-ui-page=users] .admin-directory-header {
 }
 body[data-ui-page=channels] .admin-table-card,
 body[data-ui-page=users] .admin-table-card {
-  border-color: var(--color-border);
+  border-color: var(--ui-panel-border);
   border-radius: var(--ui-panel-radius);
   background: var(--surface-card);
   box-shadow: none;
@@ -16548,7 +16573,7 @@ body[data-ui-page=settings] [data-business-admin] .page-header-card {
   box-shadow: none;
 }
 body[data-ui-page=settings] [data-business-admin] .card {
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--ui-panel-border);
   border-radius: var(--ui-panel-radius);
   background: var(--surface-card);
   box-shadow: none;
@@ -16659,7 +16684,7 @@ body[data-ui-page=incidents] .client-period-comparison,
 body[data-ui-page=incidents] .incident-kpi-card,
 body[data-ui-page=incidents] .incident-metadata-card,
 body[data-ui-page=incidents] .incident-signal-context-card {
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--ui-panel-border);
   border-radius: var(--ui-panel-radius);
   background: var(--surface-card);
   color: var(--color-text);
@@ -17002,7 +17027,7 @@ body[data-ui-page=analytics] .analytics-section-card,
 body[data-ui-page=analytics] .analytics-monitor-overview-panel,
 body[data-ui-page=analytics] .analytics-metric-card,
 body[data-ui-page=analytics] .analytics-table-shell {
-  border-color: var(--color-border);
+  border-color: var(--ui-panel-border);
   border-radius: var(--ui-panel-radius);
   background: var(--surface-card);
   box-shadow: none;

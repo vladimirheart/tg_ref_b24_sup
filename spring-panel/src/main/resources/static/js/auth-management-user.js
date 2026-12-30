@@ -311,7 +311,9 @@
         if (!this.context.elements.userSubmitButton) {
           return;
         }
-        this.context.elements.userSubmitButton.textContent = String(label || 'Сохранить');
+        const button = this.context.elements.userSubmitButton;
+        button.classList.add('ui-icon-button'); button.setAttribute('aria-label', String(label || 'Сохранить'));
+        button.dataset.uiTooltip = String(label || 'Сохранить'); button.innerHTML = '<i class="bi bi-check-lg" aria-hidden="true"></i>';
       }
 
       formatRegistrationDate(value) {

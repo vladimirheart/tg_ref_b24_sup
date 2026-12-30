@@ -99,9 +99,7 @@
                     th:attr="data-search=${client.userId} + ' ' + ${client.panelId} + ' ' + ${client.username} + ' ' + ${client.clientName} + ' ' + ${client.channelName} + ' ' + ${client.formattedTime} + ' ' + ${client.clientStatus}">
                     <td>
                         <div class="d-flex align-items-center gap-2">
-                            <span class="client-avatar-ring"
-                                  th:classappend="${client.clientStatus} != null ? ' status-has-color' : ''"
-                                  th:style="${client.clientStatus} != null ? '--status-color: var(--primary);' : null">
+                            <span class="client-avatar-ring" th:attr="data-client-status-ring=${client.clientStatus}">
                                 <img class="client-avatar-img"
                                      th:src="@{/avatar/{id}(id=${client.userId})}"
                                      alt="Аватар клиента"
@@ -122,14 +120,14 @@
                     <td th:text="${client.formattedTime}">0 мин</td>
                     <td class="client-contact-date" th:attr="data-sort-value=${client.firstContact}"><span class="client-contact-date__day" th:text="${client.firstContact != null ? #strings.substringBefore(client.firstContact, ' ') : '—'}">—</span><span class="client-contact-date__time" th:if="${client.firstContact != null}" th:text="${#strings.substringAfter(client.firstContact, ' ')}"></span></td>
                     <td class="client-contact-date" th:attr="data-sort-value=${client.lastContact}"><span class="client-contact-date__day" th:text="${client.lastContact != null ? #strings.substringBefore(client.lastContact, ' ') : '—'}">—</span><span class="client-contact-date__time" th:if="${client.lastContact != null}" th:text="${#strings.substringAfter(client.lastContact, ' ')}"></span></td>
-                    <td th:text="${client.clientStatus} ?: '—'">—</td>
+                    <td><span class="client-status-badge" th:attr="data-client-status-label=${client.clientStatus}" th:text="${client.clientStatus} ?: '—'">—</span></td>
                     <td>
                         <span class="badge text-bg-danger" th:if="${client.blacklisted}">Да</span>
                         <span class="badge text-bg-secondary" th:if="${!client.blacklisted}">Нет</span>
                         <span class="badge text-bg-warning ms-1" th:if="${client.unblockRequested}">Запрос на снятие</span>
                     </td>
                     <td>
-                        <a class="btn btn-sm btn-outline-secondary" th:href="@{/client/{id}(id=${client.userId})}">Карточка клиента</a>
+                        <a class="btn btn-sm btn-outline-secondary ui-icon-button" th:href="@{/client/{id}(id=${client.userId})}" aria-label="Карточка клиента" data-ui-tooltip="Карточка клиента"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></a>
                     </td>
                 </tr>
                 </tbody>
@@ -150,6 +148,8 @@
     </div>
 </main>
 <script src="/vendor/bootstrap/5.3.3/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+<script src="/js/client-status-presentation.js?v=20261230-ui-412"></script>
+<script th:inline="javascript">window.CLIENT_STATUS_COLORS = /*[[${statusColors}]]*/ {};</script>
 <script src="/js/clients-directory.js?v=20261210-audit-377"></script>
 </body>
 </html>

@@ -141,8 +141,8 @@
         orgMembersRoster: resolveFrom(orgMembersModal, '[data-org-members-roster]'),
         orgMembersCount: resolveFrom(orgMembersModal, '[data-org-members-count]'),
       };
-      this.orgSaveButtonDefaultText = this.elements.orgSaveButton
-        ? this.elements.orgSaveButton.textContent.trim()
+      this.orgSaveButtonDefaultHtml = this.elements.orgSaveButton
+        ? this.elements.orgSaveButton.innerHTML
         : '';
       this.orgStructureDirty = false;
       this.orgStructureSaving = false;

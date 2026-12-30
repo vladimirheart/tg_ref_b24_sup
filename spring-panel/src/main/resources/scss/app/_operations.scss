@@ -77,8 +77,8 @@
 
 .ops-table-card {
   overflow: hidden;
-  border: 1px solid var(--color-border) !important;
-  border-radius: var(--radius-lg) !important;
+  border: 1px solid var(--ui-panel-border) !important;
+  border-radius: var(--ui-panel-radius) !important;
   background: var(--surface-card) !important;
   box-shadow: none !important;
 }
@@ -194,7 +194,7 @@
 }
 
 [data-ui-page='clients'] .clients-table-card.ops-table-card {
-  border-radius: var(--radius-lg);
+  border-radius: var(--ui-panel-radius);
   box-shadow: none;
 }
 
@@ -416,14 +416,14 @@
 }
 
 [data-ui-page='passports'].passports-list-page .passport-table-card.ops-table-card {
-  border-radius: var(--radius-lg) !important;
+  border-radius: var(--ui-panel-radius) !important;
 }
 
 [data-ui-page='passports'].passport-detail-page .passport-detail-card.ops-section-card,
 [data-ui-page='passports'].passport-editor-page .passport-card.ops-section-card,
 [data-ui-page='passports'].passport-editor-page .equipment-card.ops-section-card,
 [data-ui-page='passports'].passport-editor-page .photo-card.ops-section-card {
-  border-radius: var(--radius-lg) !important;
+  border-radius: var(--ui-panel-radius) !important;
   box-shadow: none !important;
 }
 

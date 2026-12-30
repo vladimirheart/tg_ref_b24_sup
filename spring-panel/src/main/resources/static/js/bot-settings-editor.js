@@ -1262,10 +1262,11 @@
           }
         }
 
-        const originalSaveText = context.templateSaveButton ? context.templateSaveButton.textContent : '';
+        const originalSaveHtml = context.templateSaveButton ? context.templateSaveButton.innerHTML : '';
         if (context.templateSaveButton) {
           context.templateSaveButton.disabled = true;
-          context.templateSaveButton.textContent = 'Сохраняем...';
+          context.templateSaveButton.setAttribute('aria-busy', 'true');
+          context.templateSaveButton.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span>';
         }
         if (context.templateCancelButton) {
           context.templateCancelButton.disabled = true;
@@ -1287,7 +1288,8 @@
         } finally {
           if (context.templateSaveButton) {
             context.templateSaveButton.disabled = false;
-            context.templateSaveButton.textContent = originalSaveText || 'Сохранить шаблон';
+            context.templateSaveButton.innerHTML = originalSaveHtml;
+            context.templateSaveButton.removeAttribute('aria-busy');
           }
           if (context.templateCancelButton) {
             context.templateCancelButton.disabled = false;

@@ -167,7 +167,7 @@
         membersBtn.dataset.orgAction = 'members';
         membersBtn.dataset.settingsRead = '';
         membersBtn.dataset.nodeId = node.id;
-        membersBtn.textContent = 'Состав';
+        membersBtn.classList.add('ui-icon-button'); membersBtn.setAttribute('aria-label', 'Состав'); membersBtn.dataset.uiTooltip = 'Состав'; membersBtn.innerHTML = '<i class="bi bi-people" aria-hidden="true"></i>';
         actions.appendChild(membersBtn);
 
         const childBtn = document.createElement('button');
@@ -175,7 +175,7 @@
         childBtn.className = 'btn btn-outline-primary btn-sm';
         childBtn.dataset.orgAction = 'add-child';
         childBtn.dataset.nodeId = node.id;
-        childBtn.textContent = '+ Ветка';
+        childBtn.classList.add('ui-icon-button'); childBtn.setAttribute('aria-label', 'Добавить ветку'); childBtn.dataset.uiTooltip = 'Добавить ветку'; childBtn.innerHTML = '<i class="bi bi-plus-lg" aria-hidden="true"></i>';
         actions.appendChild(childBtn);
 
         const renameBtn = document.createElement('button');
@@ -183,7 +183,7 @@
         renameBtn.className = 'btn btn-outline-secondary btn-sm';
         renameBtn.dataset.orgAction = 'rename';
         renameBtn.dataset.nodeId = node.id;
-        renameBtn.textContent = 'Переименовать';
+        renameBtn.classList.add('ui-icon-button'); renameBtn.setAttribute('aria-label', 'Переименовать'); renameBtn.dataset.uiTooltip = 'Переименовать'; renameBtn.innerHTML = '<i class="bi bi-pencil" aria-hidden="true"></i>';
         actions.appendChild(renameBtn);
 
         const deleteBtn = document.createElement('button');
@@ -191,7 +191,7 @@
         deleteBtn.className = 'btn btn-outline-danger btn-sm';
         deleteBtn.dataset.orgAction = 'delete';
         deleteBtn.dataset.nodeId = node.id;
-        deleteBtn.textContent = 'Удалить';
+        deleteBtn.classList.add('ui-icon-button'); deleteBtn.setAttribute('aria-label', 'Удалить'); deleteBtn.dataset.uiTooltip = 'Удалить'; deleteBtn.innerHTML = '<i class="bi bi-trash" aria-hidden="true"></i>';
         actions.appendChild(deleteBtn);
 
         header.appendChild(actions);
@@ -265,13 +265,15 @@
         if (this.context.orgStructureSaving) {
           saveBtn.disabled = true;
           saveBtn.classList.add('disabled');
-          saveBtn.textContent = 'Сохранение...';
+          saveBtn.setAttribute('aria-busy', 'true');
+          saveBtn.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span>';
           return;
         }
         saveBtn.disabled = !this.context.orgStructureDirty;
         saveBtn.classList.toggle('disabled', saveBtn.disabled);
-        if (this.context.orgSaveButtonDefaultText) {
-          saveBtn.textContent = this.context.orgSaveButtonDefaultText;
+        saveBtn.removeAttribute('aria-busy');
+        if (this.context.orgSaveButtonDefaultHtml) {
+          saveBtn.innerHTML = this.context.orgSaveButtonDefaultHtml;
         }
       }
 

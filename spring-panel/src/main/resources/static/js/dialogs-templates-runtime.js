@@ -123,7 +123,7 @@
           ? options.getCategoriesColumnIndex()
           : -1;
         if (categoriesIndex >= 0 && activeDialogRow.children[categoriesIndex]) {
-          activeDialogRow.children[categoriesIndex].textContent = rowLabel;
+          activeDialogRow.children[categoriesIndex].innerHTML = renderCategoryBadges(rowLabel);
         }
       }
     }

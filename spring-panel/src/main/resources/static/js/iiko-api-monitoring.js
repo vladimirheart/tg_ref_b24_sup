@@ -320,11 +320,14 @@
     `;
     if (refreshBtn) {
       refreshBtn.disabled = Boolean(refreshState.running || refreshState.queued);
-      refreshBtn.textContent = refreshState.running
+      const label = refreshState.running
         ? 'Проверки выполняются...'
         : refreshState.queued
           ? 'Проверки в очереди'
           : 'Запустить проверки';
+      refreshBtn.setAttribute('aria-label', label); refreshBtn.dataset.uiTooltip = label;
+      refreshBtn.setAttribute('aria-busy', String(refreshBtn.disabled));
+      refreshBtn.innerHTML = refreshBtn.disabled ? '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span>' : '<i class="bi bi-arrow-clockwise" aria-hidden="true"></i>';
     }
   }
 

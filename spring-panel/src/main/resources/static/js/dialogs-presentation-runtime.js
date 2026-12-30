@@ -17,17 +17,19 @@
       return `dialog-status-badge status-${known.includes(normalized) ? normalized.replaceAll('_', '-') : 'unknown'}`;
     }
 
+    function statusColors(style) {
+      return [['background-color', style?.background], ['color', style?.text]]
+        .filter(([, color]) => color && window.CSS?.supports('color', color));
+    }
+
     function renderStatusIcon(key, label, style) {
       const value = escapeHtml(String(label || '').trim() || 'Статус не определён');
-      const colors = [];
-      // Preserve configured card colors without accepting arbitrary CSS declarations.
-      if (style?.background && window.CSS?.supports('color', style.background)) colors.push(`background-color: ${escapeHtml(style.background)}`);
-      if (style?.text && window.CSS?.supports('color', style.text)) colors.push(`color: ${escapeHtml(style.text)}`);
+      const colors = statusColors(style).map(([property, color]) => `${property}: ${escapeHtml(color)}`);
       const appearance = colors.length ? ` style="${colors.join('; ')}"` : '';
       return `<span class="badge ${statusClassByKey(key)}" role="img" tabindex="0" aria-label="${value}" data-ui-tooltip="${value}"${appearance}><span class="visually-hidden">${value}</span></span>`;
     }
 
-    function updateStatusIcon(node, key, label) {
+    function updateStatusIcon(node, key, label, style) {
       const value = String(label || '').trim() || 'Статус не определён';
       node.className = `badge ${statusClassByKey(key)}`;
       node.setAttribute('role', 'img');
@@ -35,6 +37,8 @@
       node.setAttribute('aria-label', value);
       node.dataset.uiTooltip = value;
       node.innerHTML = `<span class="visually-hidden">${escapeHtml(value)}</span>`;
+      for (const property of ['background-color', 'color']) node.style?.removeProperty(property);
+      statusColors(style).forEach(([property, color]) => node.style?.setProperty(property, color));
       node.dispatchEvent(new CustomEvent('ui:tooltipchange', { bubbles: true }));
     }
 

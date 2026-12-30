@@ -326,9 +326,12 @@
   }
 
   async function refreshAll() {
+    if (refreshAllBtn?.disabled) return;
+    const idleHtml = refreshAllBtn?.innerHTML;
     if (refreshAllBtn) {
       refreshAllBtn.disabled = true;
-      refreshAllBtn.textContent = 'Обновляем...';
+      refreshAllBtn.setAttribute('aria-busy', 'true');
+      refreshAllBtn.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span>';
     }
     try {
       await requestJson('/api/monitoring/smtp-notifications/refresh', { method: 'POST' });
@@ -340,7 +343,8 @@
     } finally {
       if (refreshAllBtn) {
         refreshAllBtn.disabled = false;
-        refreshAllBtn.textContent = 'Обновить все';
+        refreshAllBtn.innerHTML = idleHtml;
+        refreshAllBtn.removeAttribute('aria-busy');
       }
     }
   }

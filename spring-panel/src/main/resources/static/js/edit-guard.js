@@ -166,7 +166,7 @@
       const toggle = document.createElement('button');
       toggle.type = 'button';
       toggle.className = 'btn btn-sm btn-outline-primary edit-guard-toggle';
-      toggle.textContent = '✏️ Редактировать';
+      this.setToggleVisual(toggle, false);
       toggle.setAttribute('data-edit-guard-toggle', 'true');
       toggle.addEventListener('click', () => this.handleToggle());
       container.appendChild(toggle);
@@ -217,12 +217,19 @@
       }
     }
 
+    setToggleVisual(button, editing) {
+      button.classList.add('ui-icon-button');
+      const label = editing ? 'Завершить редактирование' : 'Редактировать';
+      button.setAttribute('aria-label', label); button.dataset.uiTooltip = label;
+      button.innerHTML = `<i class="bi bi-${editing ? 'check-lg' : 'pencil'}" aria-hidden="true"></i>`;
+    }
+
     lock() {
       this._editing = false;
       this.element.setAttribute('data-edit-locked', 'true');
       this.element.classList.remove('is-editing');
       if (this.toggleButton) {
-        this.toggleButton.textContent = '✏️ Редактировать';
+        this.setToggleVisual(this.toggleButton, false);
         this.toggleButton.classList.remove('btn-outline-success');
         this.toggleButton.classList.add('btn-outline-primary');
       }
@@ -236,7 +243,7 @@
       this.element.setAttribute('data-edit-locked', 'false');
       this.element.classList.add('is-editing');
       if (this.toggleButton) {
-        this.toggleButton.textContent = '✔️ Готово';
+        this.setToggleVisual(this.toggleButton, true);
         this.toggleButton.classList.remove('btn-outline-primary');
         this.toggleButton.classList.add('btn-outline-success');
       }

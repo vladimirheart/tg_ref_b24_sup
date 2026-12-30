@@ -1040,8 +1040,9 @@
       return;
     }
     saveButton.disabled = true;
-    const originalText = saveButton.textContent;
-    saveButton.textContent = 'Сохранение...';
+    const originalHtml = saveButton.innerHTML;
+    saveButton.setAttribute('aria-busy', 'true');
+    saveButton.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span>';
     setStatus('Сохраняем настройки...', false);
     try {
       await persistBotSettingsPayload(payload);
@@ -1053,7 +1054,8 @@
       setStatus(`Ошибка сохранения: ${message}`, true);
     } finally {
       saveButton.disabled = false;
-      saveButton.textContent = originalText || 'Сохранить';
+      saveButton.innerHTML = originalHtml;
+      saveButton.removeAttribute('aria-busy');
     }
   }
 

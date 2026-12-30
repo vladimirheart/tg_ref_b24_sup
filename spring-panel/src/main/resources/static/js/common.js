@@ -258,7 +258,7 @@ async function exportDataGeneric(url, format, filters = {}, exportFiltered = fal
 
     if (exportBtn) {
         originalHTML = exportBtn.innerHTML;
-        exportBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Экспорт...';
+        exportBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>' + (exportBtn.classList.contains('ui-icon-button') ? '<span class="visually-hidden">Экспорт</span>' : ' Экспорт...');
         exportBtn.disabled = true;
     }
 

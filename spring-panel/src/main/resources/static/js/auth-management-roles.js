@@ -160,14 +160,14 @@
         saveBtn.type = 'button';
         saveBtn.className = 'btn btn-primary btn-sm';
         saveBtn.dataset.action = 'save-role';
-        saveBtn.textContent = 'Сохранить';
+        saveBtn.classList.add('ui-icon-button'); saveBtn.setAttribute('aria-label', 'Сохранить роль'); saveBtn.dataset.uiTooltip = 'Сохранить роль'; saveBtn.innerHTML = '<i class="bi bi-check-lg" aria-hidden="true"></i>';
         saveBtn.disabled = !canEditName && !canEditDescription && !canEditPages && !canEditFieldsEdit && !canEditFieldsView;
 
         const deleteBtn = document.createElement('button');
         deleteBtn.type = 'button';
         deleteBtn.className = 'btn btn-outline-danger btn-sm';
         deleteBtn.dataset.action = 'delete-role';
-        deleteBtn.textContent = 'Удалить';
+        deleteBtn.classList.add('ui-icon-button'); deleteBtn.setAttribute('aria-label', 'Удалить роль'); deleteBtn.dataset.uiTooltip = 'Удалить роль'; deleteBtn.innerHTML = '<i class="bi bi-trash" aria-hidden="true"></i>';
         deleteBtn.disabled = !canDeleteRole;
 
         footer.appendChild(saveBtn);

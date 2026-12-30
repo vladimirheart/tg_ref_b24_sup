@@ -29,6 +29,30 @@
     cursor: grabbing;
 }
 
+.client-status-badge {
+    --client-status-color: var(--color-text-muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 24px;
+    padding: 0.18rem 0.5rem;
+    border: 1px solid color-mix(in srgb, var(--client-status-color) 45%, var(--color-border));
+    border-radius: var(--radius-pill);
+    background: color-mix(in srgb, var(--client-status-color) 12%, var(--surface-card));
+    color: var(--color-text);
+    font-size: 0.78rem;
+    font-weight: 600;
+    line-height: 1.45;
+}
+.client-status-badge::before {
+    content: '';
+    flex: 0 0 0.4rem;
+    width: 0.4rem;
+    height: 0.4rem;
+    border-radius: 50%;
+    background: var(--client-status-color);
+}
+
 .client-avatar-ring {
     position: relative;
     display: inline-flex;

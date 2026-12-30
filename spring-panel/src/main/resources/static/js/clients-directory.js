@@ -3,6 +3,8 @@
   'use strict';
   const root = document.getElementById('clientsDirectory');
   if (!root) return;
+  const statusPresentation = window.ClientStatusPresentation?.create(window.CLIENT_STATUS_COLORS);
+  statusPresentation?.refresh(root);
   const search = document.getElementById('searchClients'), blacklist = document.getElementById('clientBlacklistFilter');
   const error = document.getElementById('clientDirectoryError'), spinner = document.getElementById('clientDirectoryBusy');
   const sorts = ['id', 'username', 'name', 'channel', 'tickets', 'time', 'first', 'last', 'status'];
@@ -38,6 +40,7 @@
       if (!next) throw new Error('Сервер вернул неполную страницу клиентов. Повторите запрос.');
       if (current !== generation) return;
       root.replaceChildren(...next.childNodes);
+      statusPresentation?.refresh(root);
       for (const id of ['clientsTotalCount', 'clientsBlacklistCount']) document.getElementById(id).textContent = doc.getElementById(id).textContent;
       if (historyMode === 'push') history.pushState(null, '', url.pathname + url.search);
       reflect(url);

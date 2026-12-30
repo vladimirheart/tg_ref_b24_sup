@@ -35,8 +35,9 @@
             <div class="card h-100 client-profile-main-card"><div class="card-body">
                 <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
                     <h5 class="card-title mb-0">Основная информация</h5>
-                    <button class="btn btn-sm btn-outline-secondary" type="button" id="refreshExternalInfoBtn"
-                            th:text="${profile.header.sourceKey == 'web_form' ? '🔄 Проверить данные' : (profile.header.platform != null ? '🔄 Обновить ' + (profile.header.platform == 'vk' ? 'VK' : (profile.header.platform == 'max' ? 'MAX' : 'Telegram')) : '🔄 Обновить данные')}">🔄 Обновить данные</button>
+                      <button class="btn btn-sm btn-outline-secondary ui-icon-button" type="button" id="refreshExternalInfoBtn" aria-label="Обновить данные" data-ui-tooltip="Обновить данные"
+                            th:with="refreshLabel=${profile.header.sourceKey == 'web_form' ? 'Проверить данные' : (profile.header.platform != null ? 'Обновить ' + (profile.header.platform == 'vk' ? 'VK' : (profile.header.platform == 'max' ? 'MAX' : 'Telegram')) : 'Обновить данные')}"
+                            th:attr="aria-label=${refreshLabel},data-ui-tooltip=${refreshLabel}"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i></button>
                 </div>
                 <div class="client-profile-primary-shell">
                     <img class="client-profile-avatar zoomable-avatar" th:src="@{/avatar/{id}(id=${profile.header.userId})}" th:attr="data-fullsrc=@{/avatar/{id}(id=${profile.header.userId}, full=1)}" alt="Аватар клиента" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='/avatar_default.svg';">
@@ -46,7 +47,7 @@
                         <div class="client-profile-field"><strong>Юзернейм:</strong><span id="clientUsernameDisplay" th:text="${profile.header.username} ?: '—'">—</span><button class="client-profile-info-button" type="button" data-bs-toggle="modal" data-bs-target="#usernameHistoryModal" aria-label="История юзернейма" data-ui-tooltip="История юзернейма">i</button></div>
                         <div class="client-profile-field client-profile-phone-field"><strong>Телефон:</strong><span id="clientPhonePrimary" th:text="${!#lists.isEmpty(profile.phonesTelegram) ? profile.phonesTelegram[0].phone() : (!#lists.isEmpty(profile.phonesManual) ? profile.phonesManual[0].phone() : '—')}">—</span><span class="text-muted small" id="clientPhoneMore" th:with="phoneCount=${#lists.size(profile.phonesTelegram) + #lists.size(profile.phonesManual)}" th:text="${phoneCount > 1 ? '+' + (phoneCount - 1) + ' ещё' : ''}"></span><button class="btn btn-sm btn-link client-profile-inline-action ui-icon-button" type="button" data-bs-toggle="modal" data-bs-target="#clientPhonesModal" aria-label="Изменить" data-ui-tooltip="Изменить"><i class="bi bi-pencil" aria-hidden="true"></i><span class="visually-hidden">Изменить</span></button></div>
                         <div class="client-profile-field"><strong>Имя в БД:</strong><span id="clientNameDisplay" th:text="${profile.header.clientName} ?: '—'">—</span><button class="btn btn-sm btn-link client-profile-inline-action ui-icon-button" type="button" data-bs-toggle="modal" data-bs-target="#clientNameModal" aria-label="Изменить" data-ui-tooltip="Изменить"><i class="bi bi-pencil" aria-hidden="true"></i><span class="visually-hidden">Изменить</span></button></div>
-                        <div class="client-profile-field"><strong>Статус:</strong><span id="clientStatusDisplay" th:text="${profile.clientStatus} ?: '—'">—</span><button class="btn btn-sm btn-link client-profile-inline-action ui-icon-button" type="button" data-bs-toggle="modal" data-bs-target="#clientStatusModal" aria-label="Изменить" data-ui-tooltip="Изменить"><i class="bi bi-pencil" aria-hidden="true"></i><span class="visually-hidden">Изменить</span></button></div>
+                        <div class="client-profile-field"><strong>Статус:</strong><span id="clientStatusDisplay" class="client-status-badge" th:attr="data-client-status-label=${profile.clientStatus}" th:text="${profile.clientStatus} ?: '—'">—</span><button class="btn btn-sm btn-link client-profile-inline-action ui-icon-button" type="button" data-bs-toggle="modal" data-bs-target="#clientStatusModal" aria-label="Изменить" data-ui-tooltip="Изменить"><i class="bi bi-pencil" aria-hidden="true"></i><span class="visually-hidden">Изменить</span></button></div>
                         <div class="client-profile-field"><strong>Blacklist:</strong><span class="badge text-bg-danger" th:if="${profile.blacklist.blacklisted}">Да</span><span class="badge text-bg-secondary" th:if="${!profile.blacklist.blacklisted}">Нет</span><span class="badge text-bg-warning" th:if="${profile.blacklist.unblockRequested}">Запрос на снятие</span><button class="btn btn-sm btn-link client-profile-inline-action" type="button" th:if="${!#lists.isEmpty(profile.blacklistHistory)}" data-bs-toggle="modal" data-bs-target="#blacklistHistoryModal">История</button></div>
                     </div>
                 </div>
@@ -269,9 +270,12 @@
 </div>
 <script src="/vendor/bootstrap/5.3.3/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
 <script src="/js/passport-dialog-preview-runtime.js?v=20261210-polish-366"></script>
+<script src="/js/client-status-presentation.js?v=20261230-ui-412"></script>
 <script th:inline="javascript">
     window.PassportDialogPreviewRuntime?.mount();
     const clientUserId = /*[[${profile.header.userId}]]*/ 0;
+    const clientStatusPresentation = window.ClientStatusPresentation.create(/*[[${clientStatusColors}]]*/ {});
+    clientStatusPresentation.refresh(document);
     const avatarImg = document.querySelector('.zoomable-avatar');
     const avatarModalEl = document.getElementById('avatarModal');
     const avatarModalImage = document.getElementById('avatarModalImage');
@@ -447,6 +451,10 @@
         clientStatusForm.addEventListener('submit', async (event) => {
             event.preventDefault();
             if (!clientStatusSelect) return;
+            const submit = event.submitter || clientStatusForm.querySelector('button[type="submit"]');
+            if (submit?.disabled) return;
+            const idleHtml = submit?.innerHTML;
+            if (submit) { submit.disabled = true; submit.setAttribute('aria-busy', 'true'); submit.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span>'; }
             if (clientStatusError) {
                 clientStatusError.classList.add('d-none');
                 clientStatusError.textContent = '';
@@ -462,7 +470,7 @@
                     throw new Error(payload.error || 'Ошибка сохранения статуса');
                 }
                 if (clientStatusDisplay) {
-                    clientStatusDisplay.textContent = payload.client_status || '—';
+                    clientStatusPresentation.apply(clientStatusDisplay, payload.client_status);
                 }
                 const modal = bootstrap.Modal.getInstance(document.getElementById('clientStatusModal'));
                 if (modal) {
@@ -473,6 +481,8 @@
                     clientStatusError.textContent = error?.message || 'Ошибка соединения';
                     clientStatusError.classList.remove('d-none');
                 }
+            } finally {
+                if (submit) { submit.innerHTML = idleHtml; submit.disabled = false; submit.removeAttribute('aria-busy'); }
             }
         });
     }
@@ -482,7 +492,8 @@
             if (!clientUserId) return;
             const originalText = refreshExternalInfoBtn.innerHTML;
             refreshExternalInfoBtn.disabled = true;
-            refreshExternalInfoBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Обновляем...';
+            refreshExternalInfoBtn.setAttribute('aria-busy', 'true');
+            refreshExternalInfoBtn.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span>';
             try {
                 const response = await fetch(`/api/clients/${clientUserId}/refresh`, { method: 'POST' });
                 const payload = await response.json();
@@ -513,6 +524,7 @@
             } finally {
                 refreshExternalInfoBtn.disabled = false;
                 refreshExternalInfoBtn.innerHTML = originalText;
+                refreshExternalInfoBtn.removeAttribute('aria-busy');
             }
         });
     }

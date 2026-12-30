@@ -562,6 +562,7 @@
 
       options.applyColumnState();
       options.applyBusinessCellStyles();
+      options.decorateRowLabels?.();
       options.restoreColumnWidths();
       options.updateAllSlaBadges();
       const selectedTicketIds = getSelectedTicketIds();

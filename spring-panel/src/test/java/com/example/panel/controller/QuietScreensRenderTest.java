@@ -41,6 +41,7 @@ class QuietScreensRenderTest {
                 client(57, "Ильнур", null, null, false)));
             model.put("totalClients", 3L); model.put("blacklistedClients", 1L);
             model.put("pendingUnblockRequests", 1); model.put("blacklistFilter", "");
+            model.put("statusColors", Map.of("VIP", "#16a085", "Обычный", "#d35400"));
             String html = engine.process(page + "/index", new WebContext(exchange, Locale.forLanguageTag("ru"), model));
             assertThat(html).doesNotContain("th:replace", "th:each").contains("data-ui-page=\"" + page + "\"", "data-ui-tooltip");
             Path output = Path.of("target/quiet-screens-rendered/" + page + ".html");

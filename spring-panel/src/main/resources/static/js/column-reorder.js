@@ -108,7 +108,7 @@
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'btn btn-link btn-sm table-reset-order d-none';
-    btn.textContent = 'Вернуть порядок по умолчанию';
+    btn.classList.add('ui-icon-button'); btn.setAttribute('aria-label', 'Вернуть порядок по умолчанию'); btn.dataset.uiTooltip = 'Вернуть порядок по умолчанию'; btn.innerHTML = '<i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>';
     btn.addEventListener('click', () => resetOrder(table));
     table.__columnResetBtn = btn;
     const container = table.closest('[data-column-reorder-container]') || table.parentElement;

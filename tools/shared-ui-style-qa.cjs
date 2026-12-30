@@ -47,7 +47,8 @@ async function main(){
     await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
     const page=await context.newPage();page.on('pageerror',error=>errors.push(error.message));page.on('response',response=>{if(response.status()===404)errors.push(response.url());});
     await page.goto(`${origin}/fixture?side=${side}&page=${uiPage}&width=${width}`);await page.evaluate(theme=>{ThemeRuntime.setPalette('neo');ThemeRuntime.setTheme(theme);},theme);
-    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    await page.evaluate(async()=>{await document.fonts.ready;await Promise.all(document.getAnimations().filter(a=>a.effect.getTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>{})));await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));});
+    assert.equal(await page.evaluate(()=>document.documentElement.dataset.theme),theme);
     standards[side]=await page.evaluate(()=>{
      const probe=document.createElement('span');probe.style.borderColor='color-mix(in srgb, var(--color-text-muted) 35%, var(--color-border))';probe.style.backgroundColor='var(--surface-soft)';document.body.appendChild(probe);
      const result={border:getComputedStyle(probe).borderColor,soft:getComputedStyle(probe).backgroundColor,rem:parseFloat(getComputedStyle(document.documentElement).fontSize)};probe.remove();return result;

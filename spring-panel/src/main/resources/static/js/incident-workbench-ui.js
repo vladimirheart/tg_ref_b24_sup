@@ -97,7 +97,7 @@
     const initialUntil = until.value;
     const zoneHint = document.createElement('div'); zoneHint.className = 'form-text mb-2'; zoneHint.textContent = 'Местное время: ' + deviceZone;
     const toggle = () => { until.hidden = zoneHint.hidden = select.value !== 'paused'; until.required = !until.hidden; }; select.addEventListener('change', toggle); toggle();
-    const save = document.createElement('button'); save.type = 'submit'; save.className = 'btn btn-sm btn-outline-primary'; save.textContent = 'Применить';
+    const save = document.createElement('button'); save.type = 'submit'; save.className = 'btn btn-sm btn-outline-primary ui-icon-button'; save.setAttribute('aria-label', 'Применить'); save.dataset.uiTooltip = 'Применить'; save.innerHTML = '<i class="bi bi-check-lg" aria-hidden="true"></i>';
     select.disabled = until.disabled = save.disabled = !editable;
     controls.append(select, until, zoneHint, save); form.append(info, controls);
     form.addEventListener('submit', async event => {

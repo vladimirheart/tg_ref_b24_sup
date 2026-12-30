@@ -228,7 +228,7 @@
                         <span class="badge passport-count-badge" th:text="${item.appeals_count} ?: 0">0</span>
                     </td>
                     <td class="text-end">
-                        <a class="btn btn-outline-secondary btn-sm" th:href="@{'/object-passports/' + ${item.id}}">Открыть</a>
+                        <a class="btn btn-outline-secondary btn-sm ui-icon-button" th:href="@{'/object-passports/' + ${item.id}}" aria-label="Открыть паспорт" data-ui-tooltip="Открыть паспорт"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></a>
                     </td>
                 </tr>
                 </tbody>

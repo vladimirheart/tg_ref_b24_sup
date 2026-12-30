@@ -31,7 +31,7 @@ body[data-ui-page='analytics'] {
   .analytics-monitor-overview-panel,
   .analytics-metric-card,
   .analytics-table-shell {
-    border-color: var(--color-border);
+    border-color: var(--ui-panel-border);
     border-radius: var(--ui-panel-radius);
     background: var(--surface-card);
     box-shadow: none;

@@ -936,6 +936,11 @@
         : 'Предыдущее обращение · номер не присвоен';
       const createdAt = formatTimestamp(batch?.createdAt || batch?.created_at, { includeTime: true, fallback: '—' });
       const status = String(batch?.status || '—').trim() || '—';
+      const rawStatusKey = String(batch?.statusKey || batch?.status_key || status).toLowerCase();
+      const statusKey = rawStatusKey === 'resolved' ? 'closed' : rawStatusKey === 'pending' ? 'waiting_operator' : rawStatusKey;
+      const knownStatus = ['new', 'waiting_operator', 'waiting_client', 'closed', 'auto_closed', 'auto_processing'].includes(statusKey);
+      const statusLabel = knownStatus ? (options.formatStatusLabel?.(status, '', statusKey) || status) : status;
+      const statusBadge = options.renderStatusIcon?.(statusKey, statusLabel) || escapeHtml(statusLabel);
       const problem = String(batch?.problem || 'Без описания').trim() || 'Без описания';
       const sourceLabel = String(batch?.sourceLabel || batch?.source_label || '').trim();
       const channelName = String(batch?.channelName || batch?.channel_name || '').trim();
@@ -948,7 +953,7 @@
           <div class="chat-history-archive-head">
             <div class="fw-semibold">${escapeHtml(heading)}</div>
             <div class="small text-muted">${escapeHtml(meta || 'Архивная переписка')}</div>
-            <div class="small text-muted">Статус: ${escapeHtml(status)}</div>
+            <div class="small">${statusBadge}</div>
             <div class="small mt-1 dialog-problem-text">${escapeHtml(problem)}</div>
           </div>
           <div class="d-flex flex-column gap-2 mt-3">
