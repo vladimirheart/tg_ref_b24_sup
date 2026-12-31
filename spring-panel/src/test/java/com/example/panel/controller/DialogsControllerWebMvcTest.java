@@ -52,7 +52,7 @@ class DialogsControllerWebMvcTest {
         var dialogs = java.util.stream.IntStream.rangeClosed(1, 20).mapToObj(n -> new DialogListItem(
                 "T-" + String.format("%05d", n), "20261026-" + String.format("%03d", n), 1000L + n,
                 "client", "Клиент " + n, "Поддержка", 1L, "Telegram", "Город", "Ресторан",
-                "Проблема " + n, "2026-10-26T09:00:00Z", "open", false, null, null, null,
+                "Проблема " + n, "2026-10-26T09:00:00Z", n == 1 ? "resolved" : "open", false, n == 1 ? "auto_close" : null, null, null,
                 "2026-10-26", "09:00:00", "VIP", "user", "2026-10-26T09:00:00Z", 1, null, "Техническая поддержка", null, null)).toList();
         stubDialogsPageData(new DialogSummary(10000, 0, 10000, List.of()), dialogs,
                 new DialogMyDialogs(dialogs, List.of(), List.of()), Map.of("new", 10000, "unanswered", 0, "in_work", 0));
@@ -64,6 +64,7 @@ class DialogsControllerWebMvcTest {
         org.assertj.core.api.Assertions.assertThat(rowCount).isEqualTo(20);
         org.assertj.core.api.Assertions.assertThat(html).doesNotContain("<option value=\"all\">Все</option>");
         org.assertj.core.api.Assertions.assertThat(html).contains("DIALOG_LIST_PAGINATION", "10000");
+        org.assertj.core.api.Assertions.assertThat(html).contains("data-responsible=\"Авто-система\"", "data-responsible-raw-known=\"true\"");
         org.mockito.Mockito.verifyNoInteractions(dialogLookupReadService);
         String capture = System.getProperty("iguana.dialogs.capture");
         if (capture != null) {

@@ -263,12 +263,20 @@
       elements.detailsTakeBtn.classList.toggle('d-none', !canTakeOwnership);
     }
 
+    function fallbackResponsibleRaw(row) {
+      return options.resolveRowResponsibleRaw?.(row)
+        ?? String(row?.dataset?.responsibleRaw ?? row?.dataset?.responsible ?? '').trim();
+    }
+
     function renderResponsibleIdentity(label, username, avatarUrl) {
       const name = String(label || '').trim();
       if (!name || name === '—') {
         return '<span class="dialog-summary-unassigned" role="img" tabindex="0" aria-label="Ответственный не назначен" data-ui-tooltip="Ответственный не назначен"><i class="bi bi-person-dash" aria-hidden="true"></i></span>';
       }
-      const identity = username || name;
+      if (!username) {
+        return `<span class="dialog-summary-operator-icon" role="img" tabindex="0" aria-label="${escapeHtml(name)}" data-ui-tooltip="${escapeHtml(name)}"><i class="bi bi-person-gear" aria-hidden="true"></i></span>`;
+      }
+      const identity = username;
       window.EmployeeProfiles?.remember({ username: identity, fullName: name, photo: avatarUrl });
       return window.EmployeeProfiles?.link(identity, { avatarOnly: true })
         || `<a class="dialog-summary-operator-icon" href="/users/${encodeURIComponent(identity)}" aria-label="${escapeHtml(name)}" data-ui-tooltip="${escapeHtml(name)}"><i class="bi bi-person" aria-hidden="true"></i></a>`;
@@ -277,12 +285,12 @@
     function updateDetailsResponsible(responsible, runtimeOptions = {}) {
       const activeState = getActiveDialogState();
       const safeResponsible = String(responsible || '').trim() || '—';
-      const rawResponsible = String(runtimeOptions.rawResponsible || '').trim();
+      const rawResponsible = String(Object.hasOwn(runtimeOptions, 'rawResponsible') ? runtimeOptions.rawResponsible ?? '' : responsible ?? '').trim();
       const fallbackAvatar = options.isOwnedByCurrentOperator?.(rawResponsible || safeResponsible)
         ? String(options.operatorAvatarUrl || '').trim()
         : String(activeState.responsibleAvatarUrl || '').trim();
       const avatarUrl = String(runtimeOptions.avatarUrl || fallbackAvatar || '').trim();
-      options.setActiveDialogResponsibleState?.(rawResponsible || (safeResponsible === '—' ? '' : safeResponsible), avatarUrl);
+      options.setActiveDialogResponsibleState?.(rawResponsible, avatarUrl);
       options.setActiveDialogContext?.({
         ...activeState.context,
         operatorName: safeResponsible,
@@ -292,7 +300,7 @@
         responsibleValue.innerHTML = renderResponsibleIdentity(safeResponsible, rawResponsible, avatarUrl);
         window.EmployeeProfiles?.refresh(responsibleValue);
       }
-      updateDetailsTakeButton(rawResponsible || safeResponsible);
+      updateDetailsTakeButton(rawResponsible);
     }
 
     function updateDetailsStatusSummary(statusLabel, statusKey = 'waiting_client') {
@@ -364,7 +372,7 @@
       options.setActiveDialogRow?.(fallbackRow || null, { ensureVisible: true });
       options.setActiveDialogChannelId?.(fallbackRow?.dataset?.channelId || runtimeOptions.channelId || null);
       options.setActiveDialogResponsibleState?.(
-        String(fallbackRow?.dataset?.responsibleRaw || fallbackRow?.dataset?.responsible || '').trim(),
+        fallbackResponsibleRaw(fallbackRow),
         String(fallbackRow?.dataset?.responsibleAvatarUrl || '').trim()
       );
       options.updateDialogUnreadCount?.(Number(fallbackRow?.dataset?.unread) || 0);
@@ -409,7 +417,7 @@
         elements.detailsSpam.dataset.userId = '';
         elements.detailsSpam.disabled = true;
       }
-      updateDetailsTakeButton(fallbackRow?.dataset?.responsibleRaw || fallbackRow?.dataset?.responsible || '');
+      updateDetailsTakeButton(fallbackResponsibleRaw(fallbackRow));
 
       options.showModalSafe?.(elements.detailsModalEl, elements.detailsModal);
       try {
@@ -450,11 +458,9 @@
           || '—';
         const createdDisplay = options.formatTimestamp?.(createdLabel, { includeTime: true }) || '—';
         const resolvedDisplay = options.formatTimestamp?.(resolvedAt || '', { includeTime: true }) || '—';
-        const responsibleRaw = summary.rawResponsible
-          || summary.raw_responsible
-          || fallbackRow?.dataset?.responsibleRaw
-          || fallbackRow?.dataset?.responsible
-          || '';
+        const rawResponsibleKey = ['rawResponsible', 'raw_responsible', 'responsibleRaw'].find(key => Object.hasOwn(summary, key));
+        const responsibleRaw = String(rawResponsibleKey ? summary[rawResponsibleKey] ?? ''
+          : fallbackRow ? fallbackResponsibleRaw(fallbackRow) : summary.responsible ?? '').trim();
         const responsibleAvatarUrl = summary.responsibleAvatarUrl
           || summary.responsible_avatar_url
           || fallbackRow?.dataset?.responsibleAvatarUrl

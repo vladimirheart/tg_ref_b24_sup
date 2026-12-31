@@ -39,18 +39,20 @@ async function main(){
     assert(req.method()==='GET'||['/api/dialogs/triage-preferences','/api/dialogs/workspace-telemetry'].includes(u.pathname),'Unexpected write '+u.pathname);
     return route.fulfill({json:{success:true,items:[],messages:[],dialogs:[],participants:[],operators:[],settings:{},preferences:{},available:false}});
    });
-   const page=await context.newPage();page.setDefaultTimeout(15000);page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.type()==='confirm'?d.accept():d.type()==='prompt'?d.accept('Тест'):d.dismiss());
+   const page=await context.newPage();page.setDefaultTimeout(15000);page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>{if(d.type()==='beforeunload')return d.accept();errors.push('Unexpected native dialog: '+d.type());return d.dismiss();});
    page.on('response',r=>{if(r.status()===404&&/\.(js|css)(\?|$)/.test(r.url()))missing.push(r.url());});
    await page.goto(origin+'/dialogs',{waitUntil:'networkidle'});
    const modal=page.locator('#dialogDetailsModal');
    async function close(){if(await modal.isVisible()){await modal.locator('.modal-header .btn-close').click();await modal.waitFor({state:'hidden'});}}
    async function open(key){await close();await page.locator(`#dialogsTable tbody tr[data-ticket-id="${ids[key]}"] .dialog-open-btn`).click();await modal.waitFor({state:'visible'});
     await page.waitForFunction(key=>document.querySelector('#dialogDetailsSummary')?.textContent.includes('Клиент '+key),key);}
+   async function confirmAction(action){if(action==='spam'){const bubble=page.locator('#promptActionModal');await bubble.waitFor({state:'visible'});await bubble.locator('[data-prompt-input]').fill('Тест');await bubble.locator('[data-prompt-accept]').click();}else if(action==='reopen'){await page.locator('#confirmActionModal [data-confirm-accept]').click();}}
    for(const action of ['resolve','reopen','spam'])for(const destination of ['B','A','closed'])for(const status of [200,403]){
     console.log('Checking',theme,action,destination,status);
     aClosed=action==='reopen';await open('A');hold=true;pending=null;const waiting=new Promise(resolve=>{ready=resolve;});
     const button={resolve:'#dialogDetailsResolve',reopen:'#dialogDetailsReopen',spam:'#dialogDetailsSpam'}[action];
     await page.locator(button).click();
+    await confirmAction(action);
     await Promise.race([waiting,new Promise((_,reject)=>setTimeout(()=>reject(new Error('Action did not issue its request: '+action)),5000))]).catch(async e=>{await page.screenshot({path:path.join(out,'failure.png')});console.error(await modal.innerText());throw e;});
     if(destination==='closed')await close();else{await open('B');if(destination==='A')await open('A');await page.locator('#dialogReplyText').fill('Новый черновик '+destination);
      await page.locator('#dialogReplyMedia').setInputFiles({name:'new-'+destination+'.png',mimeType:'image/png',buffer:Buffer.from('fixture')});}
@@ -71,7 +73,7 @@ async function main(){
    report.push({theme,action:'reply',destination:'B',status:200,passed:true});
    for(const action of ['resolve','reopen']){
     console.log('Checking',theme,action,'current draft');aClosed=action==='reopen';await open('A');hold=true;pending=null;
-    const waiting=new Promise(resolve=>{ready=resolve;});await page.locator(action==='resolve'?'#dialogDetailsResolve':'#dialogDetailsReopen').click();
+    const waiting=new Promise(resolve=>{ready=resolve;});await page.locator(action==='resolve'?'#dialogDetailsResolve':'#dialogDetailsReopen').click();await confirmAction(action);
     await Promise.race([waiting,new Promise((_,reject)=>setTimeout(()=>reject(new Error('Current action did not issue its request')),5000))]);
     await page.locator('#dialogReplyText').fill('Продолжение текущего черновика');await page.locator('#dialogReplyMedia').setInputFiles({name:'new-current.png',mimeType:'image/png',buffer:Buffer.from('fixture')});
     const before=reads.length;aClosed=action==='resolve';hold=false;await pending.fulfill({json:{success:true,updated:true,responsible:'operator'}});

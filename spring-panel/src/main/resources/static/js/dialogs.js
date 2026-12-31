@@ -2321,7 +2321,7 @@
     const statusLabel = formatStatusLabel(statusRaw, item?.statusLabel || '', statusKey);
     const responsible = item?.responsible || item?.resolvedBy || '—';
     const responsibleAvatarUrl = item?.responsibleAvatarUrl || '';
-    const responsibleRaw = resolveResponsibleRawFromItem(item) || (responsible === '—' ? '' : String(responsible).trim());
+    const responsibleRaw = resolveResponsibleRawFromItem(item);
     const canTakeOwnership = !isOwnedByCurrentOperator(responsibleRaw);
     const unreadCount = Number(item?.unreadCount) || 0;
     const created = formatDialogListCreatedAt(
@@ -2353,6 +2353,7 @@
           data-categories="${escapeHtml(categories)}"
           data-responsible="${escapeHtml(responsible === '—' ? '' : responsible)}"
           data-responsible-raw="${escapeHtml(responsibleRaw)}"
+          data-responsible-raw-known="true"
           data-responsible-avatar-url="${escapeHtml(responsibleAvatarUrl)}"
           data-created-at="${escapeHtml(item?.createdAt || '')}"
           data-resolved-at="${escapeHtml(item?.resolvedAt || '')}"
@@ -3353,6 +3354,7 @@
     resolveSummaryBadgeStyle,
     renderCategoryBadges,
     clientStatusPresentation: CLIENT_STATUS_PRESENTATION,
+    resolveRowResponsibleRaw,
     businessStyleMap: BUSINESS_STYLE_MAP,
     summaryBadgeStyles: SUMMARY_BADGE_STYLES,
     canTakeDialogOwnership,

@@ -166,28 +166,29 @@
       if (!row) return;
       const activeDialogState = getActiveDialogState();
       const value = String(runtimeOptions.displayResponsible ?? responsible ?? '').trim();
-      const rawValue = String(runtimeOptions.rawResponsible ?? responsible ?? '').trim();
+      const rawValue = String(Object.hasOwn(runtimeOptions, 'rawResponsible') ? runtimeOptions.rawResponsible ?? '' : responsible ?? '').trim();
       const fallbackAvatar = options.isOwnedByCurrentOperator?.(rawValue || value)
         ? String(options.operatorAvatarUrl || '').trim()
         : String(row.dataset.responsibleAvatarUrl || '').trim();
       const avatarUrl = String(runtimeOptions.avatarUrl || fallbackAvatar || '').trim();
       row.dataset.responsible = value;
-      row.dataset.responsibleRaw = rawValue || value;
+      row.dataset.responsibleRaw = rawValue;
+      row.dataset.responsibleRawKnown = 'true';
       row.dataset.responsibleAvatarUrl = avatarUrl;
       const responsibleIndex = typeof options.getResponsibleColumnIndex === 'function'
         ? options.getResponsibleColumnIndex()
         : -1;
       const rowCells = row.children;
       if (responsibleIndex >= 0 && rowCells[responsibleIndex]) {
-        rowCells[responsibleIndex].innerHTML = options.renderResponsibleCell?.(value || '—', avatarUrl, rawValue || value) || (value || '—');
+        rowCells[responsibleIndex].innerHTML = options.renderResponsibleCell?.(value || '—', avatarUrl, rawValue) || (value || '—');
       }
       const takeBtn = row.querySelector('.dialog-take-btn');
       if (takeBtn) {
-        takeBtn.classList.toggle('d-none', !options.canTakeDialogOwnership?.(rawValue || value, options.isResolvedRow?.(row) === true));
+        takeBtn.classList.toggle('d-none', !options.canTakeDialogOwnership?.(rawValue, options.isResolvedRow?.(row) === true));
       }
       if ((!runtimeOptions.actionView || isActionViewCurrent(runtimeOptions.actionView))
           && (row === activeDialogState.row || exactLegacyTicketId(row.dataset.ticketId) === exactLegacyTicketId(activeDialogState.ticketId))) {
-        options.updateDetailsResponsible?.(value || '—', { rawResponsible: rawValue || value, avatarUrl });
+        options.updateDetailsResponsible?.(value || '—', { rawResponsible: rawValue, avatarUrl });
       }
       options.syncMyDialogsStateFromTable?.();
       options.renderMyDialogsPanel?.();

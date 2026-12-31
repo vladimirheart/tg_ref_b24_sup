@@ -185,17 +185,15 @@
     }
 
     function resolveResponsibleRawFromItem(item) {
-      return String(
-        item?.rawResponsible
-        || item?.raw_responsible
-        || item?.responsibleRaw
-        || item?.responsible
-        || ''
-      ).trim();
+      for (const key of ['rawResponsible', 'raw_responsible', 'responsibleRaw']) {
+        if (item && Object.hasOwn(item, key)) return String(item[key] ?? '').trim();
+      }
+      return String(item?.responsible || '').trim();
     }
 
     function resolveRowResponsibleRaw(row) {
-      return String(row?.dataset?.responsibleRaw || row?.dataset?.responsible || '').trim();
+      if (row?.dataset?.responsibleRawKnown === 'true') return String(row.dataset.responsibleRaw ?? '').trim();
+      return String(row?.dataset?.responsibleRaw ?? row?.dataset?.responsible ?? '').trim();
     }
 
     function normalizeMyDialogsState(payload) {
