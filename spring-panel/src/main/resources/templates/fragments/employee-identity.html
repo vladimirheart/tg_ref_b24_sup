@@ -1,6 +1,6 @@
 <th:block xmlns:th="http://www.thymeleaf.org" th:fragment="identity(username)">
   <span th:if="${username != null and !#strings.isEmpty(#strings.trim(username))}"
-     class="employee-identity employee-identity--text" data-employee-compact="true" data-employee-optional="true"
+     class="employee-identity employee-identity--text" data-employee-compact="true" data-employee-optional="true" data-employee-actor="true"
      th:attr="data-employee-identity=${username}"
      th:text="${username}"
      title="Открыть карточку сотрудника"></span>

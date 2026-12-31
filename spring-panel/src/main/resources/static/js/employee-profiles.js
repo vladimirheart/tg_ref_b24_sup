@@ -1,8 +1,9 @@
 /* Shared employee identity and read-only preview. Assignment permissions remain with each module. */
 (function () {
   'use strict';
-  const cache = new Map(), pending = new Map();
+  const cache = new Map(), pending = new Map(), failures = new Map();
   const SELECTOR = '[data-employee-identity], [data-employee-id]';
+  const SERVICE_ACTORS = new Set(['system', 'scheduler', 'auto_close', 'авто-система']);
   const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   function reference(value) {
     const object = value && typeof value === 'object' ? value : { username: value };
@@ -20,6 +21,14 @@
       return (['http:', 'https:'].includes(url.protocol) && !url.username && !url.password) ? url.href : '';
     } catch (_) { return ''; }
   }
+  function serviceActor(ref) {
+    return ref && !ref.userId && SERVICE_ACTORS.has(ref.username.trim().toLocaleLowerCase('ru'));
+  }
+  function clearOptionalIdentity(element) {
+    delete element.dataset.employeeIdentity; delete element.dataset.employeeId; delete element.dataset.employeeVerified;
+    element.classList.remove('employee-identity', 'employee-identity--text');
+    element.removeAttribute('title'); delete element.dataset.uiTooltip; element.removeAttribute('role'); element.removeAttribute('tabindex');
+  }
   function remember(person, requested = reference(person)) {
     if (!requested) return;
     const previous = cache.get(requested.key) || {};
@@ -32,18 +41,30 @@
   async function load(value, fresh = false) {
     const ref = reference(value);
     if (!ref) throw new Error('Не удалось определить сотрудника');
-    if (fresh) pending.delete(ref.key);
-    if (!pending.has(ref.key)) pending.set(ref.key, fetch('/api/panel-users/profile?' + new URLSearchParams(ref.userId ? { userId: ref.userId } : { username: ref.username }), {
-      credentials: 'same-origin', cache: 'no-store', redirect: 'error', headers: { Accept: 'application/json' },
-    }).then(async response => {
-      if (!response.ok) throw new Error(response.status === 404 ? 'Сотрудник не найден или недоступен' : 'Не удалось загрузить карточку сотрудника');
-      const person = await response.json();
-      if (ref.userId ? String(person.userId) !== ref.userId : reference({ username: person.username })?.key !== ref.key) throw new Error('Не удалось определить сотрудника');
-      const serverTime = Date.parse(person.serverTime);
-      remember({ ...person, resolved: true, clockOffset: Number.isFinite(serverTime) ? serverTime - Date.now() : 0 }, ref);
-      window.EmployeePicker?.refresh();
-      return get(ref);
-    }).catch(error => { pending.delete(ref.key); throw error; }));
+    if (fresh) { pending.delete(ref.key); failures.delete(ref.key); }
+    const failed = failures.get(ref.key);
+    if (failed && failed.until > Date.now()) throw failed.error;
+    failures.delete(ref.key);
+    if (!pending.has(ref.key)) {
+      const request = fetch('/api/panel-users/profile?' + new URLSearchParams(ref.userId ? { userId: ref.userId } : { username: ref.username }), {
+        credentials: 'same-origin', cache: 'no-store', redirect: 'error', headers: { Accept: 'application/json' },
+      }).then(async response => {
+        if (!response.ok) throw Object.assign(new Error(response.status === 404 ? 'Сотрудник не найден или недоступен' : 'Не удалось загрузить карточку сотрудника'), { status: response.status });
+        const person = await response.json();
+        if (ref.userId ? String(person.userId) !== ref.userId : reference({ username: person.username })?.key !== ref.key) throw new Error('Не удалось определить сотрудника');
+        const serverTime = Date.parse(person.serverTime);
+        remember({ ...person, resolved: true, clockOffset: Number.isFinite(serverTime) ? serverTime - Date.now() : 0 }, ref);
+        window.EmployeePicker?.refresh();
+        return get(ref);
+      }).catch(error => {
+        if (pending.get(ref.key) === request) {
+          pending.delete(ref.key);
+          failures.set(ref.key, { error, until: Date.now() + (error.status === 404 ? 60000 : 3000) });
+        }
+        throw error;
+      });
+      pending.set(ref.key, request);
+    }
     return pending.get(ref.key);
   }
   function avatar(person) {
@@ -55,13 +76,14 @@
   function link(value, options = {}) {
     const ref = reference(value);
     if (!ref) return escape(options.label || value?.fullName || (typeof value === 'string' ? value : '') || '—');
+    if (options.actor && serviceActor(ref)) return escape(options.label || value?.fullName || ref.username);
     if (typeof value === 'object') remember(value, ref);
     const person = get(ref), label = options.label || person.fullName || person.username || 'Сотрудник';
     const attrs = ref.userId ? `data-employee-id="${escape(ref.userId)}"` : `data-employee-identity="${escape(ref.username)}"`;
     const tag = options.optional || ref.userId ? 'span' : 'a';
     const avatarOnly = options.avatarOnly === true;
     const href = ref.username ? `/users/${encodeURIComponent(ref.username)}` : '';
-    return `<${tag} class="employee-identity${options.compact ? ' employee-identity--text' : ''}" ${attrs}${options.compact ? ' data-employee-compact="true"' : ''}${avatarOnly ? ` data-employee-avatar-only="true" data-ui-tooltip="${escape(label)}" aria-label="${escape(label)}"` : ''}${options.optional ? ' data-employee-optional="true"' : ''}${tag === 'a' ? ` href="${escape(href)}"` : ''} ${avatarOnly ? '' : 'data-ui-tooltip="Открыть карточку сотрудника"'}>${options.compact ? '' : avatar(person)}<span class="employee-identity__name${avatarOnly ? ' visually-hidden' : ''}">${escape(label)}</span></${tag}>`;
+    return `<${tag} class="employee-identity${options.compact ? ' employee-identity--text' : ''}" ${attrs}${options.actor ? ' data-employee-actor="true"' : ''}${options.compact ? ' data-employee-compact="true"' : ''}${avatarOnly ? ` data-employee-avatar-only="true" data-ui-tooltip="${escape(label)}" aria-label="${escape(label)}"` : ''}${options.optional ? ' data-employee-optional="true"' : ''}${tag === 'a' ? ` href="${escape(href)}"` : ''} ${avatarOnly ? '' : 'data-ui-tooltip="Открыть карточку сотрудника"'}>${options.compact ? '' : avatar(person)}<span class="employee-identity__name${avatarOnly ? ' visually-hidden' : ''}">${escape(label)}</span></${tag}>`;
   }
   function elementReference(element) {
     return reference({ userId: element.dataset.employeeId, username: element.dataset.employeeIdentity });
@@ -72,6 +94,7 @@
     elements.forEach(element => {
       const ref = elementReference(element);
       if (!ref || element.dataset.employeeHydrated === ref.key) return;
+      if (element.dataset.employeeActor === 'true' && serviceActor(ref)) { clearOptionalIdentity(element); return; }
       element.dataset.employeeHydrated = ref.key;
       element.classList.add('employee-identity');
       if (element.dataset.employeeCompact === 'true') element.classList.add('employee-identity--text');
@@ -92,13 +115,9 @@
           element.setAttribute('aria-label', label);
           element.dispatchEvent(new CustomEvent('ui:tooltipchange', { bubbles: true }));
         }
-      }).catch(() => {
+      }).catch(error => {
         delete element.dataset.employeeHydrated;
-        if (optional) {
-          delete element.dataset.employeeIdentity; delete element.dataset.employeeId;
-          element.classList.remove('employee-identity', 'employee-identity--text');
-          element.removeAttribute('title'); delete element.dataset.uiTooltip; element.removeAttribute('role'); element.removeAttribute('tabindex');
-        }
+        if (optional && error.status === 404) clearOptionalIdentity(element);
       });
     });
   }
@@ -197,6 +216,6 @@
     template.innerHTML = link(value, options);
     return template.content.firstChild || document.createTextNode('—');
   }
-  const actor = (value, options = {}) => link(value, { compact: true, optional: true, ...options });
+  const actor = (value, options = {}) => link(value, { compact: true, optional: true, actor: true, ...options });
   window.EmployeeProfiles = { get, remember, avatar, link, actor, node, refresh, open, load };
 })();
